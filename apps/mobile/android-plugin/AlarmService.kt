@@ -1718,14 +1718,14 @@ class AlarmService : Service() {
          */
         fun restyleAll(context: Context) {
             if (activeIds.isNotEmpty()) {
-                context.startService(Intent(context, AlarmService::class.java).setAction(ACTION_RESTYLE))
+                deliver(context, Intent(context, AlarmService::class.java).setAction(ACTION_RESTYLE))
             }
         }
 
         /** Update only existing notifications when the device's app palette changes. */
         fun refreshAppearance(context: Context) {
             if (activeIds.isNotEmpty()) {
-                context.startService(Intent(context, AlarmService::class.java).setAction(ACTION_APPEARANCE))
+                deliver(context, Intent(context, AlarmService::class.java).setAction(ACTION_APPEARANCE))
             }
         }
 
@@ -1738,7 +1738,7 @@ class AlarmService : Service() {
          */
         fun mirrorLiveToCar(context: Context) {
             if (activeIds.isNotEmpty()) {
-                context.startService(Intent(context, AlarmService::class.java).setAction(ACTION_MIRROR_CAR))
+                deliver(context, Intent(context, AlarmService::class.java).setAction(ACTION_MIRROR_CAR))
             }
         }
 
@@ -1758,13 +1758,14 @@ class AlarmService : Service() {
          */
         fun mirrorBacklogToCar(context: Context) {
             if (activeIds.isNotEmpty()) {
-                context.startService(Intent(context, AlarmService::class.java).setAction(ACTION_MIRROR_CAR_ALL))
+                deliver(context, Intent(context, AlarmService::class.java).setAction(ACTION_MIRROR_CAR_ALL))
             }
         }
 
         /** First Done tap: switch the notification into its confirm state. */
         fun promptConfirm(context: Context, occurrenceId: String) {
-            context.startService(
+            deliver(
+                context,
                 Intent(context, AlarmService::class.java)
                     .setAction(ACTION_PROMPT_CONFIRM)
                     .putExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID, occurrenceId)
@@ -1773,7 +1774,8 @@ class AlarmService : Service() {
 
         /** Not yet: restore the notification's normal Done/Snooze actions. */
         fun cancelConfirm(context: Context, occurrenceId: String) {
-            context.startService(
+            deliver(
+                context,
                 Intent(context, AlarmService::class.java)
                     .setAction(ACTION_CANCEL_CONFIRM)
                     .putExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID, occurrenceId)
@@ -1795,7 +1797,8 @@ class AlarmService : Service() {
          * the local alarm without re-queuing a pending silence.
          */
         fun silenceLocal(context: Context, occurrenceId: String) {
-            context.startService(
+            deliver(
+                context,
                 Intent(context, AlarmService::class.java)
                     .setAction(ACTION_SILENCE)
                     .putExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID, occurrenceId)
@@ -1818,7 +1821,8 @@ class AlarmService : Service() {
          */
         fun snooze(context: Context, occurrenceId: String, minutes: Int) {
             PendingSnoozeStore.add(context, occurrenceId, minutes)
-            context.startService(
+            deliver(
+                context,
                 Intent(context, AlarmService::class.java)
                     .setAction(ACTION_SNOOZE_LOCAL)
                     .putExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID, occurrenceId)
@@ -1828,7 +1832,8 @@ class AlarmService : Service() {
         }
 
         fun stopFor(context: Context, occurrenceId: String) {
-            context.startService(
+            deliver(
+                context,
                 Intent(context, AlarmService::class.java)
                     .setAction(ACTION_STOP)
                     .putExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID, occurrenceId)
@@ -1836,7 +1841,7 @@ class AlarmService : Service() {
         }
 
         fun stopAll(context: Context) {
-            context.startService(Intent(context, AlarmService::class.java).setAction(ACTION_STOP))
+            deliver(context, Intent(context, AlarmService::class.java).setAction(ACTION_STOP))
         }
 
         /**
@@ -1845,7 +1850,7 @@ class AlarmService : Service() {
          */
         fun refreshActiveReminders(context: Context) {
             if (activeIds.isNotEmpty()) {
-                context.startService(Intent(context, AlarmService::class.java).setAction(ACTION_REFRESH))
+                deliver(context, Intent(context, AlarmService::class.java).setAction(ACTION_REFRESH))
             }
         }
 
@@ -1855,8 +1860,17 @@ class AlarmService : Service() {
          * OS removed when it killed the process/foreground service. Reads the persisted
          * [AlarmStore] so it works offline and from a cold start; only starts the
          * service when there's actually something overdue to (re)show, so it never
-         * needlessly spins one up. The app is battery-exempt, so the background
-         * foreground-service start is allowed.
+         * needlessly spins one up.
+         *
+         * Runs from background syncs (the page's resync while the app is backgrounded,
+         * and [SyncWorker]), where Android may refuse to start the service; see
+         * [deliver]. A live service already holds the foreground, so it gets a plain
+         * start, which Android allows while the app has a foreground service. Only a
+         * cold service needs a foreground start, and that is the one Android 12+
+         * refuses in the background unless the user allowed unrestricted battery use.
+         * A refused pass is skipped: nothing is lost, because the next allowed start
+         * (opening the app, an exact alarm, a high-priority push) re-runs it from the
+         * persisted store.
          */
         fun ensureNags(context: Context) {
             val now = System.currentTimeMillis()
@@ -1865,8 +1879,35 @@ class AlarmService : Service() {
             }
             if (!hasDue && DeferredAlarmStore.all(context).isEmpty()) return
             val intent = Intent(context, AlarmService::class.java).setAction(ACTION_ENSURE)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-            else context.startService(intent)
+            deliver(context, intent, foreground = activeIds.isEmpty())
+        }
+
+        /**
+         * Send [intent] to the service, or log and drop it when Android refuses the start.
+         * Returns whether Android accepted it.
+         *
+         * Android 8+ refuses a plain start while the app is in the background without a
+         * foreground service, and Android 12+ refuses a foreground start ([foreground])
+         * from the background unless an exemption applies: a visible activity, an exact
+         * alarm, a high-priority push, a notification action, or unrestricted battery
+         * use. Both refusals are an IllegalStateException, and uncaught it killed the app
+         * from a background resync, taking every live notification and any ringing alarm
+         * with it. Callers on a user's notification tap or an alarm broadcast are exempt,
+         * so in practice only background syncs are refused, and those re-derive their
+         * work from persisted state on the next allowed start.
+         */
+        private fun deliver(context: Context, intent: Intent, foreground: Boolean = false): Boolean {
+            try {
+                if (foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+                return true
+            } catch (error: IllegalStateException) {
+                android.util.Log.w("PersistAlarm", "service start refused in the background; skipped ${intent.action}", error)
+                return false
+            }
         }
 
         /**
@@ -1879,7 +1920,8 @@ class AlarmService : Service() {
             val changed = AlarmStore.defaultMinimized(context) != minimized
             AlarmStore.setDefaultMinimized(context, minimized)
             if (changed && activeIds.isNotEmpty()) {
-                context.startService(
+                deliver(
+                    context,
                     Intent(context, AlarmService::class.java).setAction(ACTION_RESTYLE)
                 )
             }
