@@ -562,11 +562,8 @@ never gates audio). The native client posts to one of three silent channels:
   up a heads-up banner.
 - `reminders_minimized` ("Reminders (minimized)", `IMPORTANCE_LOW`) — collapsed
   "silent" section at the bottom of the shade, no pop-up.
-- `reminders_peek` ("Reminders (periodic peek)", `IMPORTANCE_DEFAULT`) — used only
-  transiently by the anti-burial peek below; main section + status-bar icon, no
-  heads-up banner.
 
-**Anti-burial peek.** Minimized nags are easy to lose entirely: the silent section is collapsed, and a fired reminder once sat unseen there for days. So `AlarmService.peekMinimized` (run from the keep-alive pass) briefly surfaces them in the main section for ~1 minute. A lone buried nag is re-posted on the peek channel and then dropped back to minimized. Two or more get **one** ungrouped row on the peek channel ("N minimized reminders", tap opens the app) instead of each one reappearing: re-posting every buried nag at once produced a burst of individual rows with no fire behind them, which users read as broken nags. Throttled to at most once per hour, silent, no banner; the user's prominence choice stays in force the rest of the time.
+**No periodic peek.** An hourly "anti-burial peek" used to lift minimized nags into the main section for a minute, because ungrouped silent notifications collapsed into a stack that previewed only ~2 of them (a fired reminder once sat unseen there for days). It was removed once minimized nags got their own group (below): the collapsed stack now shows its count and leading titles. The peek also overrode an explicit request for quiet every hour, with no new fire behind it, which users read as broken nags. Minimized nags still re-sound on their nag interval, and the app's Current list shows every waiting reminder. `ensureChannels` deletes the retired `reminders_peek` channel from existing installs.
 
 Soft nags are posted with **`setOnlyAlertOnce(true)`** (alarms are exempt — they
 must keep alerting). A nag is re-posted constantly for reasons that aren't a fresh
@@ -665,7 +662,7 @@ for what is happening**, the **car screen is for everything else**.
   backlog as a burst of heads-up cards. A nag is mirrored only if it **genuinely alerted since
   projection began**: its first fire, or a follow-up nag (`alertedAt`, stamped in
   `startAlarm` when not silent and in `reNotify` — never by the incidental
-  re-posts: keep-alive, swipe-reshow, text/style refresh, peek). Two riders:
+  re-posts: keep-alive, swipe-reshow, text/style refresh). Two riders:
   - a **ringing alarm always mirrors** — it is sounding on the phone right now, and it
     is the one thing a driver must not miss;
   - `CONNECT_GRACE_MS` **before** the connect instant counts as after it, because

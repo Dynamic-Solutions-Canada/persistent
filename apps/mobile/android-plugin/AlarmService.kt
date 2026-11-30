@@ -46,7 +46,7 @@ class AlarmService : Service() {
     private val postedAt = HashMap<String, Long>()
     // When each occurrence last GENUINELY alerted — its first fire, or a follow-up nag.
     // Deliberately NOT stamped by the incidental re-posts (keep-alive, swipe-reshow,
-    // style/text refresh, peek), which is what separates "this reminder is happening"
+    // style/text refresh), which is what separates "this reminder is happening"
     // from "this reminder is still on screen". Only the car mirror reads it; see
     // [mirrorsToCar]. In-memory on purpose: a fresh process has genuinely alerted for
     // nothing yet, so an empty map is the correct answer after a cold start.
@@ -125,9 +125,6 @@ class AlarmService : Service() {
         // the universal notification poster, so arming it here covers every process).
         CarProjection.init(this)
         callAudioMonitor = CallAudioMonitor(this) { reconcileCallAudio() }.also { it.start() }
-        // A peek row left behind by a process that died mid-peek has no timer left to
-        // take it down.
-        nm.cancel(PEEK_SUMMARY_ID)
         androidx.core.content.ContextCompat.registerReceiver(
             this,
             screenReceiver,
@@ -397,10 +394,7 @@ class AlarmService : Service() {
         }
         // Guarantee the foreground-start contract (we're started via
         // startForegroundService).
-        if (!bindForegroundOrStop()) return
-        // Buried nags (minimized section) get a brief, throttled peek into the main
-        // shade so the user can actually notice them.
-        peekMinimized()
+        bindForegroundOrStop()
     }
 
     /**
@@ -502,87 +496,6 @@ class AlarmService : Service() {
     private fun isFiredSoftNag(spec: AlarmSpec): Boolean =
         !spec.alarm && spec.soundIntervalSeconds > 0 && spec.fireAtMs <= System.currentTimeMillis() &&
             !spec.occurrenceId.endsWith(AlarmReceiver.ESC_SUFFIX)
-
-    /**
-     * Briefly surface buried (minimized, non-alarm) nags in the main shade section,
-     * so nags the user chose to keep quiet still get SEEN without permanently
-     * overriding their prominence choice. The peek channel is IMPORTANCE_DEFAULT:
-     * main section + status-bar icon, but no heads-up banner and (as with every
-     * channel) no sound. Throttled to once per [PEEK_INTERVAL_MS].
-     *
-     * A lone buried nag peeks itself. Two or more show ONE row saying how many are
-     * waiting, instead of every nag reappearing separately: a batch of individual
-     * rows arriving at once with no new fire behind them read as broken nags. The
-     * minimized group itself is left alone, since moving a summary between channels
-     * means cancelling it, and Android cancels a summary's non-foreground children
-     * with it.
-     *
-     * The demote re-checks `active`, so a nag acked mid-peek stays gone. If the
-     * process dies mid-peek, the next resync/ensureNags re-posts a lone nag on its
-     * own channel, and the clean start cancels a leftover count row.
-     */
-    private fun peekMinimized() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return // channels drive shade placement
-        // During a call every reminder is on the call-deferred channel already.
-        if (CallAudioMonitor.isBusy(this)) return
-        val buried = minimizedNags()
-        if (buried.isEmpty()) return
-        val now = System.currentTimeMillis()
-        if (now - AlarmStore.lastPeekAt(this) < PEEK_INTERVAL_MS) return
-        AlarmStore.setLastPeekAt(this, now)
-        android.util.Log.i("PersistAlarm", "peek ${buried.size} minimized nag(s)")
-
-        // Show the peek: the nag itself when it is alone, otherwise one count row.
-        val lone = buried.entries.singleOrNull()
-        if (lone != null) {
-            // The lone nag leaves its group while it peeks, so take down a summary
-            // left over from when the group held more, rather than leave it empty.
-            // That cancel also cancels the nag itself (see updateSummary), and the
-            // re-post below puts it straight back.
-            nm.cancel(MINIMIZED_SUMMARY_ID)
-            repostOnChannel(lone.key, lone.value, CHANNEL_PEEK)
-        } else {
-            nm.notify(PEEK_SUMMARY_ID, peekCountNotification(buried.size))
-        }
-
-        // Take it down after PEEK_VISIBLE_MS, putting a peeked lone nag back on its
-        // own channel if it is still live and still minimized.
-        loops.remove(PEEK_KEY)?.let { handler.removeCallbacks(it) }
-        val demote = Runnable {
-            loops.remove(PEEK_KEY)
-            nm.cancel(PEEK_SUMMARY_ID)
-            val peeked = lone?.key ?: return@Runnable
-            minimizedNags()[peeked]?.let { repostOnChannel(peeked, it, null) }
-        }
-        loops[PEEK_KEY] = demote
-        handler.postDelayed(demote, PEEK_VISIBLE_MS)
-    }
-
-    /**
-     * The single peek row standing in for [count] minimized nags. It is ungrouped,
-     * so it shows in the main section apart from the minimized stack, and tapping it
-     * opens the app, whose list shows every waiting reminder.
-     */
-    private fun peekCountNotification(count: Int): Notification {
-        ensureChannels()
-        val open = PendingIntent.getActivity(
-            this,
-            "open:peek".hashCode(),
-            Intent(this, MainActivity::class.java)
-                .setAction(Intent.ACTION_MAIN)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        return NotificationCompat.Builder(this, CHANNEL_PEEK)
-            .setContentTitle(NativeText.text(this, "Reminders"))
-            .setContentText(NativeText.text(this, "{{count}} minimized reminders", mapOf("count" to count)))
-            .setSmallIcon(R.drawable.ic_stat)
-            .setColor(AlarmAppearance.palette(this).accent)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-    }
 
     /**
      * Cancel + re-post one live notification on a specific channel (null = the
@@ -989,7 +902,7 @@ class AlarmService : Service() {
      *   backlog and never reach the car at all.
      *
      * Because the answer is derived from timestamps rather than stored, the incidental
-     * re-posts (keep-alive, swipe-reshow, text/style refresh, peek) can't change it:
+     * re-posts (keep-alive, swipe-reshow, text/style refresh) can't change it:
      * a mirrored nag stays mirrored and an un-mirrored one stays quiet.
      */
     private fun mirrorsToCar(spec: AlarmSpec): Boolean {
@@ -1120,12 +1033,10 @@ class AlarmService : Service() {
      *
      * Minimized soft nags share their own group, because one group cannot span the
      * main and silent sections. During a call every firing moves to the
-     * call-deferred channel, which sits with the prominent group. A peeked lone nag
-     * ([channelOverride] = peek) is ungrouped so it surfaces on its own.
+     * call-deferred channel, which sits with the prominent group.
      */
-    private fun groupFor(spec: AlarmSpec, channelOverride: String? = null): String? {
+    private fun groupFor(spec: AlarmSpec): String {
         if (isCallDeferred(spec)) return GROUP_KEY
-        if (channelOverride == CHANNEL_PEEK) return null
         return if (channelFor(spec) == CHANNEL_MINIMIZED) GROUP_KEY_MINIMIZED else GROUP_KEY
     }
 
@@ -1327,14 +1238,10 @@ class AlarmService : Service() {
         // stack instead of a row per reminder. Prominent and minimized reminders get
         // separate groups, because one group cannot sit in both the main and the
         // silent section. Minimized ones used to stay ungrouped, which left a long
-        // run of separate rows in the silent section. A lone peeked reminder (see
-        // peekMinimized) stays ungrouped so it surfaces on its own.
+        // run of separate rows in the silent section.
         // GROUP_ALERT_CHILDREN keeps the (silent) summary from ever stealing a child's
         // heads-up / full-screen alert.
-        val group = groupFor(spec, channelOverride)
-        if (group != null) {
-            builder.setGroup(group).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-        }
+        builder.setGroup(groupFor(spec)).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
         if (!awaitingConfirm && spec.body.isNotBlank()) {
             // setContentText alone collapses the body to a single ellipsized line even
             // when the user expands the notification, so a multi-line description was
@@ -1584,7 +1491,6 @@ class AlarmService : Service() {
         foregroundId = null
         nm.cancel(GROUP_SUMMARY_ID)
         nm.cancel(MINIMIZED_SUMMARY_ID)
-        nm.cancel(PEEK_SUMMARY_ID)
         dismissAlarmSurface(null)
         CarListRefresh.notifyChanged(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -1652,16 +1558,11 @@ class AlarmService : Service() {
                 }
             )
         }
-        if (manager.getNotificationChannel(CHANNEL_PEEK) == null) {
-            manager.createNotificationChannel(
-                // DEFAULT importance: main shade section + status-bar icon, but no
-                // heads-up banner — a peek shows itself without interrupting.
-                NotificationChannel(CHANNEL_PEEK, "Reminders (periodic peek)", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Minimized reminders briefly surfaced so they aren't overlooked"
-                    setSound(null, null)
-                    enableVibration(false)
-                }
-            )
+        // The hourly "peek" that lifted minimized reminders into the main section was
+        // removed once they were grouped, so drop its channel from existing installs
+        // rather than leave a dead entry in the app's notification settings.
+        if (manager.getNotificationChannel(LEGACY_CHANNEL_PEEK) != null) {
+            manager.deleteNotificationChannel(LEGACY_CHANNEL_PEEK)
         }
 
         // Update labels on the existing channels. Their ids, importance, sounds and user grants stay intact.
@@ -1670,8 +1571,7 @@ class AlarmService : Service() {
             Triple(CHANNEL_ALARM, "Alarms & escalations", "Ringing alarms and escalated reminders"),
             Triple(CHANNEL_ALARM_NO_PEEK, "Alarms (surface shown)", "Ringing alarms while the full-screen alarm is already on screen"),
             Triple(CHANNEL_NORMAL, "Reminders", "Persistent reminders shown in the main shade"),
-            Triple(CHANNEL_MINIMIZED, "Reminders (minimized)", "Reminders tucked into the collapsed section of the shade"),
-            Triple(CHANNEL_PEEK, "Reminders (periodic peek)", "Minimized reminders briefly surfaced so they aren't overlooked")
+            Triple(CHANNEL_MINIMIZED, "Reminders (minimized)", "Reminders tucked into the collapsed section of the shade")
         )
         for ((id, name, description) in labels) {
             val channel = manager.getNotificationChannel(id) ?: continue
@@ -1725,12 +1625,8 @@ class AlarmService : Service() {
         private const val CHANNEL_ALARM_NO_PEEK = "reminders_alarm_no_peek"
         private const val CHANNEL_NORMAL = "reminders_normal"
         private const val CHANNEL_MINIMIZED = "reminders_minimized"
-        private const val CHANNEL_PEEK = "reminders_peek"
-        // Buried (minimized) nags surface in the main shade section for this long...
-        private const val PEEK_VISIBLE_MS = 60_000L
-        // ...at most this often.
-        private const val PEEK_INTERVAL_MS = 60 * 60_000L
-        private const val PEEK_KEY = "__peek__"
+        // Retired channel, kept only so ensureChannels can delete it from existing installs.
+        private const val LEGACY_CHANNEL_PEEK = "reminders_peek"
         // How far before the Android Auto connect instant a genuine alert still counts as
         // having happened "since" it — CarConnection is observed asynchronously, so a fire
         // that starts the process while already projecting can beat the flag by a moment.
@@ -1744,8 +1640,6 @@ class AlarmService : Service() {
         // silent section of the shade.
         private const val GROUP_KEY_MINIMIZED = "ca.persistent.app.reminders.minimized"
         private const val MINIMIZED_SUMMARY_ID = 4203
-        // The one-minute peek row standing in for several minimized reminders.
-        private const val PEEK_SUMMARY_ID = 4204
         private const val VIBRATE_KEY = "__vibrate__"
 
         // What's currently showing (and which of those are ringing as an alarm), so

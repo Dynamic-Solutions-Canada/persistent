@@ -19,7 +19,6 @@ object AlarmStore {
     private const val KEY_NOTIFICATION_SOUND = "notification_sound_uri"
     private const val KEY_NAG_SOUND = "nag_sound_uri"
     private const val KEY_AUTH_COOKIE = "auth_cookie"
-    private const val KEY_LAST_PEEK = "last_peek_at"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -73,13 +72,6 @@ object AlarmStore {
             else -> KEY_NOTIFICATION_SOUND
         }
         return prefs(context).getString(key, "") ?: ""
-    }
-
-    /** When buried (minimized) nags were last peeked into the main shade section. */
-    fun lastPeekAt(context: Context): Long = prefs(context).getLong(KEY_LAST_PEEK, 0L)
-
-    fun setLastPeekAt(context: Context, value: Long) {
-        prefs(context).edit().putLong(KEY_LAST_PEEK, value).apply()
     }
 
     fun all(context: Context): List<AlarmSpec> {
