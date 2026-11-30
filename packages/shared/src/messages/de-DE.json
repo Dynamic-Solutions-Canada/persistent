@@ -556,6 +556,7 @@
   "Snoozed {{duration}}": "Um {{duration}} zurückgestellt",
   "15 minutes": "15 Minuten",
   "{{count}} active reminders": "{{count}} aktive Erinnerungen",
+  "{{count}} minimized reminders": "{{count}} minimierte Erinnerungen",
   "Reminders during calls": "Erinnerungen bei Anrufen",
   "Alarms & escalations": "Alarme und Eskalationen",
   "Marked done": "Als erledigt markiert",

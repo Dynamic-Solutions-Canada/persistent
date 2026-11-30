@@ -566,14 +566,7 @@ never gates audio). The native client posts to one of three silent channels:
   transiently by the anti-burial peek below; main section + status-bar icon, no
   heads-up banner.
 
-**Anti-burial peek.** Minimized nags are easy to lose entirely: they're ungrouped,
-so Android sweeps them into its silent-section aggregate stack, which previews only
-~2 entries — 3+ buried nags are invisible without expanding it (a fired reminder
-once sat unseen there for days). So `AlarmService.peekMinimized` (run from the
-keep-alive pass) briefly re-posts every buried minimized nag on the peek channel —
-individually visible in the main section for ~1 minute — then drops them back to
-minimized. Throttled to at most once per hour, silent, no banner; the user's
-prominence choice stays in force the rest of the time.
+**Anti-burial peek.** Minimized nags are easy to lose entirely: the silent section is collapsed, and a fired reminder once sat unseen there for days. So `AlarmService.peekMinimized` (run from the keep-alive pass) briefly surfaces them in the main section for ~1 minute. A lone buried nag is re-posted on the peek channel and then dropped back to minimized. Two or more get **one** ungrouped row on the peek channel ("N minimized reminders", tap opens the app) instead of each one reappearing: re-posting every buried nag at once produced a burst of individual rows with no fire behind them, which users read as broken nags. Throttled to at most once per hour, silent, no banner; the user's prominence choice stays in force the rest of the time.
 
 Soft nags are posted with **`setOnlyAlertOnce(true)`** (alarms are exempt — they
 must keep alerting). A nag is re-posted constantly for reasons that aren't a fresh
@@ -589,8 +582,7 @@ The non-minimized notifications are bundled under one **notification group** + a
 summary (`updateGroupSummary`), so several active reminders collapse to a single
 status-bar icon instead of one per reminder. The summary is silent
 (`GROUP_ALERT_CHILDREN`, so it never steals a child's heads-up/full-screen) and is
-posted only when two or more share the group. Minimized notifications stay
-ungrouped — `IMPORTANCE_LOW` shows no status-bar icon, so they need no collapsing.
+posted once two or more share the group, but cancelled only when the group is empty: an app cancelling a summary also cancels its non-foreground children (AOSP `NotificationManagerService`), so cancelling it at one would remove the surviving reminder. The shade shows a one-child group as that child alone. Group membership is decided in one place (`groupFor`) for both the posts and the summary counts, so a call moving reminders to the call-deferred channel cannot strand an empty summary. Minimized notifications get their own group and summary ("N minimized reminders", on the minimized channel), because one group cannot span the main and silent sections. They used to stay ungrouped on the grounds that `IMPORTANCE_LOW` shows no status-bar icon, but that left one silent-section row per reminder, which became unmanageable with many long-lived reminders. Expanding either stack still shows each reminder with its own Done and Snooze, so the one-notification-per-occurrence guarantee (`notification-behavior.md` §4) holds.
 
 The level is chosen per non-alarm notification by `channelFor(spec)`: a reminder's
 own `shadeProminence` (`NORMAL`/`MINIMIZED`), or — when `INHERIT` — the **device

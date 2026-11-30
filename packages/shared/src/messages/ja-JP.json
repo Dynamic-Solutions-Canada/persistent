@@ -556,6 +556,7 @@
   "Snoozed {{duration}}": "{{duration}} スヌーズしました",
   "15 minutes": "15 分",
   "{{count}} active reminders": "対応中のリマインダー {{count}} 件",
+  "{{count}} minimized reminders": "最小化したリマインダー {{count}} 件",
   "Reminders during calls": "通話中のリマインダー",
   "Alarms & escalations": "アラームとアラート強化",
   "Marked done": "完了にしました",

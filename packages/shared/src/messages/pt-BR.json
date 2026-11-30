@@ -556,6 +556,7 @@
   "Snoozed {{duration}}": "Adiado por {{duration}}",
   "15 minutes": "15 minutos",
   "{{count}} active reminders": "{{count}} lembretes ativos",
+  "{{count}} minimized reminders": "{{count}} lembretes minimizados",
   "Reminders during calls": "Lembretes durante chamadas",
   "Alarms & escalations": "Alarmes e intensificações",
   "Marked done": "Marcado como concluído",
