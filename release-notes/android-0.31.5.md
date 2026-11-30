@@ -1,0 +1,3 @@
+- Minimized reminders now gather into one stack in the notification shade instead of one row each.
+- Minimized reminders no longer jump back into the main notification area every hour.
+- Fixed a crash that could close the app when reminders updated in the background.

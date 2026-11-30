@@ -1,0 +1,3 @@
+- Los recordatorios minimizados ahora se agrupan en una sola pila en el panel de notificaciones, en lugar de ocupar una fila cada uno.
+- Los recordatorios minimizados ya no vuelven cada hora a la zona principal de notificaciones.
+- Se corrigió un fallo que podía cerrar la aplicación cuando los recordatorios se actualizaban en segundo plano.

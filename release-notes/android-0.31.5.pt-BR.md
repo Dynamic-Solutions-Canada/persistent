@@ -1,0 +1,3 @@
+- Lembretes minimizados agora ficam agrupados em uma única pilha no painel de notificações, em vez de ocupar uma linha cada.
+- Lembretes minimizados não voltam mais à área principal de notificações a cada hora.
+- Corrigida uma falha que podia fechar o app quando os lembretes eram atualizados em segundo plano.

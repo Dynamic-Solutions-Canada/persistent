@@ -1,0 +1,3 @@
+- Minimierte Erinnerungen werden im Benachrichtigungsbereich jetzt zu einem Stapel zusammengefasst, statt jeweils eine eigene Zeile zu belegen.
+- Minimierte Erinnerungen tauchen nicht mehr stündlich im Hauptbereich der Benachrichtigungen auf.
+- Ein Absturz wurde behoben, der die App schließen konnte, wenn Erinnerungen im Hintergrund aktualisiert wurden.

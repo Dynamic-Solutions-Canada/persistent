@@ -1,0 +1,3 @@
+- Les rappels réduits sont désormais regroupés en une seule pile dans le volet des notifications, au lieu d’occuper une ligne chacun.
+- Les rappels réduits ne réapparaissent plus chaque heure dans la zone principale des notifications.
+- Correction d’un plantage qui pouvait fermer l’application lorsque les rappels se mettaient à jour en arrière-plan.
