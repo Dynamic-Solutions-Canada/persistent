@@ -218,7 +218,7 @@ function scheduleResync(): void {
  * has provisioned Firebase and the APK ships google-services.json.
  */
 async function initFcm(): Promise<void> {
-  let fcmEnabled = false
+  let fcmEnabled: boolean
   try {
     fcmEnabled = (await apiFetch<PushConfig>('/api/push/config')).fcmEnabled
   } catch {
