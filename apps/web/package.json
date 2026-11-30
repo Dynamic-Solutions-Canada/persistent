@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@capacitor/app": "6.0.3",
-    "@capacitor/core": "6.2.3",
+    "@capacitor/core": "6.2.4",
     "@capacitor/push-notifications": "6.0.5",
     "@dynamic-solutions-canada/web-app-kit": "github:Dynamic-Solutions-Canada/web-app-kit#v0.3.1",
     "@emotion/react": "11.14.0",
@@ -34,7 +34,7 @@
   "devDependencies": {
     "@testing-library/react": "16.3.3",
     "@types/jsdom": "30.0.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
