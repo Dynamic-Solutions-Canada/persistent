@@ -29,6 +29,7 @@ export async function playRequest(url, init, operation) {
   } catch (error) {
     throw new Error(
       `Could not reach ${operation}: ${error?.cause?.message || error?.message || error}`,
+      { cause: error },
     )
   }
 }

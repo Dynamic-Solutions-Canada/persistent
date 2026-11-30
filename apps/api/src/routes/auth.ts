@@ -15,9 +15,9 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server'
+import { COSEALG } from '@simplewebauthn/server/helpers'
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
   RegistrationResponseJSON,
 } from '@simplewebauthn/server'
 import { OAuth2Client } from 'google-auth-library'
@@ -295,20 +295,25 @@ authRouter.delete('/me', async (request, response) => {
 
 // --- Passkeys (WebAuthn) ----------------------------------------------------
 
-function csvToTransports(
-  csv: string | null,
-): AuthenticatorTransportFuture[] | undefined {
+// The passkey algorithms offered at registration and accepted when verifying it.
+// SimpleWebAuthn 14 puts the post-quantum ML-DSA-44 first whenever the runtime has
+// it, and Node 24 has it only as an experimental Web Crypto feature, so a passkey
+// minted with it would depend on an API that may still change. This keeps the
+// SimpleWebAuthn 13 list; drop it to opt into ML-DSA once Node's support is stable.
+const PASSKEY_ALGORITHMS = [COSEALG.EdDSA, COSEALG.ES256, COSEALG.RS256]
+
+// SimpleWebAuthn 14 types credential-descriptor transports as plain strings, so the
+// stored CSV is passed through as-is; the browser ignores values it does not know.
+function csvToTransports(csv: string | null): string[] | undefined {
   if (!csv) return undefined
   const list = csv
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-  return list.length ? (list as AuthenticatorTransportFuture[]) : undefined
+  return list.length ? list : undefined
 }
 
-function transportsToCsv(
-  transports?: AuthenticatorTransportFuture[],
-): string | null {
+function transportsToCsv(transports?: readonly string[]): string | null {
   return transports && transports.length ? transports.join(',') : null
 }
 
@@ -327,6 +332,7 @@ authRouter.post('/passkey/register/options', async (request, response) => {
     userDisplayName: user.displayName ?? user.email,
     userID: new TextEncoder().encode(user.id),
     attestationType: 'none',
+    supportedAlgorithmIDs: PASSKEY_ALGORITHMS,
     authenticatorSelection: {
       residentKey: 'required',
       userVerification: 'preferred',
@@ -353,6 +359,7 @@ authRouter.post('/passkey/register/verify', async (request, response) => {
     expectedOrigin: rp.origins,
     expectedRPID: rp.id,
     requireUserVerification: false,
+    supportedAlgorithmIDs: PASSKEY_ALGORITHMS,
   })
   if (!verification.verified || !verification.registrationInfo)
     throw badRequest('Passkey could not be verified.')

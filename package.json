@@ -111,9 +111,14 @@
   },
   "allowScripts": {
     "lefthook": false,
-    "esbuild@0.28.1": true,
     "@prisma/engines@7.10.1": true,
     "prisma@7.10.1": true,
-    "github:Dynamic-Solutions-Canada/web-app-kit": true
+    "github:Dynamic-Solutions-Canada/web-app-kit": true,
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }
