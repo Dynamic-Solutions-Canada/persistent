@@ -30,12 +30,11 @@ RUN set -eux; \
     ln -sf /usr/bin/batcat /usr/local/bin/bat; \
     rm -rf /var/lib/apt/lists/*
 
-# --- JDK 17 + Android SDK for the Capacitor Android build (apps/mobile) ---
-# Capacitor 6 pins Gradle 8.2.1 / Android Gradle Plugin 8.2, which require JDK 17
-# (Gradle 8.2 can't run on JDK 21 — the only OpenJDK Debian trixie ships). We
-# pull JDK 17 from Amazon Corretto, whose apt suite is codename-agnostic
-# ("stable main"), so it serves trixie on both amd64 and arm64. Java must live in
-# the image because
+# --- JDK 21 + Android SDK for the Capacitor Android build (apps/mobile) ---
+# Capacitor 8's Android modules compile at Java 21, so the build needs JDK 21.
+# It comes from Amazon Corretto, whose apt suite is codename-agnostic
+# ("stable main"), so it serves trixie on both amd64 and arm64, and it keeps the
+# JDK on the same vendor line as before. Java must live in the image because
 # the sdkmanager step below needs it at build time. The key is stored armored;
 # apt's signed-by reads .asc directly, so no gnupg dependency.
 RUN set -eux; \
@@ -44,7 +43,7 @@ RUN set -eux; \
     echo "deb [signed-by=/usr/share/keyrings/corretto.asc] https://apt.corretto.aws stable main" \
       > /etc/apt/sources.list.d/corretto.list; \
     apt-get update; \
-    apt-get install -y --no-install-recommends java-17-amazon-corretto-jdk; \
+    apt-get install -y --no-install-recommends java-21-amazon-corretto-jdk; \
     rm -rf /var/lib/apt/lists/*; \
     # arch-independent JAVA_HOME symlink (Corretto installs to a fixed path, but
     # resolve it from `java` so this keeps working if that ever changes).

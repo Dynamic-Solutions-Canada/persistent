@@ -7,9 +7,12 @@
 package ca.persistent.app;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Window;
 import androidx.core.view.WindowCompat;
@@ -70,6 +73,25 @@ public class MainActivity extends BridgeActivity {
             window.setNavigationBarContrastEnforced(false);
         }
         // Reuse the native palette so light themes also have readable system icons.
+        AlarmPlugin.applyAppearance(this);
+        // Capacitor 8's built-in SystemBars plugin sets the bar icons from the system
+        // night mode, and the window background from the theme, in a task it posts to
+        // the main looper while the bridge loads inside super.onCreate. Posting here
+        // queues behind that task, so the app's own appearance wins: the theme the
+        // user chose in the app can differ from the system's.
+        new Handler(Looper.getMainLooper()).post(() -> AlarmPlugin.applyAppearance(this));
+    }
+
+    /**
+     * Re-assert the app's bar appearance after a configuration change.
+     *
+     * SystemBars resets the bar style on every configuration change, and Capacitor
+     * notifies plugins in no fixed order, so AlarmPlugin's own handler may run before
+     * it. Applying here, after every plugin has run, makes the app's palette win.
+     */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
         AlarmPlugin.applyAppearance(this);
     }
 

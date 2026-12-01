@@ -20,9 +20,9 @@ updates:
       # (it proposed devkit v0.20.2 -> v0.17.1).
       - dependency-name: '@dynamic-solutions-canada/devkit'
       - dependency-name: '@dynamic-solutions-canada/web-app-kit'
-      # Held 2026-11-30 (PR #11). Capacitor 8 changes the native Android template that
+      # Capacitor is on 8. A major changes the native Android template that
       # scripts/setup-android.mjs patches by pattern, and the alarm guarantee lives there,
-      # so a Capacitor major is its own change with a device check.
+      # so a Capacitor major (9 next) is its own change with a device check.
       - dependency-name: '@capacitor/*'
         update-types: ['version-update:semver-major']
       # Held 2026-11-30 (PR #11). Node's types follow the runtime in .nvmrc (Node 24), so

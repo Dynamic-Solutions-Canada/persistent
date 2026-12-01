@@ -342,7 +342,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@capacitor/app@6.0.3
+@capacitor/app@8.1.2
 License: MIT
 Publisher: Ionic <hi@ionicframework.com>
 Repository: https://github.com/ionic-team/capacitor-plugins
@@ -373,7 +373,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@capacitor/core@6.2.4
+@capacitor/core@8.3.7
 License: MIT
 Publisher: Ionic Team <hi@ionic.io> (https://ionic.io)
 Repository: https://github.com/ionic-team/capacitor
@@ -402,7 +402,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@capacitor/push-notifications@6.0.5
+@capacitor/push-notifications@8.1.3
 License: MIT
 Publisher: Ionic <hi@ionicframework.com>
 Repository: https://github.com/ionic-team/capacitor-plugins

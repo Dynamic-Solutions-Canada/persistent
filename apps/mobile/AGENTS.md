@@ -11,7 +11,7 @@ This shell follows the Capacitor rules of the shared Android stack index, https:
 
 ## Verifying native changes
 
-**Levels (PLAT-11).** `minSdk` is 24 (Android 7.0) for both distributions: the oldest version Google Play's automatic protection supports, which the app keeps. Raising it strands installed users, so it changes only on the maintainer's decision. `targetSdk` and `compileSdk` are 36, the level Play requires for updates, and Java source, target and the build image are JDK 17 (Capacitor's own modules compile at 17). `setup-android.mjs` owns all of these pins together with AGP and Gradle; do not rely on the generated Capacitor template's defaults. The README's Android requirements state the same `minSdk`.
+**Levels (PLAT-11).** `minSdk` is 24 (Android 7.0) for both distributions: the oldest version Google Play's automatic protection supports, which the app keeps. Raising it strands installed users, so it changes only on the maintainer's decision. `targetSdk` and `compileSdk` are 36, the level Play requires for updates, and Java source, target and the build image are 21: Capacitor 8 compiles its own modules at Java 21 and sets the app module to 21 in its generated `capacitor.build.gradle` (D8 dexes the result for the API 24 floor). `setup-android.mjs` owns all of these pins together with AGP and Gradle; do not rely on the generated Capacitor template's defaults. The README's Android requirements state the same `minSdk`.
 
 **A target-SDK bump needs a device, not just a compile.** The move to `targetSdk 35`
 compiled clean and still broke the alarm on real hardware (`BAL_BLOCK` collapsed the
@@ -20,7 +20,7 @@ the floor, and see `store-assets/play/play-readiness.md` #2a for the checklist t
 after one.
 
 **Native (Kotlin/Java) changes aren't covered by `npm run validate`.** The
-development image ships JDK 17 + the Android SDK (platform-36, build-tools 36.0.0; the
+development image ships JDK 21 + the Android SDK (platform-36, build-tools 36.0.0; the
 app targets API 36; `setup-android.mjs` pins the compileSdk/targetSdk, AGP and Gradle
 versions together, since AGP caps the compileSdk it will build), so
 verify them by compiling: from here, `npm run verify:android` (re-syncs
