@@ -373,7 +373,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------------
-@capacitor/core@8.3.7
+@capacitor/core@8.6.3
 License: MIT
 Publisher: Ionic Team <hi@ionic.io> (https://ionic.io)
 Repository: https://github.com/ionic-team/capacitor
