@@ -64,7 +64,7 @@ The family-wide terms in the app standards (LOC-15) win over any choice here. In
 - **Done** is Hecho, Terminé, Erledigt, 完成, Concluído, 完了.
 - **Doodle background** is Fondo con dibujos, Fond à motifs, Hintergrundmuster, 涂鸦背景, Fundo com desenhos, 落書きの背景; text about doodles uses the same word.
 - **Android settings labels** quoted in setup steps follow Android's own translation (AOSP Settings). For example the toggle "Allow display over other apps" is Permitir mostrar sobre otras aplicaciones, Autoriser la superposition sur d’autres applis, Einblendung über anderen Apps zulassen, 允许显示在其他应用的上层, Permitir sobreposição a outros apps, 他のアプリの上に重ねて表示できるようにする, the page "Display over other apps" is Mostrar sobre otras aplicaciones, Superposition sur d’autres applis, Über anderen Apps einblenden, 显示在其他应用的上层, Sobrepor a outros apps, 他のアプリの上に重ねて表示, and the battery option "Unrestricted" is Sin restricciones, Sans restriction, Uneingeschränkt, Sem restrições.
-- **Punctuation:** Chinese and Japanese text uses the full-width "？", "：" and "…".
+- **Punctuation:** Chinese and Japanese questions end with the full-width "？".
 
 ## Verification and remaining acceptance
 
