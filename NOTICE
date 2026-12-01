@@ -12,7 +12,7 @@ packages are listed, with their license texts, in generated notices files:
 
 - apps/web/public/THIRD-PARTY-NOTICES.txt: the web app, which every Persistent
   app also shows. Served at /THIRD-PARTY-NOTICES.txt and linked from Settings.
-- apps/linux-desktop/THIRD-PARTY-NOTICES.txt: the Linux AppImage's own
+- apps/electron-desktop/THIRD-PARTY-NOTICES.txt: the Linux AppImage's own
   packages, shipped inside the AppImage. Electron's and Chromium's licenses
   ship inside the AppImage as well (LICENSE and LICENSES.chromium.html).
 

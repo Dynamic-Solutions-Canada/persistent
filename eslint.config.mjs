@@ -52,7 +52,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/linux-desktop/resources/*.js'],
+    files: ['apps/electron-desktop/resources/*.js'],
     languageOptions: { globals: globals.browser },
   },
   {

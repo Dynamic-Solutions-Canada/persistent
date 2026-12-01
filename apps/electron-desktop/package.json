@@ -1,5 +1,5 @@
 {
-  "name": "@persistent/linux-desktop",
+  "name": "@persistent/electron-desktop",
   "version": "0.2.0",
   "private": true,
   "description": "Persistent Linux tray application",
