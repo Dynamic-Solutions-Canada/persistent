@@ -78,6 +78,14 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run package:linux -- --${{ matrix.architecture }}
+      # Same guard as linux-desktop-check.yml: electron-builder only logs a missing extra resource.
+      - name: Check the package ships its third-party notices
+        run: |
+          notices=$(ls apps/electron-desktop/artifacts/linux-*unpacked/resources/THIRD-PARTY-NOTICES.txt)
+          head -n 2 "$notices" | grep -q '^THIRD-PARTY SOFTWARE NOTICES: ' || {
+            echo "The package has no third-party notices file (HYG-3)." >&2
+            exit 1
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: linux-release-${{ matrix.architecture }}

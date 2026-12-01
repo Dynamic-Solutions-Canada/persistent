@@ -8,6 +8,7 @@ on:
       - 'packages/shared/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'devkit.config.mjs'
       - '.github/workflows/linux-desktop-check.yml'
   push:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - 'packages/shared/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'devkit.config.mjs'
       - '.github/workflows/linux-desktop-check.yml'
   workflow_dispatch:
 
@@ -62,14 +64,19 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run validate
-      # Notices are generated from the x64 closure (devkit-notices); the arm64 build differs only
-      # in its native binary packages, so only the x64 leg checks the Linux file.
-      - if: matrix.architecture == 'x64'
-        run: npx devkit-notices --check --only apps/electron-desktop/THIRD-PARTY-NOTICES.txt
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: npm run package:linux -- --${{ matrix.architecture }}
+      # The Electron build generates the third-party notices (HYG-3); confirm the package ships
+      # them, since electron-builder only logs a missing extra resource and carries on.
+      - name: Check the package ships its third-party notices
+        run: |
+          notices=$(ls apps/electron-desktop/artifacts/linux-*unpacked/resources/THIRD-PARTY-NOTICES.txt)
+          head -n 2 "$notices" | grep -q '^THIRD-PARTY SOFTWARE NOTICES: ' || {
+            echo "The package has no third-party notices file (HYG-3)." >&2
+            exit 1
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: persistent-linux-${{ matrix.architecture }}

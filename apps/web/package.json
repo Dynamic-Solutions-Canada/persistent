@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prebuild": "npm --prefix ../.. run notices:web",
     "build": "vite build",
-    "predev": "npm run build --workspace @persistent/shared",
+    "predev": "npm run build --workspace @persistent/shared && npm --prefix ../.. run notices:web",
     "dev": "vite",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json"

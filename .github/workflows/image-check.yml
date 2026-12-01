@@ -3,7 +3,8 @@ name: Image Check
 # Builds the production API/web image the way the server does, so a change that
 # breaks `docker build` (a dependency the build stage cannot fetch, a missing
 # file the Dockerfile copies) fails here rather than during `npm run deploy:prod`.
-# It also checks the image still runs as a non-root user (SEC-7). Nothing is
+# It also checks the image still runs as a non-root user (SEC-7) and serves the
+# third-party notices the web build generates (HYG-3). Nothing is
 # pushed: the server builds its own image from its checkout.
 
 on:
@@ -16,6 +17,7 @@ on:
       - 'apps/api/**'
       - 'apps/web/**'
       - 'packages/shared/**'
+      - 'devkit.config.mjs'
       - '.gitmodules'
       - 'apps/desktop/external/promo'
       - '.github/workflows/image-check.yml'
@@ -29,6 +31,7 @@ on:
       - 'apps/api/**'
       - 'apps/web/**'
       - 'packages/shared/**'
+      - 'devkit.config.mjs'
       - '.gitmodules'
       - 'apps/desktop/external/promo'
       - '.github/workflows/image-check.yml'
@@ -63,3 +66,11 @@ jobs:
             echo "The production image runs as root (SEC-7)." >&2
             exit 1
           fi
+
+      - name: Check the image serves the third-party notices
+        run: |
+          docker run --rm --entrypoint head persistent-api:ci -n 2 /app/apps/web/dist/THIRD-PARTY-NOTICES.txt \
+            | grep -q '^THIRD-PARTY SOFTWARE NOTICES: ' || {
+            echo "The image has no third-party notices file (HYG-3)." >&2
+            exit 1
+          }
