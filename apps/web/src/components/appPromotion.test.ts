@@ -43,3 +43,10 @@ test('Linux promotes the Android companion without advertising its own download'
   assert.equal(getNativeAppsPromotion('web').showLinux, true)
   assert.equal(getNativeAppsPromotion('android').showLinux, true)
 })
+
+test('macOS promotes Android and does not list an unreleased Mac app', () => {
+  const promotion = getNativeAppsPromotion('macos')
+  assert.equal(promotion.showAndroid, true)
+  assert.equal(promotion.showWindows, false)
+  assert.equal(promotion.showLinux, false)
+})
