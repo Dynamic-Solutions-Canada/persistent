@@ -61,9 +61,11 @@ export function SettingsPage() {
 
   const theme = useAppTheme()
   const doodleColors = doodleColorOptions(theme)
+  // Option names are translated here, as literal keys the catalog audit can see;
+  // the dropdown below renders them as they are.
   const doodleBackgroundOptions = [
     ...doodleColors.slice(0, 1),
-    { id: 'none' as const, name: 'No doodles', color: null },
+    { id: 'none' as const, name: tr('doodle.none'), color: null },
     ...doodleColors.slice(1),
   ]
 
@@ -141,7 +143,7 @@ export function SettingsPage() {
               <Option
                 key={option.id}
                 value={option.id}
-                label={tr(option.name)}
+                label={option.name}
                 sx={{ gap: 1 }}
               >
                 {option.color && (
@@ -158,7 +160,7 @@ export function SettingsPage() {
                     }}
                   />
                 )}
-                {tr(option.name)}
+                {option.name}
               </Option>
             ))}
           </Select>

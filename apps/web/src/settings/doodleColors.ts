@@ -28,12 +28,15 @@ export function readDoodleColor(value: unknown): DoodleColorId {
   return DOODLE_COLORS.find((color) => color.id === value)?.id ?? 'theme'
 }
 
-/** Offer only the shades appropriate to the theme; ids keep the hue across mode changes. */
+/**
+ * Offer only the shades appropriate to the theme; ids keep the hue across mode changes.
+ * Names come back already translated, so callers render them as they are.
+ */
 export function doodleColorOptions(
   theme: AppTheme,
 ): Array<{ id: DoodleColorId; name: string; color: string }> {
   return [
-    { id: 'theme', name: 'Match theme', color: theme.doodleColor },
+    { id: 'theme', name: tr('Match theme'), color: theme.doodleColor },
     ...DOODLE_COLORS.map((color) => ({
       id: color.id,
       name: tr(`doodle.${theme.mode}.${color.id}`),
