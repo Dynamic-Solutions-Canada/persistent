@@ -25,7 +25,7 @@ Install this standalone package separately for native tooling and packaging.
 
 ```sh
 npm run build --workspace @persistent/shared
-npm --prefix apps/linux-desktop ci
+npm --prefix apps/electron-desktop ci
 npm run dev:linux
 npm run dev:linux -- --ozone-platform=x11
 npm run dev:linux -- --ozone-platform=wayland
@@ -44,11 +44,11 @@ npm run validate
 npm run build:linux
 npm run package:linux -- --x64
 npm run package:linux -- --arm64
-npm run install:linux -- apps/linux-desktop/artifacts/Persistent-Linux-0.2.0-x86_64.AppImage
+npm run install:linux -- apps/electron-desktop/artifacts/Persistent-Linux-0.2.0-x86_64.AppImage
 ```
 
 Packaging emits x64 and ARM64 AppImages into
-`apps/linux-desktop/artifacts`. Package on the matching Linux architecture. An
+`apps/electron-desktop/artifacts`. Package on the matching Linux architecture. An
 isolated Node 24.22.3 Bookworm container can build Linux artifacts using existing
 checkout dependencies; the real graphical app needs its desktop's user session.
 

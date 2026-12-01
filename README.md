@@ -83,11 +83,11 @@ Desktop alerts run while Persistent is open and your computer is awake. For alar
 | 64-bit Intel or AMD | `x86_64.AppImage`           |
 | ARM64               | `arm64.AppImage`            |
 
-Mark the download executable and run it. Use `--install` to add a user-level application-menu launcher and keep a stable path for updates; no Node toolchain is needed. AppImage is the only supported Linux package format. See [Linux installation details](apps/linux-desktop/README.md#build-package-and-install) for requirements and troubleshooting.
+Mark the download executable and run it. Use `--install` to add a user-level application-menu launcher and keep a stable path for updates; no Node toolchain is needed. AppImage is the only supported Linux package format. See [Linux installation details](apps/electron-desktop/README.md#build-package-and-install) for requirements and troubleshooting.
 
 **Updates:** the app can check automatically or manually, then asks separately before downloading and installing. AppImage updates are user-level and preserve the existing installation path. Enable Start at sign-in in Settings for automatic startup when you log into your desktop.
 
-**Desktop integration:** works with KDE Plasma and GNOME (AppIndicator), on X11 and Wayland. See [Persistent for Linux](apps/linux-desktop/README.md) for tray placement and other desktop details.
+**Desktop integration:** works with KDE Plasma and GNOME (AppIndicator), on X11 and Wayland. See [Persistent for Linux](apps/electron-desktop/README.md) for tray placement and other desktop details.
 
 ### Web
 
@@ -98,7 +98,7 @@ Open [persistent.dynamic-solutions.ca](https://persistent.dynamic-solutions.ca) 
 - [Development](docs/development.md): setup, running, testing and releases.
 - [Deployment](docs/deployment.md): the production server, backups, and account data.
 - [Architecture](ARCHITECTURE.md): how the server, web app and native hosts fit together.
-- [Windows build and packaging](https://github.com/Dynamic-Solutions-Canada/windows-build-tools#readme) and [Linux build and packaging](apps/linux-desktop/README.md).
+- [Windows build and packaging](https://github.com/Dynamic-Solutions-Canada/windows-build-tools#readme) and [Linux build and packaging](apps/electron-desktop/README.md).
 - [devkit](https://github.com/Dynamic-Solutions-Canada/devkit#readme), the development environment, including remote development.
 
 ## License

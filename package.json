@@ -81,11 +81,11 @@
     "verify:desktop:csharp": "apps/desktop/verify-csharp.sh",
     "package:desktop:dev": "scripts/windows-build --dev",
     "package:desktop": "scripts/windows-build --no-sign",
-    "dev:linux": "npm --prefix apps/linux-desktop run dev --",
-    "build:linux": "npm run build --workspace @persistent/shared && npm --prefix apps/linux-desktop run build",
-    "package:linux": "npm run build --workspace @persistent/shared && npm --prefix apps/linux-desktop run package --",
-    "verify:linux": "npm --prefix apps/linux-desktop run typecheck",
-    "install:linux": "npm run build:linux && node apps/linux-desktop/dist/install.cjs"
+    "dev:linux": "npm --prefix apps/electron-desktop run dev --",
+    "build:linux": "npm run build --workspace @persistent/shared && npm --prefix apps/electron-desktop run build",
+    "package:linux": "npm run build --workspace @persistent/shared && npm --prefix apps/electron-desktop run package --",
+    "verify:linux": "npm --prefix apps/electron-desktop run typecheck",
+    "install:linux": "npm run build:linux && node apps/electron-desktop/dist/install.cjs"
   },
   "devDependencies": {
     "@dynamic-solutions-canada/devkit": "github:Dynamic-Solutions-Canada/devkit#v0.31.0",

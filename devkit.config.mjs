@@ -53,8 +53,8 @@ export default {
     },
     {
       title: 'Persistent for Linux (AppImage)',
-      packages: ['apps/linux-desktop', 'packages/shared'],
-      output: 'apps/linux-desktop/THIRD-PARTY-NOTICES.txt',
+      packages: ['apps/electron-desktop', 'packages/shared'],
+      output: 'apps/electron-desktop/THIRD-PARTY-NOTICES.txt',
     },
   ],
 

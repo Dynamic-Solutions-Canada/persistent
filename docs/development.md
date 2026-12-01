@@ -210,13 +210,13 @@ Google plugins, manifest, icon).
 
 Linux uses a separate standalone package and `linux-vX.Y.Z` tags. It does not bump
 or publish the Android or Windows binary. Read
-[Linux build/install/update instructions](../apps/linux-desktop/README.md).
+[Linux build/install/update instructions](../apps/electron-desktop/README.md).
 `release-linux.yml` validates the main-branch tag/version, builds x64 and ARM64
 AppImages, then publishes a complete draft with the shared checksum
 manifest before making it public. The Linux desktop check packages both architectures
 on their native CI runners before release tagging. Android remains GitHub Latest.
 
-Keep the Linux asset names: installed copies find their update by the exact name `Persistent-Linux-<version>-<cpu>.AppImage` (`apps/linux-desktop/src/release-check.ts`, written by `scripts/release-manifest.ts`). They predate the shared `<Product>-<version>-<platform>-<arch>` pattern (LAYOUT-12), and a rename must attach both names for at least one release.
+Keep the Linux asset names: installed copies find their update by the exact name `Persistent-Linux-<version>-<cpu>.AppImage` (`apps/electron-desktop/src/release-check.ts`, written by `scripts/release-manifest.ts`). They predate the shared `<Product>-<version>-<platform>-<arch>` pattern (LAYOUT-12), and a rename must attach both names for at least one release.
 
 Deploy the hosted Linux bridge before publishing the Linux release. Root validation
 uses root transport test dependencies; Linux tooling requires
@@ -260,7 +260,7 @@ The masters are flat filled paths only, because devkit's Android vectors accept 
 
 ## Third-party notices
 
-`npm run notices` (devkit-notices) writes the notices for what ships to users, from the `notices` block in `devkit.config.mjs`: `apps/web/public/THIRD-PARTY-NOTICES.txt` for the web app, which every host shows at Settings > About > Third-party notices, and `apps/linux-desktop/THIRD-PARTY-NOTICES.txt`, which the AppImage ships beside Electron's own licence files. Run it after any production dependency change and commit the result. `npm run check:notices`, part of `validate`, checks the web file; `linux-desktop-check.yml` checks the Linux file on its x64 leg, because it needs that package's own install. The files are generated from the Linux x64 closure, so check them on Linux x64 (WSL or CI); the arm64 AppImage differs only in its native binary packages. The API image runs only on our server and is not distributed, so it has none. The root `NOTICE` names both files.
+`npm run notices` (devkit-notices) writes the notices for what ships to users, from the `notices` block in `devkit.config.mjs`: `apps/web/public/THIRD-PARTY-NOTICES.txt` for the web app, which every host shows at Settings > About > Third-party notices, and `apps/electron-desktop/THIRD-PARTY-NOTICES.txt`, which the AppImage ships beside Electron's own licence files. Run it after any production dependency change and commit the result. `npm run check:notices`, part of `validate`, checks the web file; `linux-desktop-check.yml` checks the Linux file on its x64 leg, because it needs that package's own install. The files are generated from the Linux x64 closure, so check them on Linux x64 (WSL or CI); the arm64 AppImage differs only in its native binary packages. The API image runs only on our server and is not distributed, so it has none. The root `NOTICE` names both files.
 
 The Android app builds its own notices: AboutLibraries (pinned in `setup-android.mjs`) collects each dependency's licence, and `apps/mobile/android-plugin/third-party-notices.gradle` renders them to `assets/third_party_notices.txt` in every variant, which the notices page shows after the web list through `AlarmPlugin.readNotices`. The build fails on a licence outside its allowlist, on a dependency with no licence, and when the list misses a module on the variant's runtime classpath. `npm run check:android-notices` renders every variant, and `npm run lint:android` runs Android lint (errors fail, warnings do not); CI's Android job runs both.
 
@@ -272,11 +272,11 @@ Commit metadata and old file contents were rewritten on 2026-11-19 to replace tw
 
 ## Install scripts (npm 11)
 
-npm 11 runs a dependency's install script only when the root `package.json` approves its exact version in `allowScripts` (PLAT-10); an unapproved one is skipped with a warning. Approved: Prisma's engines, CLI and client, and esbuild. Denied: lefthook (its hook is installed by `dev:postprepare`). `apps/linux-desktop` has its own list. The keys name exact versions, so bumping an approved package re-approves it in the same commit: `npm install-scripts approve <name>` (it pins every installed version of that package).
+npm 11 runs a dependency's install script only when the root `package.json` approves its exact version in `allowScripts` (PLAT-10); an unapproved one is skipped with a warning. Approved: Prisma's engines, CLI and client, and esbuild. Denied: lefthook (its hook is installed by `dev:postprepare`). `apps/electron-desktop` has its own list. The keys name exact versions, so bumping an approved package re-approves it in the same commit: `npm install-scripts approve <name>` (it pins every installed version of that package).
 
 ## TypeScript
 
-The root holds the only compiler for the workspaces: `@typescript/native` is TypeScript 7 and provides `tsc`. The root `typescript` entry is an alias to `@typescript/typescript6` (its command is `tsc6`), present only because typescript-eslint's peer range stops below 6.1; remove it once typescript-eslint supports TypeScript 7. `apps/linux-desktop` has its own lockfile and depends on TypeScript 7 directly. `apps/mobile` has its own lockfile and the same pair as the root: the Capacitor CLI loads `capacitor.config.ts` through the `typescript` package's JavaScript API, which TypeScript 7 does not have. TypeScript 6 and later no longer load every installed `@types` package, so a tsconfig that needs Node's types lists `"types": ["node"]`.
+The root holds the only compiler for the workspaces: `@typescript/native` is TypeScript 7 and provides `tsc`. The root `typescript` entry is an alias to `@typescript/typescript6` (its command is `tsc6`), present only because typescript-eslint's peer range stops below 6.1; remove it once typescript-eslint supports TypeScript 7. `apps/electron-desktop` has its own lockfile and depends on TypeScript 7 directly. `apps/mobile` has its own lockfile and the same pair as the root: the Capacitor CLI loads `capacitor.config.ts` through the `typescript` package's JavaScript API, which TypeScript 7 does not have. TypeScript 6 and later no longer load every installed `@types` package, so a tsconfig that needs Node's types lists `"types": ["node"]`.
 
 `eslint-plugin-jsx-a11y` resolves its `eslint` peer to the project's ESLint 10 through an `overrides` entry in the root `package.json` (`"eslint": "$eslint"`). Its latest release, 6.10.2, still declares only ESLint 9 or earlier, although its rules work on ESLint 10; upstream tracks support in [jsx-eslint/eslint-plugin-jsx-a11y#1075](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y/issues/1075). Remove the override once a jsx-a11y release accepts ESLint 10.
 

@@ -8,7 +8,7 @@ How Persistent's server, web app and native hosts fit together. Each large subsy
 - **`apps/web`:** the Vite, React and Joy UI PWA. It is the only UI codebase; every native host shows it.
 - **`apps/mobile`:** the Capacitor (Android) wrapper that loads the web UI and adds native plugins: a custom alarm plugin (foreground service, exact alarms, full-screen alarm, looping sound), a passkey and Credential Manager bridge, and Google sign-in. See `apps/mobile/README.md`.
 - **`apps/desktop`:** the WinUI 3 (C#) Windows tray app. It hosts the deployed web UI in a WebView2 flyout and adds session-bound persistent notifications and alarm audio while the PC is awake and the process is running.
-- **`apps/linux-desktop`:** the Electron Linux tray host, with the same model as the Windows app.
+- **`apps/electron-desktop`:** the Electron Linux tray host, with the same model as the Windows app.
 - **`packages/shared`:** the Zod schemas and inferred types shared by the API, the web app and the hosts.
 
 Production is one Docker image serving the API and the built web app on one origin, plus PostgreSQL; see [deployment](docs/deployment.md).

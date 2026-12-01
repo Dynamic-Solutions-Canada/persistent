@@ -1,6 +1,6 @@
 # Linux desktop architecture
 
-`apps/linux-desktop` is the Linux equivalent of the Windows tray host. It uses
+`apps/electron-desktop` is the Linux equivalent of the Windows tray host. It uses
 Electron because the hosted management UI remains the product, while the resident
 main process can own native delivery independently of page visibility. No reminder
 schedule, checklist wording or escalation eligibility is implemented in this host.

@@ -57,15 +57,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: apps/linux-desktop/package-lock.json
-      - run: npm --prefix apps/linux-desktop ci
+          cache-dependency-path: apps/electron-desktop/package-lock.json
+      - run: npm --prefix apps/electron-desktop ci
       - name: Verify tag version and main ancestry
         run: |
           node --input-type=module <<'JS'
           import fs from 'node:fs'
           import { execFileSync } from 'node:child_process'
           import { linuxVersionSchema } from './packages/shared/dist/index.js'
-          const version = JSON.parse(fs.readFileSync('apps/linux-desktop/package.json', 'utf8')).version
+          const version = JSON.parse(fs.readFileSync('apps/electron-desktop/package.json', 'utf8')).version
           linuxVersionSchema.parse(version)
           if (process.env.RELEASE_TAG !== `linux-v${version}`) throw new Error('Linux tag does not match package version')
           execFileSync('git', ['merge-base', '--is-ancestor', 'HEAD', 'origin/main'])
@@ -82,7 +82,7 @@ jobs:
         with:
           name: linux-release-${{ matrix.architecture }}
           path: |
-            apps/linux-desktop/artifacts/*.AppImage
+            apps/electron-desktop/artifacts/*.AppImage
           if-no-files-found: error
           retention-days: 7
 
@@ -104,7 +104,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: npm --prefix apps/linux-desktop ci --ignore-scripts
+      - run: npm --prefix apps/electron-desktop ci --ignore-scripts
       - run: npm run build:linux
       - uses: actions/download-artifact@v8
         with:
@@ -115,13 +115,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(node -p "require('./apps/linux-desktop/package.json').version")
+          VERSION=$(node -p "require('./apps/electron-desktop/package.json').version")
           # The approved notes for this version (REL-6), plus the GitHub-only disclosure line;
           # a missing or over-long file stops here, before any release exists.
           node scripts/release/notes.mjs require linux "$VERSION"
           node scripts/release/notes.mjs text linux "$VERSION" > "$RUNNER_TEMP/RELEASE_NOTES.md"
           printf '\n*AI disclosure: these release notes and the related code were written with the assistance of AI.*\n' >> "$RUNNER_TEMP/RELEASE_NOTES.md"
-          node apps/linux-desktop/dist/release-manifest.cjs linux-release "$VERSION"
+          node apps/electron-desktop/dist/release-manifest.cjs linux-release "$VERSION"
           gh release create "$RELEASE_TAG" --draft --verify-tag --latest=false \
             --title "Persistent for Linux $VERSION" --notes-file "$RUNNER_TEMP/RELEASE_NOTES.md"
           gh release upload "$RELEASE_TAG" linux-release/*.AppImage linux-release/*-update.json

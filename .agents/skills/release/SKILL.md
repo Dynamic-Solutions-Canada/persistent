@@ -20,7 +20,7 @@ up to v0.30.1 are earlier Android releases and are never moved or reused.
 ## Linux lane
 
 When asked to release the Linux desktop host, use its independent `linux-vX.Y.Z`
-tag and `apps/linux-desktop/package.json` version, independently of Android and Windows.
+tag and `apps/electron-desktop/package.json` version, independently of Android and Windows.
 Do not invoke the Android lane for Linux-only work. Before tagging, write `release-notes/linux-X.Y.Z.md` (en-US, user-facing), run `npm run check:notes`, and stop for approval of the text; the workflow refuses a tag without it. Keep its standalone lockfile in
 step, validate and package both architectures, review native evidence, commit/merge
 and push main, and deploy the hosted bridge before publishing the tag. Require a

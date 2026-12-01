@@ -11,7 +11,7 @@ updates:
     directories:
       - /
       - /apps/mobile
-      - /apps/linux-desktop
+      - /apps/electron-desktop
     schedule:
       interval: weekly
     ignore:

@@ -67,7 +67,7 @@ test('root transport test dependencies match the standalone Linux runtime', () =
   const root = readJson('package.json') as {
     devDependencies: Record<string, string>
   }
-  const linux = readJson('apps/linux-desktop/package.json') as {
+  const linux = readJson('apps/electron-desktop/package.json') as {
     dependencies: Record<string, string>
   }
   for (const name of ['@particle/dbus-next', 'x11']) {
