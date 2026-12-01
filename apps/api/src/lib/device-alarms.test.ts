@@ -269,10 +269,7 @@ test('device locale changes only escalation presentation, preserving identities,
   assert.deepEqual(japanese[0], english[0])
   assert.equal(japanese[1]!.baseBody, 'Insulin 10 units · Before food')
   assert.equal(japanese[1]!.bodyTemplate, 'escalated')
-  assert.equal(
-    japanese[1]!.body,
-    'Insulin 10 units · Before food（アラート強化）',
-  )
+  assert.equal(japanese[1]!.body, 'Insulin 10 units · Before food（強化済み）')
   const { body: englishBody, ...englishSemantics } = english[1]!
   const { body: japaneseBody, ...japaneseSemantics } = japanese[1]!
   assert.notEqual(japaneseBody, englishBody)

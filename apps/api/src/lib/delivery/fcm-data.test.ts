@@ -57,7 +57,7 @@ test('boundary payloads retain all content without truncation or sync substituti
     assert.equal(below.bodyRange, `0:${body.length}`)
     assert.equal(above.bodyRange, `0:${(body + unit).length}`)
     assert.equal(above.type, 'escalate')
-    assert.equal(above.body, `${body + unit}（アラート強化）`)
+    assert.equal(above.body, `${body + unit}（強化済み）`)
   }
 })
 
