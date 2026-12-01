@@ -106,13 +106,13 @@ export function PasskeysSection() {
         <Stack spacing={1.25} sx={{ mt: 0.5 }}>
           {list.map((pk) => {
             const meta = describePasskey(pk)
-            const title = pk.name || meta.providerLabel || tr(meta.defaultLabel)
+            const title = pk.name || meta.providerLabel || meta.defaultLabel
             const details = [
               tr('Added {{v0}}', { v0: formatDate(pk.createdAt) }),
               pk.lastUsedAt
                 ? tr('last used {{v0}}', { v0: formatDate(pk.lastUsedAt) })
                 : tr('never used'),
-              meta.transportLabel ? tr(meta.transportLabel) : null,
+              meta.transportLabel || null,
             ].filter(Boolean)
             return (
               <Stack
