@@ -46,7 +46,7 @@ Check(UiText.Get("Done") == "Done", "A corrupt translation falls back to bundled
 UiText.Apply(Preference("es-ES"));
 Check(UiText.Get("Done") == "Done", "A missing translation falls back to bundled English.");
 UiText.Apply(Preference("pt-BR"));
-Check(UiText.Format("{{body}} (escalated)", ("body", "Insulin 10 units {{body}} <name>")) == "Insulin 10 units {{body}} <name> (alerta intensificado)", "User content is inserted once and stays literal.");
+Check(UiText.Format("{{body}} (escalated)", ("body", "Insulin 10 units {{body}} <name>")) == "Insulin 10 units {{body}} <name> (escalado)", "User content is inserted once and stays literal.");
 
 // Exercise the real build generator against every canonical catalog and alias.
 string catalogs = Path.GetFullPath("packages/shared/src/messages");
