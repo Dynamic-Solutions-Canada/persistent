@@ -17,7 +17,7 @@ import {
   CATALOG_BASE_URL,
 } from '../../../desktop/external/promo/catalog.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
-import AppsRoundedIcon from '@mui/icons-material/AppsRounded'
+import AppsIcon from '@mui/icons-material/Apps'
 
 // Vite includes these immutable assets in the build and the offline precache.
 const icons = import.meta.glob<string>(
@@ -94,7 +94,7 @@ export function PromotedAppsPage() {
       ))}
       {apps.length === 0 && (
         <EmptyState
-          icon={<AppsRoundedIcon />}
+          icon={<AppsIcon />}
           title={tr('empty.other-apps.title')}
           description={tr('No other apps are listed right now.')}
         />
