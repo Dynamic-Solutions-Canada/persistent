@@ -20,13 +20,16 @@ import {
   settingsCatalog,
 } from './settings-catalog.js'
 import type { UpdateController } from './update-controller.js'
-import { statusNotifierAvailable } from './notifications.js'
-import { attachTaskbarHints } from './window-taskbar.js'
 import { updatePrompt } from './update-prompt.js'
 
 interface RecoveryOptions {
   updater: UpdateController
-  wayland: boolean
+  /** The compositor decides where windows open (Wayland); see HostPlatform. */
+  compositorPlaced: boolean
+  /** Keep the settings window off taskbars where the system needs to be asked. */
+  hideFromTaskbar(window: BrowserWindow): void
+  /** Whether a tray or menu bar host is available, for the Settings guidance. */
+  trayAvailable(): Promise<boolean>
   root: string
   version: string
   logDirectory: string
@@ -104,7 +107,7 @@ export class RecoveryWindows {
             return {
               ...this.snapshot(),
               apps: this.catalog(),
-              trayAvailable: await statusNotifierAvailable(),
+              trayAvailable: await options.trayAvailable(),
             }
           }
           case 'server': {
@@ -312,7 +315,7 @@ export class RecoveryWindows {
       minWidth: 500,
       minHeight: 400,
       show: false,
-      type: this.options.wayland ? 'toolbar' : 'normal',
+      type: this.options.compositorPlaced ? 'toolbar' : 'normal',
       transparent: true,
       frame: false,
       backgroundColor: '#00000000',
@@ -327,8 +330,7 @@ export class RecoveryWindows {
         nodeIntegration: false,
       },
     })
-    if (!this.options.wayland)
-      attachTaskbarHints(this.settings, this.options.log)
+    this.options.hideFromTaskbar(this.settings)
     this.settings.once('ready-to-show', () => {
       this.settings?.show()
       this.settings?.focus()

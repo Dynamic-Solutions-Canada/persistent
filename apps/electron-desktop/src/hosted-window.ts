@@ -15,7 +15,6 @@ import {
 import { join } from 'node:path'
 import { FlyoutChrome } from './flyout-chrome.js'
 import { PageDelivery } from './page-delivery.js'
-import { attachTaskbarHints } from './window-taskbar.js'
 import {
   activationAnchor,
   openingPosition,
@@ -51,11 +50,15 @@ export class HostedWindow {
     profile: Session,
     private store: SettingsStore,
     private root: string,
-    readonly wayland: boolean,
+    /** The compositor decides where windows open (Wayland); see HostPlatform. */
+    readonly compositorPlaced: boolean,
     private log: (message: string, error?: unknown) => void,
     private settingsChanged: () => void,
     private hostAction: (action: 'pin' | 'connection') => void,
-    private placeWaylandFlyout?: (
+    /** Keep a host window off taskbars where the system needs to be asked. */
+    private hideFromTaskbar: (window: BrowserWindow) => void,
+    /** Ask the compositor to place the flyout, where the host cannot (KWin). */
+    private placeCompositorFlyout?: (
       title: string,
       trayBounds?: Electron.Rectangle,
     ) => void,
@@ -70,7 +73,7 @@ export class HostedWindow {
       minHeight: 400,
       show: false,
       frame: false,
-      type: wayland ? 'toolbar' : 'normal',
+      type: compositorPlaced ? 'toolbar' : 'normal',
       skipTaskbar: true,
       transparent: true,
       backgroundColor: '#00000000',
@@ -110,7 +113,7 @@ export class HostedWindow {
       event.preventDefault(),
     )
     this.signInMenu()
-    if (!wayland) attachTaskbarHints(this.flyoutWindow, log)
+    hideFromTaskbar(this.flyoutWindow)
     this.view = new WebContentsView({
       webPreferences: {
         session: profile,
@@ -191,7 +194,7 @@ export class HostedWindow {
       }, 300)
     })
     this.flyoutWindow.on('moved', () => {
-      if (this.wayland) return
+      if (this.compositorPlaced) return
       const [x, y] = this.flyoutWindow.getPosition()
       try {
         this.store.save({ ...this.store.current, x, y })
@@ -240,7 +243,7 @@ export class HostedWindow {
     })
     this.webContents.on('did-create-window', (popup) => {
       this.popups.add(popup)
-      if (!this.wayland) attachTaskbarHints(popup, this.log)
+      this.hideFromTaskbar(popup)
       popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
       popup.webContents.on('will-navigate', (details) =>
         this.guardNavigation(details, details.url),
@@ -465,11 +468,11 @@ export class HostedWindow {
   show(trayBounds?: Electron.Rectangle): void {
     this.shownAt = Date.now()
     if (this.window.isMinimized()) this.window.restore()
-    if (this.signedIn && !this.window.isVisible() && !this.wayland)
+    if (this.signedIn && !this.window.isVisible() && !this.compositorPlaced)
       this.position(trayBounds)
     this.window.show()
-    if (this.signedIn && this.wayland)
-      this.placeWaylandFlyout?.(this.flyoutWindow.getTitle(), trayBounds)
+    if (this.signedIn && this.compositorPlaced)
+      this.placeCompositorFlyout?.(this.flyoutWindow.getTitle(), trayBounds)
     this.syncVisibility()
     this.view.setVisible(this.status === 'ready')
     this.window.focus()

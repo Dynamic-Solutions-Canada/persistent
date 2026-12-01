@@ -5,7 +5,8 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { HostSettings } from './host-settings.js'
-import { SettingsStore, validatedSettings, type Autostart } from './settings.js'
+import { SettingsStore, validatedSettings } from './settings.js'
+import type { StartupRegistration } from './platform/host-platform.js'
 import type { HostedWindow } from './hosted-window.js'
 
 test('host settings rebase after asynchronous registration preserves newer native preferences', async () => {
@@ -13,18 +14,19 @@ test('host settings rebase after asynchronous registration preserves newer nativ
   try {
     const store = new SettingsStore(directory, () => {})
     let finish!: (enabled: boolean) => void
-    const startup = {
+    const startup: StartupRegistration = {
       enabled: () => false,
       set: () => {},
-    } as unknown as Autostart
+    }
     const hosted = {
       syncChrome: () => {},
       send: () => {},
-      wayland: false,
+      compositorPlaced: false,
       window: { setContentSize: () => {} },
     } as unknown as HostedWindow
     const settings = new HostSettings(
       store,
+      'linux',
       startup,
       hosted,
       () =>

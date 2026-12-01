@@ -1,6 +1,5 @@
 /** Recreate Electron's tray adapter when a desktop watcher returns after lock or shell restart. */
 import { Tray, nativeImage, type Menu, type Rectangle } from 'electron'
-import { statusNotifierAvailable } from './notifications.js'
 import { activationAnchor } from './window-placement.js'
 
 export class ResidentTray {
@@ -8,15 +7,22 @@ export class ResidentTray {
   private available = false
   private disposed = false
   private checking = false
-  private monitor: ReturnType<typeof setInterval>
+  private monitor: ReturnType<typeof setInterval> | undefined
 
+  /**
+   * `trayService` reports whether the desktop's tray service is present. Pass it
+   * only where the tray can vanish and return (Linux StatusNotifier); the tray is
+   * then re-registered when the service comes back.
+   */
   constructor(
     private icon: string,
     private menu: Menu,
     private activate: (bounds?: Rectangle) => void,
     private log: (message: string, error?: unknown) => void,
+    private trayService?: () => Promise<boolean>,
   ) {
     this.tray = this.create()
+    if (!trayService) return
     this.monitor = setInterval(() => {
       void this.check()
     }, 10_000)
@@ -37,10 +43,10 @@ export class ResidentTray {
 
   /** A startup while locked can select Electron's XEmbed fallback. Recreate when StatusNotifier returns. */
   private async check(): Promise<void> {
-    if (this.checking || this.disposed) return
+    if (this.checking || this.disposed || !this.trayService) return
     this.checking = true
     try {
-      const available = await statusNotifierAvailable()
+      const available = await this.trayService()
       if (this.disposed) return
       if (available && !this.available) {
         this.tray.destroy()
@@ -67,7 +73,7 @@ export class ResidentTray {
 
   destroy(): void {
     this.disposed = true
-    clearInterval(this.monitor)
+    if (this.monitor) clearInterval(this.monitor)
     this.tray.destroy()
   }
 }
