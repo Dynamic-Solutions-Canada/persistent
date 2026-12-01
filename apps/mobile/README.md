@@ -91,7 +91,7 @@ the core firing), provision Firebase — it stays inert until you do:
 - **Server:** set `FCM_PROJECT_ID` + `FCM_SERVICE_ACCOUNT_FILE` (the native client
   only registers when the server reports `fcmEnabled`, so ship both halves together).
 
-> The development image ships a JDK 17 + the Android SDK (see
+> The development image ships a JDK 21 + the Android SDK (see
 > `docker/dev/Dockerfile`), so the project builds headlessly:
 >
 > ```bash

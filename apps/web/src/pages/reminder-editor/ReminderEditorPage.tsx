@@ -65,6 +65,10 @@ import { DiscardChangesDialog } from './DiscardChangesDialog.js'
 import { ReminderSharing } from '../../components/ReminderSharing.js'
 import { ShareCountChip } from '../../components/ShareCountChip.js'
 import {
+  PINNED_FOOTER_ATTRIBUTE,
+  useKeyboardOpen,
+} from '../../lib/focusedField.js'
+import {
   defaultKindForType,
   emptyForm,
   emptyMedication,
@@ -102,6 +106,10 @@ export function ReminderEditorPage({
   const remove = useDeleteReminder()
   const [error, setError] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
+  // With the keyboard up a phone has too little height for pinned actions and the
+  // field being typed into, so the actions return to the end of the form.
+  const keyboardOpen = useKeyboardOpen()
+  const pinActions = Boolean(onClose) && !keyboardOpen
   const [draftShares, setDraftShares] = useState<ShareInput[]>([])
   const [draftMode, setDraftMode] = useState<'share' | 'assign'>('share')
   const [draftAssignee, setDraftAssignee] = useState('')
@@ -716,11 +724,15 @@ export function ReminderEditorPage({
               and Delete stay in view however long the form gets: in Portuguese
               the row wraps to two lines at the flyout's width and pushed Delete
               below the dialog's edge. Each button keeps its label on one line
-              and the row wraps between buttons. */}
+              and the row wraps between buttons. The marker lets the dialog keep
+              a focused field above this row (lib/focusedField.ts); while the
+              keyboard is up the row is not pinned, since a landscape phone then
+              has room for only one of them. */}
           <Stack
             spacing={0.5}
+            {...(pinActions ? { [PINNED_FOOTER_ATTRIBUTE]: '' } : {})}
             sx={
-              onClose
+              pinActions
                 ? {
                     position: 'sticky',
                     // The scroll box's 4px shadow gutter (ReminderDialogs).

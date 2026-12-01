@@ -25,6 +25,7 @@ import { useReceivedShares } from '../data/shares.js'
 import { ReminderDetailPage } from '../pages/ReminderDetailPage.js'
 import { ReminderEditorPage } from '../pages/reminder-editor/ReminderEditorPage.js'
 import { ShareCountChip } from './ShareCountChip.js'
+import { useFocusedFieldInView } from '../lib/focusedField.js'
 import {
   ReminderDialogContext,
   type ReminderDialogActions,
@@ -45,6 +46,10 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
   const received = useReceivedShares()
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const editorClose = useRef<(() => void) | null>(null)
+  const scrollBody = useRef<HTMLDivElement | null>(null)
+  // The editor pins its actions to the bottom of this body; keep a focused field
+  // above them and above the on-screen keyboard.
+  useFocusedFieldInView(scrollBody, dialog !== null)
 
   useEffect(
     () => () => {
@@ -131,7 +136,10 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
         >
           {/* Scroll clipping needs a small gutter for card shadows at every edge.
               Negative margin preserves alignment with the dialog heading/footer. */}
-          <Box sx={{ minHeight: 0, overflowY: 'auto', p: 0.5, m: -0.5 }}>
+          <Box
+            ref={scrollBody}
+            sx={{ minHeight: 0, overflowY: 'auto', p: 0.5, m: -0.5 }}
+          >
             {dialog?.kind === 'view' && dialog.occurrence && (
               <PastOccurrenceDetail
                 occurrence={dialog.occurrence}

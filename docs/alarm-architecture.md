@@ -35,6 +35,13 @@ controls clear on older WebViews without adding padding twice. Insets are return
 unconsumed so the platform can continue resizing the keyboard viewport. Deploy
 the corresponding hosted web helper before releasing this native fallback.
 
+Capacitor 8's built-in SystemBars plugin also handles insets and bar style. It pads
+the WebView's parent by the keyboard height, and on Android 15 and later by the bars
+too when the WebView predates version 140 or the page lacks `viewport-fit=cover`; it
+resets the bar icons to the system night mode on load and on every configuration
+change. `MainActivity` re-applies the app's own appearance after both, so a theme
+chosen in the app keeps readable bar icons.
+
 Android shade notifications request the selected palette's accent with
 `NotificationCompat.Builder.setColor`; the OS controls their backgrounds and
 final rendering. Appearance updates re-post existing notification ids in place,

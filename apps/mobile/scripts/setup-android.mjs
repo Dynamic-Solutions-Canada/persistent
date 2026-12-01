@@ -418,8 +418,9 @@ console.log(
 
 // --- 4. Enable Kotlin -------------------------------------------------------
 // The plugin sources are Kotlin but Capacitor's generated app module is
-// Java-only, so apply the Kotlin Gradle plugin (idempotent). Kotlin 1.9.24 is
-// compatible with the generated AGP 8.2 / Gradle 8.2 toolchain.
+// Java-only, so apply the Kotlin Gradle plugin (idempotent). Kotlin 1.9.24 still
+// builds with the AGP 8.13 / Gradle 8.14.3 toolchain pinned below; Capacitor 8's
+// guide suggests 2.2.20 for Kotlin projects, which is a separate change.
 const KOTLIN_VERSION = '1.9.24'
 const rootGradlePath = join(mobileRoot, 'android', 'build.gradle')
 const appGradlePath = join(mobileRoot, 'android', 'app', 'build.gradle')
@@ -452,18 +453,20 @@ if (!appGradle.includes("apply plugin: 'kotlin-android'")) {
 const PLAY_APPLICATION_ID = 'ca.dynamicsolutions.persistent'
 
 // --- 4a1. SDK level + toolchain ---------------------------------------------
-// Capacitor 6's template pins compileSdk/targetSdk 34 and AGP 8.2.1, but Google Play
-// requires updates to target the API level of the last Android release: 36 from
-// 2026-08-30, which is what this now targets. The three versions move together or not
+// Capacitor 8's template already ships compileSdk/targetSdk 36, AGP 8.13.0 and
+// Gradle 8.14.3, but the pins stay here so a template change cannot move them: Google
+// Play requires updates to target the API level of the last Android release (36 from
+// 2026-08-30). The three versions move together or not
 // at all — AGP caps the compileSdk it will build (8.6 stops at 35, 8.13 reaches 36.1),
-// and each AGP needs its own minimum Gradle (8.13 needs Gradle 8.13). Each patch is
+// and each AGP needs its own minimum Gradle (8.13 needs Gradle 8.13; the pin follows Capacitor 8's template, 8.14.3). Each patch is
 // idempotent (it matches the old value only).
 // Play automatic protection requires Android 7.0+. Keep both distributions on
-// the same supported floor rather than inheriting Capacitor's API 22 default.
+// the same supported floor rather than inheriting the template's default (API 24 in
+// Capacitor 8, API 22 before it), so a template change cannot move the floor.
 const MIN_SDK = 24
 const TARGET_SDK = 36
 const AGP_VERSION = '8.13.2'
-const GRADLE_VERSION = '8.13'
+const GRADLE_VERSION = '8.14.3'
 
 {
   const variablesPath = join(mobileRoot, 'android', 'variables.gradle')
@@ -637,7 +640,7 @@ if (existsSync(iconOverlay)) {
     g = g.replace(
       /dependencies\s*\{/,
       `dependencies {
-    implementation "com.google.firebase:firebase-messaging:23.3.1"`,
+    implementation "com.google.firebase:firebase-messaging:25.0.1"`,
     )
     writeFileSync(appGradlePath, g)
     console.log('[setup-android] added firebase-messaging dependency')
