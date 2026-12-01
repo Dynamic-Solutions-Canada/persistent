@@ -14,9 +14,5 @@
   "prepare_script": "apps/desktop/Persistent.DesktopMSIX/generate-widget-screenshot.ps1",
   "signing": "shared-dev",
   "certificate_switch": "-CertPath",
-  "password_switch": "-CertPassword",
-  "notices": {
-    "product_name": "Persistent for Windows",
-    "about_source": "apps/desktop/Persistent.Desktop/Pages/AboutLinks.cs"
-  }
+  "password_switch": "-CertPassword"
 }

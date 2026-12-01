@@ -57,8 +57,6 @@
     "validate": "npm run build --workspace @persistent/shared && npm run format:check && npm run lint && npm run test && npm run typecheck && npm run prisma:validate --workspace @persistent/api && npm run check:devkit && npm run check:icons && npm run check:notes && npm run shots:check && npm run check:screenshots && npm run check:hero && npm run check:kit-ref",
     "check:devkit": "devkit-init --check",
     "check:icons": "devkit-icons --check",
-    "generate:notices:desktop": "python3 apps/desktop/external/winui-app-kit/scripts/generate-notices.py",
-    "check:notices:desktop": "python3 apps/desktop/external/winui-app-kit/scripts/generate-notices.py --check",
     "notices": "devkit-notices",
     "notices:web": "devkit-notices --only apps/web/public/THIRD-PARTY-NOTICES.txt",
     "notices:electron": "devkit-notices --only apps/electron-desktop/THIRD-PARTY-NOTICES.txt",
