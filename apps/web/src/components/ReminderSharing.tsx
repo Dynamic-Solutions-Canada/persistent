@@ -121,7 +121,7 @@ export function ReminderSharing({
       <ModalDialog
         sx={{
           width: 'min(480px, calc(100vw - 32px))',
-          maxHeight: '90dvh',
+          maxHeight: '90%',
           overflowX: 'hidden',
           overflowY: 'auto',
         }}

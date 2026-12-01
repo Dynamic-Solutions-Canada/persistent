@@ -112,7 +112,8 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
           layout="center"
           sx={{
             width: 'min(620px, calc(100vw - 24px))',
-            maxHeight: 'min(92dvh, 900px)',
+            // A share of the modal root, which the theme insets from the system bars.
+            maxHeight: 'min(92%, 900px)',
             overflow: 'hidden',
             p: { xs: 2, sm: 3 },
             animation: closing

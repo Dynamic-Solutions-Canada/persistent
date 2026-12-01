@@ -6,6 +6,8 @@
 import { extendTheme } from '@mui/joy/styles'
 import type { ColorPaletteProp, Theme } from '@mui/joy/styles'
 
+import { safeAreaInset } from './lib/safeArea.js'
+
 const BODY_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 const HEADING_FONT =
   '"Arial Rounded MT Bold", ui-rounded, "SF Pro Rounded", system-ui, sans-serif'
@@ -271,6 +273,23 @@ export function createEnjoyTheme() {
             borderRadius: '12px',
             borderWidth: 0,
             boxShadow: 'var(--joy-shadow-lg)',
+          },
+        },
+      },
+      JoyModal: {
+        styleOverrides: {
+          // Every dialog sits inside the system bars. The app draws edge to edge
+          // on Android, so a centred dialog that grew (the editor with the
+          // keyboard up) ran under the status bar. Insetting the modal root keeps
+          // Joy's centring and its default max height inside the safe area; the
+          // scrim is position: fixed to the viewport, so it still covers the bars.
+          // The bottom inset drops to zero while the keyboard is up (the WebView
+          // ends above it), so including it never pads twice.
+          root: {
+            top: safeAreaInset('top'),
+            right: safeAreaInset('right'),
+            bottom: safeAreaInset('bottom'),
+            left: safeAreaInset('left'),
           },
         },
       },
