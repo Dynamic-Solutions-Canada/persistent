@@ -29,6 +29,11 @@ updates:
       # typecheck cannot accept APIs the runtime lacks; they move with the docker node pin.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # Held 2026-11-30 (PR #11). icons-material 9 needs @mui/material 9 beside Joy 5 and
+      # drops icons the app uses (HelpOutline, ErrorOutline, DeleteOutline); replacing
+      # them changes what users see, so it waits for a visual check.
+      - dependency-name: '@mui/icons-material'
+        update-types: ['version-update:semver-major']
     groups:
       npm:
         patterns: ['*']
