@@ -3,8 +3,13 @@
  * provider name, and derive a visual kind + transport label. Falls back to
  * sensible labels from backedUp/transports when the AAGUID is unknown. Adapted
  * from printstream's passkeyMetadata.
+ *
+ * Labels come back ready to display: generic ones are translated here, as
+ * literal keys the catalog audit can see, and product names stay as they are.
  */
 import type { PasskeyInfo } from '@persistent/shared'
+import { tr } from '../localization/i18n.js'
+import { joinList } from './format.js'
 
 export type PasskeyVisualKind =
   'synced' | 'device' | 'phone' | 'security-key' | 'generic'
@@ -101,7 +106,7 @@ export function describePasskey(
 
   if (passkey.backedUp) {
     return {
-      defaultLabel: 'Synced passkey',
+      defaultLabel: tr('Synced passkey'),
       providerLabel: null,
       transportLabel,
       visualKind: 'synced',
@@ -109,7 +114,7 @@ export function describePasskey(
   }
   if (transports.some((t) => ['usb', 'nfc', 'ble', 'smart-card'].includes(t))) {
     return {
-      defaultLabel: 'Security key',
+      defaultLabel: tr('Security key'),
       providerLabel: null,
       transportLabel,
       visualKind: 'security-key',
@@ -117,7 +122,7 @@ export function describePasskey(
   }
   if (has(transports, 'hybrid')) {
     return {
-      defaultLabel: 'Nearby phone',
+      defaultLabel: tr('Nearby phone'),
       providerLabel: null,
       transportLabel,
       visualKind: 'phone',
@@ -125,30 +130,42 @@ export function describePasskey(
   }
   if (has(transports, 'internal')) {
     return {
-      defaultLabel: 'This device',
+      defaultLabel: tr('This device'),
       providerLabel: null,
       transportLabel,
       visualKind: 'device',
     }
   }
   return {
-    defaultLabel: 'Passkey',
+    defaultLabel: tr('passkeys.fallback-name'),
     providerLabel: null,
     transportLabel,
     visualKind: 'generic',
   }
 }
 
+/**
+ * Name the ways a passkey can connect, as one translated list ("Built-in and USB").
+ * Returns an empty string when the browser reported no transports. A transport
+ * id this table does not know yet is shown as the browser's own id.
+ */
 function formatTransports(transports: string[]): string {
   if (transports.length === 0) return ''
+
+  // "cable" is the older name for "hybrid" (a phone reached by QR code), so both
+  // share one label.
+  const hybrid = tr('passkeys.transport.hybrid')
   const labels: Record<string, string> = {
-    internal: 'Built-in',
-    hybrid: 'Hybrid / QR',
-    usb: 'USB',
-    nfc: 'NFC',
-    ble: 'Bluetooth',
-    'smart-card': 'Smart card',
-    cable: 'Cable',
+    internal: tr('passkeys.transport.internal'),
+    hybrid,
+    cable: hybrid,
+    usb: tr('USB'),
+    nfc: tr('NFC'),
+    ble: tr('Bluetooth'),
+    'smart-card': tr('Smart card'),
   }
-  return transports.map((t) => labels[t] ?? t).join(', ')
+
+  // Two ids with the same label (hybrid and cable) are listed once.
+  const names = transports.map((transport) => labels[transport] ?? transport)
+  return joinList([...new Set(names)])
 }
