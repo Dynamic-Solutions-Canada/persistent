@@ -22,6 +22,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# The third-party notices generator.
+. (Join-Path $PSScriptRoot 'write-notices.ps1')
+
 $root    = $PSScriptRoot
 $project = Join-Path $root 'Persistent.Desktop\Persistent.Desktop.csproj'
 $outRoot = Join-Path $root 'artifacts'
@@ -55,6 +58,9 @@ New-Item -ItemType Directory -Force -Path $publish | Out-Null
     -p:WindowsPackageType=None `
     -o $publish
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+
+# The About page opens the notices beside the exe, so the portable folder needs them too.
+Write-DesktopNotices $publish @($project)
 
 # A plain-language note beside the exe: an unsigned binary off the internet gets
 # a SmartScreen prompt, and "Windows protected your PC" reads like a virus

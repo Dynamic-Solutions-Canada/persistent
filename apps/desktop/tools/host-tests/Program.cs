@@ -56,8 +56,8 @@ foreach (var other in new[] {
 var repository = new Uri("https://github.com/Dynamic-Solutions-Canada/persistent");
 Check(AboutLinks.Support(repository).AbsoluteUri == "https://github.com/Dynamic-Solutions-Canada/persistent/issues", "Support goes to the issues.");
 Check(AboutLinks.License(repository).AbsoluteUri == "https://github.com/Dynamic-Solutions-Canada/persistent/blob/main/LICENSE", "License links the LICENSE.");
-Check(AboutLinks.ThirdPartyNotices(repository).AbsoluteUri
-    == "https://github.com/Dynamic-Solutions-Canada/persistent/blob/main/apps/desktop/Persistent.Desktop/THIRD-PARTY-NOTICES.txt",
-    "Third-party notices link the generated file.");
+Check(AboutLinks.BundledThirdPartyNotices(Path.Combine("C:", "Program Files", "App"))
+    == Path.Combine("C:", "Program Files", "App", "THIRD-PARTY-NOTICES.txt"),
+    "Third-party notices open the file shipped beside the executable.");
 
 Console.WriteLine("Host tests passed.");

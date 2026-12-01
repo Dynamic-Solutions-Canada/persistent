@@ -44,8 +44,15 @@ public sealed partial class AboutPage : Page
         PrivacyLink.NavigateUri = new Uri($"{SettingsManager.Current.EffectiveServerUrl}/privacy");
         SupportLink.NavigateUri = AboutLinks.Support(UpdateService.RepositoryUri);
         LicenseLink.NavigateUri = AboutLinks.License(UpdateService.RepositoryUri);
-        NoticesLink.NavigateUri = AboutLinks.ThirdPartyNotices(UpdateService.RepositoryUri);
+
+        // The notices ship beside the executable; a build that never went through packaging has none.
+        NoticesLink.Visibility = File.Exists(NoticesFile)
+            ? Microsoft.UI.Xaml.Visibility.Visible
+            : Microsoft.UI.Xaml.Visibility.Collapsed;
     }
+
+    /// <summary>The third-party notices shipped with this build.</summary>
+    private static string NoticesFile => AboutLinks.BundledThirdPartyNotices(AppContext.BaseDirectory);
 
     private async void UpdateButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
@@ -157,6 +164,23 @@ public sealed partial class AboutPage : Page
         {
             UpdateProgress.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
             UpdateButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// Open the shipped notices in the app Windows uses for text files. A HyperlinkButton cannot launch
+    /// a file URI, so the link opens it here. Another app can read a file in the package's read-only
+    /// install folder.
+    /// </summary>
+    private void NoticesLink_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(NoticesFile) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Could not open the third-party notices");
         }
     }
 

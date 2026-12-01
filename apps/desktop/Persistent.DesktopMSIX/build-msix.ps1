@@ -31,6 +31,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# The third-party notices generator and the package check for its file.
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'write-notices.ps1')
+
 # -Upload is only ever a Store artifact, so it implies -Store rather than making
 # the caller remember both. Sideloading takes the single .msix matching the
 # machine; there is nothing a dev-signed container would be for.
@@ -220,6 +223,9 @@ $widgetLayout = Join-Path $layout 'Widget'
     -o $widgetLayout
 if ($LASTEXITCODE -ne 0) { throw 'widget dotnet publish failed' }
 
+# The notices list both projects' packages, since both ship in the package.
+Write-DesktopNotices $layout @($project, $widgetProject)
+
 # --- Assemble the layout --------------------------------------------------
 
 # Compiled XAML, copied by hand because `dotnet publish` does not emit it.
@@ -308,6 +314,11 @@ if (Test-Path $outPath) { Remove-Item $outPath -Force }
 
 & $makeappx pack /d $layout /p $outPath /o
 if ($LASTEXITCODE -ne 0) { throw 'makeappx failed' }
+
+# The packed file, not the layout, is what ships: fail when it lacks the notices.
+$noticesError = Test-PackageNotices $outPath
+if ($noticesError) { throw $noticesError }
+Write-Host "Package contains $NoticesFileName."
 
 # Reopen the finished package: a key in some other PRI is not manifest resolution.
 & $resourceScript -CatalogDirectory $catalogDirectory -Layout $layout -MakePri $makepri `
