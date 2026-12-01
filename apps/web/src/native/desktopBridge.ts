@@ -11,7 +11,11 @@ import type {
   DesktopSnoozeChoice as SnoozeChoiceOption,
   DesktopHostSettings as HostSettings,
   DesktopHostSettingsPatch as HostSettingsPatch,
+  DesktopPlatform,
 } from '@persistent/shared'
+
+/** The platforms the Electron host reports through its preload. */
+type ElectronPlatform = Extract<DesktopPlatform, 'linux' | 'macos'>
 
 interface WebView2Bridge {
   postMessage(message: unknown): void
@@ -28,8 +32,8 @@ interface WebView2Bridge {
 declare global {
   interface Window {
     chrome?: { webview?: WebView2Bridge }
-    /** Sandboxed Linux host; exposes the same bounded message channel as WebView2. */
-    persistentDesktop?: WebView2Bridge & { platform: 'linux' }
+    /** Sandboxed Electron host (Linux, macOS); exposes the same bounded message channel as WebView2. */
+    persistentDesktop?: WebView2Bridge & { platform: ElectronPlatform }
   }
 }
 
@@ -133,7 +137,7 @@ export function parseHostSettings(value: unknown): HostSettings | null {
     : []
   if (
     (raw.platform !== undefined &&
-      !['windows', 'linux'].includes(raw.platform as string)) ||
+      !['windows', 'linux', 'macos'].includes(raw.platform as string)) ||
     (raw.snoozeInApp !== undefined && typeof raw.snoozeInApp !== 'boolean') ||
     (raw.exportInBrowser !== undefined &&
       typeof raw.exportInBrowser !== 'boolean') ||
@@ -206,9 +210,21 @@ export function isDesktopHost(): boolean {
 }
 
 /** Read immutable host identity, retaining Windows as the answer for existing WebView2 builds. */
-export function desktopPlatform(): 'windows' | 'linux' | null {
+export function desktopPlatform(): DesktopPlatform | null {
   if (!isDesktopHost()) return null
-  return window.persistentDesktop?.platform === 'linux' ? 'linux' : 'windows'
+  const electron = window.persistentDesktop?.platform
+  if (electron === 'linux' || electron === 'macos') return electron
+  return 'windows'
+}
+
+/**
+ * True inside the Electron host (Linux or macOS). Both run the same host code, so
+ * behaviour that belongs to that host rather than to one operating system, such as
+ * the notification Snooze hand-off, is gated here instead of on a platform name.
+ */
+export function isElectronHost(): boolean {
+  const platform = desktopPlatform()
+  return platform === 'linux' || platform === 'macos'
 }
 
 /**

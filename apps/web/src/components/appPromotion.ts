@@ -11,7 +11,8 @@ export const WINDOWS_STORE_URL =
 // The dismissal key is declared with every other browser key in lib/deviceStorage.ts.
 export { APP_PROMO_DISMISSED_KEY } from '../lib/deviceStorage.js'
 
-export type NativeAppsPromoHost = 'android' | 'windows' | 'linux' | 'web'
+export type NativeAppsPromoHost =
+  'android' | 'windows' | 'linux' | 'macos' | 'web'
 
 export interface NativeAppsPromotion {
   title: string
@@ -36,7 +37,8 @@ export function getNativeAppsPromotion(
     }
   }
 
-  if (host === 'windows' || host === 'linux') {
+  // Desktop hosts promote Android. The macOS app is not listed until it is in the App Store.
+  if (host === 'windows' || host === 'linux' || host === 'macos') {
     return {
       title: 'Get reliable alarms on Android',
       description:

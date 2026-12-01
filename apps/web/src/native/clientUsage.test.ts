@@ -105,3 +105,16 @@ test('Linux native host identity is distinct from a Linux browser and validates 
     true,
   )
 })
+
+test('macOS native host identity validates against the shared contract', () => {
+  const identity = classifyClient(false, true, false, 'Macintosh', 'macos')
+  assert.deepEqual(identity, { app: 'macos', platform: 'macos' })
+  assert.equal(
+    clientUsageSchema.safeParse({
+      ...identity,
+      webVersion: '1.0.0',
+      nativeVersion: null,
+    }).success,
+    true,
+  )
+})

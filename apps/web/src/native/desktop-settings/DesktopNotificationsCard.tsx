@@ -1,5 +1,5 @@
 /**
- * Windows notification controls shown only inside the desktop host.
+ * Desktop notification controls shown only inside a desktop host.
  *
  * The durations come from the host, not from `SNOOZE_PRESETS`: Windows caps a
  * toast's picker at five items, so offering the app's full seven here would let the
@@ -16,17 +16,23 @@ import FormControl from '@mui/joy/FormControl'
 import FormLabel from '@mui/joy/FormLabel'
 import FormHelperText from '@mui/joy/FormHelperText'
 import type { HostSettingsProps } from './types.js'
+import {
+  desktopAlarmSound,
+  desktopNotificationNote,
+  desktopNotificationsTitle,
+} from '../desktopPlatformCopy.js'
 
 export function DesktopNotificationsCard({
   settings,
   update,
 }: HostSettingsProps) {
   useTranslation()
-  const linux = settings.platform === 'linux'
+  const platform = settings.platform ?? 'windows'
+  const note = desktopNotificationNote(platform)
   return (
     <Card variant="outlined">
       <Typography level="title-sm">
-        {linux ? tr('Linux notifications') : tr('Windows notifications')}
+        {desktopNotificationsTitle(platform)}
       </Typography>
       <FormControl
         orientation="horizontal"
@@ -44,21 +50,11 @@ export function DesktopNotificationsCard({
             'Keeps each reminder visible and brings it back if dismissed. Alarm reminders loop <v0/>; escalations can be de-escalated without marking them done. This works while the PC is awake and Persistent is running, and catches up after reconnecting. It cannot wake a sleeping or shut-down PC. Android can sound alarms even without an internet connection.'
           }
           components={{
-            v0: (
-              <>
-                {tr(linux ? 'the app alarm sound' : 'the Windows alarm sound')}
-              </>
-            ),
+            v0: <>{desktopAlarmSound(platform)}</>,
           }}
         />
       </Typography>
-      {linux && (
-        <Typography level="body-xs">
-          {tr(
-            "Your desktop controls notification layout, sounds and Do Not Disturb. GNOME needs AppIndicator support for the tray icon. Snooze opens the app's full picker.",
-          )}
-        </Typography>
-      )}
+      {note && <Typography level="body-xs">{note}</Typography>}
       {/* The duration only means anything while the notifications are on, so it
           follows the toggle rather than sitting there looking editable. */}
       {settings.notifications && !settings.snoozeInApp && (

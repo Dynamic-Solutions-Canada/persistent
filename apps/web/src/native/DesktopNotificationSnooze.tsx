@@ -11,7 +11,7 @@ import {
 } from '../data/occurrences.js'
 import {
   announceNotificationActions,
-  desktopPlatform,
+  isElectronHost,
   onHostMessage,
 } from './desktopBridge.js'
 
@@ -25,7 +25,7 @@ export function DesktopNotificationSnooze() {
   const [snoozeFor, setSnoozeFor] = useState<string | null>(null)
 
   useEffect(() => {
-    if (desktopPlatform() !== 'linux') return
+    if (!isElectronHost()) return
     const unsubscribe = onHostMessage((message) => {
       if (message.type === 'snoozeOccurrence')
         setRequested(message.occurrenceId)

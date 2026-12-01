@@ -7,6 +7,7 @@ export const clientAppSchema = z.enum([
   'android',
   'windows',
   'linux',
+  'macos',
 ])
 export const clientPlatformSchema = z.enum([
   'android',
