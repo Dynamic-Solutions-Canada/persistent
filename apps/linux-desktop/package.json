@@ -28,7 +28,7 @@
     "@persistent/shared": "file:../../packages/shared",
     "@types/node": "24.19.4",
     "@types/ws": "8.18.2",
-    "electron": "44.11.6",
+    "electron": "45.5.0",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
