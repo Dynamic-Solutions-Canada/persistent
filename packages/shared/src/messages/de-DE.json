@@ -927,7 +927,7 @@
   "On the next screen, turn on Allow full-screen notifications.": "Aktiviere auf dem nächsten Bildschirm „Vollbildbenachrichtigungen erlauben“.",
   "Settings > Apps > Special app access > Full-screen notifications": "Einstellungen > Apps > Spezieller App-Zugriff > Vollbildbenachrichtigungen",
   "Android requires this before a ringing alarm can take over the screen while you are using your phone. Persistent does not draw over other apps.": "Android verlangt dies, bevor ein klingelnder Alarm den Bildschirm übernehmen darf, während du dein Telefon benutzt. Persistent blendet nichts über anderen Apps ein.",
-  "On the next screen, find Persistent if asked, then turn on Allow display over other apps.": "Suche auf dem nächsten Bildschirm bei Bedarf Persistent und aktiviere dann „Über anderen Apps einblenden“.",
+  "On the next screen, find Persistent if asked, then turn on Allow display over other apps.": "Suche auf dem nächsten Bildschirm bei Bedarf Persistent und aktiviere dann „Einblendung über anderen Apps zulassen“.",
   "Settings > Apps > Special app access > Display over other apps": "Einstellungen > Apps > Spezieller App-Zugriff > Über anderen Apps einblenden",
   "This stops Android's battery saving from putting Persistent to sleep, so reminders stay up to date and keep working on phones that close background apps.": "So versetzt das Energiesparen von Android Persistent nicht in den Ruhezustand. Erinnerungen bleiben aktuell und funktionieren auch auf Telefonen, die Hintergrund-Apps schließen.",
   "Android will ask whether Persistent can run in the background. Choose Allow.": "Android fragt, ob Persistent im Hintergrund ausgeführt werden darf. Wähle Zulassen.",

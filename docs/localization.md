@@ -51,11 +51,11 @@ The family-wide terms in the app standards (LOC-15) win over any choice here. In
 - **Settings** (Persistent's own settings screen) is Configuración, Paramètres, Einstellungen, 设置, Configurações, 設定. A single setting in Spanish is "opción" or "configuración", not "ajuste". Android's own screens keep Android's words: Spanish paths quoted from Android settings ("Ajustes > Aplicaciones > …", "los ajustes de Android") stay "Ajustes".
 - **Sign in** is iniciar sesión, se connecter, anmelden, 登录, entrar, サインイン (not ログイン); a saved sign-in is サインイン情報.
 - **Email** is correo electrónico (correo in running text), courriel (an email address is "adresse de courriel"), E-Mail, 电子邮件 (邮件 in running text), e-mail, メール.
-- **Tray** (the notification area) uses the Windows term: German "Infobereich" (a tray icon is "Symbol im Infobereich", never "Tray" or "Taskleiste"), French "zone de notification", Chinese 系统托盘 or 托盘.
+- **Tray** (the notification area) uses the Windows term (Microsoft Terminology): German "Infobereich" (a tray icon is "Symbol im Infobereich", never "Tray" or "Taskleiste"), French "zone de notification", Chinese 系统托盘 or 托盘.
 - **Escalation** (an ignored reminder turning into an alarm or notifying a contact) is one word family per language: escalado / escalar / escalado; intensification / intensifier / intensifié; Eskalation / eskalieren / eskaliert; 升级; escalonamento / escalar / escalado; 段階的な強化 / 強化する / 強化済み. Spanish "intensificación", French "renforcement", Portuguese "intensificação" and Japanese "アラート強化" are retired.
 - **Assign** is asignar, attribuer, zuweisen, 分配 (Microsoft's term), atribuir, 割り当て. **Assignee** is persona asignada, responsable, zugewiesene Person, 负责人, responsável, 担当者. The "Assigned by me" screen is Asignados por mí, Attribués par moi, Von mir zugewiesen, 我分配的, Atribuídos por mim, 自分が割り当てたもの. Chinese 指派, 被指派人 and 被分配者 are retired.
 - **Alarm** is alarma, alarme, Alarm, 闹钟 (Android's and Microsoft's word; 闹铃 is retired), alarme, アラーム. The alarm's sound is 闹钟声音.
-- **Account** is cuenta, compte, Konto, 账户 (帐号 is retired), conta, アカウント.
+- **Account** (a Persistent account) is cuenta, compte, Konto, 账户 (帐号 is retired), conta, アカウント. A Google account keeps Google's own name, Google 账号.
 - **Persistent notifications** (the reminder type that keeps returning) is 持续通知 or 持续提醒 in Chinese, never 持久.
 - **Notification shade** (Android) is panel de notificaciones, volet, Benachrichtigungsbereich, 通知栏, painel de notificações, 通知欄. Its per-reminder setting, the prominence, is visibilidad, visibilité, Anzeige, 显示方式, destaque, 表示方法.
 - **Schedule** (the editor tab) is Horario, Programmation, Zeitplan, 日程, Programação, スケジュール.
@@ -63,7 +63,7 @@ The family-wide terms in the app standards (LOC-15) win over any choice here. In
 - **Snooze** is Posponer, Reporter, Zurückstellen (not "Schlummern"), 推迟, Adiar, スヌーズ.
 - **Done** is Hecho, Terminé, Erledigt, 完成, Concluído, 完了.
 - **Doodle background** is Fondo con dibujos, Fond à motifs, Hintergrundmuster, 涂鸦背景, Fundo com desenhos, 落書きの背景; text about doodles uses the same word.
-- **Android settings labels** quoted in setup steps follow Android's own translation (AOSP Settings). For example "Display over other apps" is Mostrar sobre otras aplicaciones, Superposition sur d’autres applis, Über anderen Apps einblenden, 显示在其他应用的上层, Sobrepor a outros apps, 他のアプリの上に重ねて表示, and the battery option "Unrestricted" is Sin restricciones, Sans restriction, Uneingeschränkt, Sem restrições.
+- **Android settings labels** quoted in setup steps follow Android's own translation (AOSP Settings). For example the toggle "Allow display over other apps" is Permitir mostrar sobre otras aplicaciones, Autoriser la superposition sur d’autres applis, Einblendung über anderen Apps zulassen, 允许显示在其他应用的上层, Permitir sobreposição a outros apps, 他のアプリの上に重ねて表示できるようにする, the page "Display over other apps" is Mostrar sobre otras aplicaciones, Superposition sur d’autres applis, Über anderen Apps einblenden, 显示在其他应用的上层, Sobrepor a outros apps, 他のアプリの上に重ねて表示, and the battery option "Unrestricted" is Sin restricciones, Sans restriction, Uneingeschränkt, Sem restrições.
 - **Punctuation:** Chinese and Japanese text uses the full-width "？", "：" and "…".
 
 ## Verification and remaining acceptance
