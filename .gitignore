@@ -37,6 +37,11 @@ google-services.json
 /*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*.json
 *service-account*.json
 
+# Third-party notices (HYG-3), generated from the installed dependencies by every web build and
+# every Electron build (devkit-notices), so a dependency bump never leaves a committed copy stale.
+/apps/web/public/THIRD-PARTY-NOTICES.txt
+/apps/electron-desktop/THIRD-PARTY-NOTICES.txt
+
 # Runtime data (root only, so it does not match apps/web/src/data).
 /data/
 

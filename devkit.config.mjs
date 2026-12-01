@@ -44,6 +44,9 @@ export default {
    * also shows, and the Linux AppImage's own Node dependencies (it bundles @persistent/shared, so
    * that workspace's dependencies are listed too). The API image is not here: it runs only on our
    * server and is never distributed. Windows and Android notices come from their own toolchains.
+   * Neither file is committed: the web workspace's `prebuild` and `predev` write the first
+   * (`npm run notices:web`) and the Electron package's `build` writes the second
+   * (`npm run notices:electron`), so each build lists exactly what it installed.
    */
   notices: [
     {
