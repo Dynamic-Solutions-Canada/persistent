@@ -25,10 +25,6 @@ updates:
       # so a Capacitor major is its own change with a device check.
       - dependency-name: '@capacitor/*'
         update-types: ['version-update:semver-major']
-      # Held 2026-11-30 (PR #11). CI proves an Electron major builds, not that the Linux
-      # tray host runs; take it as its own change with an AppImage run.
-      - dependency-name: electron
-        update-types: ['version-update:semver-major']
       # Held 2026-11-30 (PR #11). Node's types follow the runtime in .nvmrc (Node 24), so
       # typecheck cannot accept APIs the runtime lacks; they move with the docker node pin.
       - dependency-name: '@types/node'
