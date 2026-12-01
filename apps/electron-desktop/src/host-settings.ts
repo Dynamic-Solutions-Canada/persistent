@@ -4,15 +4,19 @@ import type { DesktopHostSettings } from '@persistent/shared'
 import {
   WINDOW_SIZES,
   validatedSettings,
-  type Autostart,
   type SettingsStore,
 } from './settings.js'
 import type { HostedWindow } from './hosted-window.js'
+import type {
+  HostPlatformId,
+  StartupRegistration,
+} from './platform/host-platform.js'
 
 export class HostSettings {
   constructor(
     private store: SettingsStore,
-    private startup: Autostart,
+    private platform: HostPlatformId,
+    private startup: StartupRegistration,
     private hosted: HostedWindow,
     private enableNotifications: (enabled: boolean) => Promise<boolean>,
     private log: (message: string, error?: unknown) => void,
@@ -26,14 +30,14 @@ export class HostSettings {
         option.width === current.width && option.height === current.height,
     )
     const settings: DesktopHostSettings = {
-      platform: 'linux',
+      platform: this.platform,
       snoozeInApp: true,
       // security.ts lets a trusted click open /settings#export in the system browser.
       exportInBrowser: true,
       notifications: current.notifications,
       pinFlyout: current.pinFlyout,
       startAtSignIn: this.startup.enabled(),
-      // Required legacy fields keep older hosted bundles compatible; Linux hides the default-duration control.
+      // Required legacy fields keep older hosted bundles compatible; this host hides the default-duration control.
       snoozeMinutes: 15,
       snoozeChoices: [{ minutes: 15, label: nativeText('15 min') }],
       flyoutSize: preset?.id ?? 'custom',
@@ -49,7 +53,9 @@ export class HostSettings {
             },
           ]
       ).map((option) => ({ ...option, label: nativeText(option.label) })),
-      ...(!this.hosted.wayland ? { flyoutPlacement: current.placement } : {}),
+      ...(!this.hosted.compositorPlaced
+        ? { flyoutPlacement: current.placement }
+        : {}),
     }
     this.hosted.send({ type: 'hostSettings', settings })
   }
@@ -77,7 +83,7 @@ export class HostSettings {
         next = { ...next, width: size.width, height: size.height }
       }
       if (
-        !this.hosted.wayland &&
+        !this.hosted.compositorPlaced &&
         ['tray', 'last', 'center'].includes(raw.flyoutPlacement as string)
       )
         next.placement = raw.flyoutPlacement as typeof next.placement

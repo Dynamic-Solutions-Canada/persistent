@@ -4,6 +4,10 @@ Read `docs/linux-desktop-architecture.md` and the notification, alarm, and auth
 contracts before changing this host. The shared server projection is authoritative.
 Never expand reminder schedules here or add browser/PWA notifications.
 
+- Everything that differs by operating system lives behind `HostPlatform` in
+  `src/platform/` (Linux today, macOS in progress). Shared files take what they
+  need from it and never branch on `process.platform`; the one exception is the
+  sandboxed `preload.ts`, which reports `linux` or `macos` to the page.
 - The hosted page owns reminder management and Snooze. The host owns the reusable
   flyout, local icon toolbar, tray, background notification presentation and audio.
 - Preserve two-step Done (single-step only where the projection's `confirmDone` is false) and server-approved De-escalate. Keep each occurrence
