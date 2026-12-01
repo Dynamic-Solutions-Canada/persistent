@@ -1041,7 +1041,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ------------------------------------------------------------------------------
-ws@8.23.0
+ws@8.23.1
 License: MIT
 Publisher: Einar Otto Stangvik <einaros@gmail.com> (http://2x.io)
 Repository: https://github.com/websockets/ws
