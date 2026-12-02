@@ -21,7 +21,7 @@ The `Image Check` workflow builds the production image on every change that affe
 
 Each deploy labels the image with the commit and release it was built from (`org.opencontainers.image.revision` and `.version`): the deploy script exports `DEPLOY_REVISION` and `DEPLOY_VERSION` (the root `package.json` version, which the `release` skill keeps equal to the web app's), and `compose.server.yml` passes them to the build. `docker inspect persistent-api` shows what is running.
 
-The nginx site file is the tracked `nginx.server.conf`, which the deploy installs as `conf.d/persistent.conf` in the shared nginx container. It matched the live file on 2026-11-18, before the first deploy that installs it.
+The nginx site file is the tracked `nginx.server.conf`, which the deploy installs as `conf.d/persistent.conf` in the shared nginx container. It includes the shared proxy's `cloudflare-real-ip.inc` and `proxy-headers.inc` (from the private apps-nginx repo), so the API sees the visitor's address and `X-Forwarded-Proto: https`; those files must already be on the server, or the deploy's `nginx -t` fails and the old site file is restored.
 
 ## How production config reaches the container
 
