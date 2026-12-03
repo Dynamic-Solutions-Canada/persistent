@@ -19,6 +19,10 @@ object AlarmStore {
     private const val KEY_NOTIFICATION_SOUND = "notification_sound_uri"
     private const val KEY_NAG_SOUND = "nag_sound_uri"
     private const val KEY_AUTH_COOKIE = "auth_cookie"
+    // Occurrences this phone has already put in the shade. Lets a keep-alive restore
+    // after process death come back quietly, while a reminder the phone never showed
+    // still gets its banner on first appearance. Pruned to the stored set.
+    private const val KEY_SHOWN = "shown_ids"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -87,8 +91,36 @@ object AlarmStore {
     fun replaceAll(context: Context, alarms: List<AlarmSpec>) {
         val array = JSONArray()
         for (alarm in alarms) array.put(alarm.toJson())
-        prefs(context).edit().putString(KEY, array.toString()).apply()
+        // Keep "already shown" only for occurrences that still exist. An escalation's
+        // `::esc` entry stands for its base occurrence, which owns the notification.
+        val kept = alarms.map { it.occurrenceId.removeSuffix(AlarmReceiver.ESC_SUFFIX) }.toSet()
+        val shown = shownIds(context).filter { it in kept }.toSet()
+        prefs(context).edit()
+            .putString(KEY, array.toString())
+            .putStringSet(KEY_SHOWN, shown)
+            .apply()
     }
+
+    /** Record that this occurrence's notification has been shown on this phone. */
+    fun markShown(context: Context, occurrenceId: String) {
+        val shown = shownIds(context)
+        if (occurrenceId in shown) return
+        prefs(context).edit().putStringSet(KEY_SHOWN, shown + occurrenceId).apply()
+    }
+
+    /** Whether this phone has already shown this occurrence's notification. */
+    fun wasShown(context: Context, occurrenceId: String): Boolean = occurrenceId in shownIds(context)
+
+    /** Forget that an occurrence was shown, so its next appearance alerts again. */
+    fun forgetShown(context: Context, occurrenceId: String) {
+        val shown = shownIds(context)
+        if (occurrenceId !in shown) return
+        prefs(context).edit().putStringSet(KEY_SHOWN, shown - occurrenceId).apply()
+    }
+
+    // A copy: SharedPreferences forbids mutating the set it returns.
+    private fun shownIds(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_SHOWN, emptySet())?.toSet() ?: emptySet()
 
     fun put(context: Context, alarm: AlarmSpec) {
         val next = all(context).filter { it.occurrenceId != alarm.occurrenceId } + alarm

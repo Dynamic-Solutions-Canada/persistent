@@ -206,7 +206,12 @@ drives them lives in `apps/web/src/native`.
     call. An already-ringing alarm pauses and closes its surface when a call starts.
     When communication ends, every still-pending alarm resumes its normal sound and
     surface; Done, Snooze, De-escalate or remote dismissal prevents that alarm from
-    resuming. Full deferred specs are persisted separately so an offline escalation
+    resuming. A soft nag that first fired or nagged during the call gets its held-back
+    banner when the call ends; every other waiting reminder returns quietly. If the
+    process dies during the call, the new process does not track the reminders still
+    showing, so at call end (and on every later pass) `ensureNags` also re-posts any
+    untracked soft nag sitting on the wrong channel, quietly, instead of leaving it in
+    the shade's silent section for good. Full deferred specs are persisted separately so an offline escalation
     survives process death without falling back to its pre-escalation base entry.
     Recovery runs on service restart and the background worker's existing cadence.
     Android 12+ supplies audio-mode callbacks; older versions check once per second
@@ -583,6 +588,8 @@ device), so the notification appears to "keep popping up" though nothing new
 happened. `alertOnce` suppresses alerting on those updates; the _first_ fire still
 alerts (a genuinely new post), and the audible nag is unaffected because the tone
 is played via MediaPlayer, not the channel.
+
+`alertOnce` only covers an update to a notification that is still posted, so a soft nag that is re-posted after it is gone is also marked **`setSilent(true)`** (`AlarmService.quietPosted`). Two bookkeeping paths do that: the cancel + re-post that moves channels (a call ending, a prominence change, Android Auto disconnecting), and the keep-alive restore after process death. Android treats each as a new notification and used to pop a banner for every waiting reminder; because any app that briefly switches the audio mode (a voice note, a VoIP app) ends a "call", users saw reminders popping up at random while using the phone. `setSilent` works through the group alert behaviour (`GROUP_ALERT_SUMMARY` on the child, androidx core 1.12), which SystemUI reads to suppress the heads-up. The quiet state sticks to that notification until a genuine alert clears it, because an ordinary re-post milliseconds later (the foreground re-bind after the keep-alive) reaches SystemUI merged with the silent one as a single new, alerting notification. It is set only for a notification known to be absent, because a silent update to one on screen can take down its banner, and never applies to alarms, because it also blocks the full-screen intent. Exceptions that still alert: a soft nag whose banner a call held back (`heldByCall`) gets it when the call ends, and a keep-alive restore of a reminder this phone never showed (`AlarmStore.wasShown`) is its first appearance and keeps its banner. A post mirrored to Android Auto keeps its previous behaviour. Observed on a Pixel 5 (Android 17, 2026-12-03): the previous build popped every waiting reminder when a 4-second call-mode switch ended; this build re-posted them silently with no banner, restored them silently after the process was killed, and gave only the reminder that fired during a held call its banner when the call ended. A swiped-away reminder last posted quietly also comes back without a banner (by design; not exercised on the device).
 
 The non-minimized notifications are bundled under one **notification group** + a
 summary (`updateGroupSummary`), so several active reminders collapse to a single

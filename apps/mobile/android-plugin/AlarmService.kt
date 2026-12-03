@@ -36,6 +36,19 @@ import ca.persistent.app.R
 class AlarmService : Service() {
 
     private var callAudioBusy = false
+    // Soft nags that genuinely alerted (first fire or follow-up) while a call held
+    // their banner back on the quiet call channel. When the call ends these, and only
+    // these, are re-posted with a banner; everything else that was merely on screen
+    // across the call comes back quietly. See [reconcileCallAudio].
+    private val heldByCall = HashSet<String>()
+    // Soft nags last posted silently because they came back after being gone (a
+    // channel move, or the keep-alive after process death). Every later incidental
+    // re-post of the same notification stays silent too, until a genuine alert (a
+    // follow-up nag, a new fire, a banner a call held back) removes it. Measured on a
+    // Pixel 5 (Android 17): the keep-alive's silent post followed milliseconds later
+    // by the foreground re-bind's ordinary post reached SystemUI as one new,
+    // non-silent notification and popped a banner. See [buildNotification].
+    private val quietPosted = HashSet<String>()
     private var callAudioMonitor: CallAudioMonitor? = null
     private val deferredAlarms = CallDeferredAlarmQueue()
 
@@ -173,7 +186,16 @@ class AlarmService : Service() {
         for (spec in waiting) ringingSpecs[spec.occurrenceId] = spec
         // Android keeps a notification's original channel on an in-place update.
         // Cancel and re-post before resuming so the quiet call channel cannot stick.
-        if (wasBusy || waiting.isNotEmpty()) restyleActive()
+        // A cancel + re-post is a brand-new notification to Android, so it would pop a
+        // banner for every waiting reminder. Any app that briefly switches the audio
+        // mode (a voice note, a VoIP app) ends a "call", so that read as reminders
+        // popping up at random. Only the nags whose banner this call actually held
+        // back alert again; the rest return quietly.
+        if (wasBusy || waiting.isNotEmpty()) restyleActive(alerting = heldByCall.toSet())
+        heldByCall.clear()
+        // Nags this process does not track (left showing by a process that died during
+        // the call) are still on the quiet call channel; ensureNags moves them back.
+        if (wasBusy) ensureNags()
         // Call-end is a deliberate resume, so a recent pre-call ring must not debounce it.
         for (spec in waiting) {
             AlarmStore.clearSounded(this, spec.occurrenceId)
@@ -339,17 +361,18 @@ class AlarmService : Service() {
         // us, and — after a background sync in a fresh process — `active` is empty, so
         // only the OS knows a stale-titled nag is still up (a reminder renamed on the
         // web while the app was closed).
-        val postedText = HashMap<Int, Pair<String, String>>()
+        val posted = HashMap<Int, PostedNag>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             for (sbn in nm.activeNotifications) {
                 val e = sbn.notification.extras
-                postedText[sbn.id] = Pair(
-                    e?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() ?: "",
-                    e?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString() ?: ""
+                posted[sbn.id] = PostedNag(
+                    title = e?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() ?: "",
+                    body = e?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString() ?: "",
+                    channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) sbn.notification.channelId else null
                 )
             }
         } else {
-            for (id in active.keys) active[id]?.let { postedText[notifId(id)] = Pair(it.title, it.body) }
+            for (id in active.keys) active[id]?.let { posted[notifId(id)] = PostedNag(it.title, it.body, null) }
         }
         val due = AlarmStore.all(this).filter {
             !it.alarm && it.fireAtMs <= now && !it.occurrenceId.endsWith(AlarmReceiver.ESC_SUFFIX) &&
@@ -380,16 +403,32 @@ class AlarmService : Service() {
                 active[it.occurrenceId]?.alarm != true
         }
         for (spec in due) {
-            val shown = postedText[notifId(spec.occurrenceId)]
+            val shown = posted[notifId(spec.occurrenceId)]
             // Re-post if it's missing entirely, OR its title/body drifted from the
             // store (a web edit the worker just pulled). alertOnce keeps the update
             // silent, so refreshing text never re-alerts.
-            val drifted = shown != null && (shown.first != spec.title || shown.second != spec.body)
-            if (shown != null && !drifted) continue
+            val drifted = shown != null && (shown.title != spec.title || shown.body != spec.body)
+            // ...OR it sits on the wrong channel. A process that dies during a call
+            // leaves its nags on the quiet call channel, and the new process never
+            // restyles them at call end because they are not in its `active` map, so
+            // they stayed in the shade's silent section for good. Only for nags this
+            // process does not track: live ones are moved by restyleActive, and the
+            // shade can still report their old channel for a moment after it.
+            val wrongChannel = spec.occurrenceId !in active &&
+                shown?.channelId != null && shown.channelId != softChannelFor(spec)
+            if (shown != null && !drifted && !wrongChannel) continue
             android.util.Log.i(
                 "PersistAlarm",
-                "ensureNags repost occ=${spec.occurrenceId} missing=${shown == null} drifted=$drifted"
+                "ensureNags repost occ=${spec.occurrenceId} missing=${shown == null} drifted=$drifted wrongChannel=$wrongChannel"
             )
+            // An in-place update cannot move a notification's channel, so cancel it
+            // first and mark the re-post quiet here: Android applies the cancel
+            // asynchronously, so startAlarm may still see it posted. startAlarm keeps
+            // the mark unless this phone never showed it (then it alerts as new).
+            if (wrongChannel) {
+                cancelForRepost(spec.occurrenceId)
+                quietPosted.add(spec.occurrenceId)
+            }
             startAlarm(spec, silent = true)
         }
         // Guarantee the foreground-start contract (we're started via
@@ -528,6 +567,7 @@ class AlarmService : Service() {
         // maintains an already-showing nag. Stamped BEFORE the notification is built,
         // because it's what tells buildNotification whether this nag belongs in the car.
         if (!silent) alertedAt[spec.occurrenceId] = System.currentTimeMillis()
+        if (!silent) holdIfCallBusy(spec)
         activeIds.add(spec.occurrenceId)
         if (spec.alarm) alarmIds.add(spec.occurrenceId) else alarmIds.remove(spec.occurrenceId)
         // Keep the surface's view of what is ringing in step. Re-put rather than
@@ -544,6 +584,19 @@ class AlarmService : Service() {
         if (spec.alarm && spec.canSilence) silenceableIds.add(spec.occurrenceId)
         else silenceableIds.remove(spec.occurrenceId)
 
+        // A silent re-assert whose notification is gone (the keep-alive after process
+        // death) is a new post to Android, so it must be explicitly quiet or it pops a
+        // banner. Only when this phone already showed the reminder: if it never did
+        // (it fell due while the app was closed and the push was missed), this restore
+        // is its first appearance and keeps its banner. A notification still on screen
+        // is updated in place, where alertOnce already keeps it quiet.
+        val shownBefore = AlarmStore.wasShown(this, spec.occurrenceId)
+        if (silent && shownBefore && !isPosted(spec.occurrenceId)) {
+            quietPosted.add(spec.occurrenceId)
+        } else if (!silent || !shownBefore) {
+            // A genuine fire, or this phone's first showing of it: it should alert.
+            quietPosted.remove(spec.occurrenceId)
+        }
         val notif = buildNotification(spec)
         if (foregroundId == null) {
             foregroundId = spec.occurrenceId
@@ -551,6 +604,7 @@ class AlarmService : Service() {
         } else {
             nm.notify(notifId(spec.occurrenceId), notif)
         }
+        AlarmStore.markShown(this, spec.occurrenceId)
 
         // A silent re-assert (ensureNags) only maintains the visible surface: it must
         // never ring, sound, or pop the full-screen alarm; the fire already happened.
@@ -809,11 +863,18 @@ class AlarmService : Service() {
      * in-place notify(), so each is cancelled then re-posted; the foreground-bound
      * one is detached first so the service stays alive across the swap. `postedAt`
      * is retained, so positions are preserved and no sound plays (audio is separate).
+     *
+     * The re-posts are quiet: after the cancel Android sees a new notification, so
+     * only an explicit silent post keeps it from popping a banner. [alerting] names
+     * the soft nags that should alert anyway, because the call that just ended held
+     * back their genuine banner. Alarms are never posted silently (see
+     * [buildNotification]).
      */
-    private fun restyleActive() {
+    private fun restyleActive(alerting: Set<String> = emptySet()) {
         ensureChannels()
         var bound = false
         for ((id, spec) in active) {
+            if (id in alerting) quietPosted.remove(id) else quietPosted.add(id)
             val notif = buildNotification(spec)
             if (!bound) {
                 stopForeground(STOP_FOREGROUND_DETACH)
@@ -852,6 +913,9 @@ class AlarmService : Service() {
             nagLoops.update(id, if (updated.alarm) 0 else updated.soundIntervalSeconds)
             if (updated.title == current.title && updated.body == current.body && !channelChanged) continue
             if (id in deferredAlarms) deferredAlarms.defer(updated)
+            // A channel move cancels first, so that post is new to Android and must be
+            // explicitly quiet; an in-place text update is already covered by alertOnce.
+            if (channelChanged) quietPosted.add(id)
             val notif = buildNotification(updated)
             if (channelChanged) {
                 // The channel moved — cancel then re-post (detach the foreground-bound
@@ -1021,6 +1085,46 @@ class AlarmService : Service() {
     private fun minimizedNags(): Map<String, AlarmSpec> =
         active.filterValues { groupFor(it) == GROUP_KEY_MINIMIZED }
 
+    /**
+     * Note that [spec] just genuinely alerted while a call keeps its banner on the
+     * quiet call channel, so the call's end can give it the banner it missed. Alarms
+     * are not tracked here: the deferred-alarm queue resumes them.
+     */
+    private fun holdIfCallBusy(spec: AlarmSpec) {
+        if (!spec.alarm && CallAudioMonitor.isBusy(this)) heldByCall.add(spec.occurrenceId)
+    }
+
+    /**
+     * Whether this occurrence's notification is in the shade right now, as the OS
+     * reports it. Before Android 6 the OS cannot be asked, so it answers true, which
+     * keeps a post off the quiet path (the old, possibly noisy behaviour).
+     */
+    private fun isPosted(occurrenceId: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val id = notifId(occurrenceId)
+        return nm.activeNotifications.any { it.id == id }
+    }
+
+    /** What [ensureNags] reads back from the shade for one posted notification. */
+    private data class PostedNag(val title: String, val body: String, val channelId: String?)
+
+    /** The channel a soft nag belongs on right now: the quiet call channel during a call. */
+    private fun softChannelFor(spec: AlarmSpec): String =
+        if (isCallDeferred(spec)) CHANNEL_CALL_DEFERRED else channelFor(spec)
+
+    /**
+     * Remove an occurrence's notification so the next post is a new one (the only way
+     * to change its channel), detaching the foreground service first if it is bound
+     * to it so the service survives the swap.
+     */
+    private fun cancelForRepost(occurrenceId: String) {
+        if (foregroundId == occurrenceId) {
+            stopForeground(STOP_FOREGROUND_DETACH)
+            foregroundId = null
+        }
+        nm.cancel(notifId(occurrenceId))
+    }
+
     /** Whether this firing is posted on the call-deferred channel while a call is active. */
     private fun isCallDeferred(spec: AlarmSpec): Boolean =
         CallAudioMonitor.isBusy(this) || spec.occurrenceId in deferredAlarms
@@ -1066,8 +1170,11 @@ class AlarmService : Service() {
     /**
      * Build one nag's notification. [renotify] marks a post that is a genuine
      * follow-up nag rather than an incidental refresh, which is what lets it alert
-     * again; see the `setOnlyAlertOnce` note below. [appearanceOnly] suppresses
-     * heads-up and full-screen presentation even for alarms during color changes.
+     * again; see the `setOnlyAlertOnce` note below. A soft nag in [quietPosted] is
+     * posted silent (callers add it only when re-posting a notification known to be
+     * gone, since a silent update to one on screen can take down its banner).
+     * [appearanceOnly] suppresses heads-up and full-screen presentation even for
+     * alarms during color changes.
      */
     private fun buildNotification(
         spec: AlarmSpec,
@@ -1206,6 +1313,17 @@ class AlarmService : Service() {
             // opens. The first fire alerts either way (it's a new post), and alarms
             // never suppress — they're meant to be relentless.
             .setOnlyAlertOnce(appearanceOnly || callBusy || (!spec.alarm && !renotify))
+            // alertOnce only covers an update to a notification that is still posted.
+            // Some bookkeeping paths post one that is gone: a cancel + re-post to move
+            // channels (call end, prominence change, Android Auto disconnect) and the
+            // keep-alive after process death. Android treats each as new and used to
+            // pop a banner for a reminder nothing new had happened to, so those callers
+            // mark it in [quietPosted]. Silent works through the group alert behaviour
+            // (GROUP_ALERT_SUMMARY on this child), which SystemUI reads to suppress the
+            // heads-up. Alarms are never silenced: the same suppression also blocks the
+            // full-screen intent. A post mirrored to Android Auto keeps its old
+            // behaviour, since the car decides what to show from alerting too.
+            .setSilent(spec.occurrenceId in quietPosted && !renotify && !spec.alarm && !mirrorsToCar(spec))
             // Show full content on the lock screen so the user can see *which*
             // reminder is firing without unlocking — the alarm must be findable.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -1393,6 +1511,8 @@ class AlarmService : Service() {
         postedAt[occurrenceId] = now
         // A follow-up is a real alert, so Android Auto may mirror it during projection.
         alertedAt[occurrenceId] = now
+        holdIfCallBusy(current)
+        quietPosted.remove(occurrenceId)
         nm.notify(notifId(occurrenceId), buildNotification(current, renotify = true))
         if (current.nagSoundUri.isNotEmpty()) {
             playNotificationSound(current.nagSoundUri, current.nagSoundTitle, "nag")
@@ -1428,6 +1548,8 @@ class AlarmService : Service() {
         confirming.remove(occurrenceId)
         postedAt.remove(occurrenceId)
         alertedAt.remove(occurrenceId)
+        heldByCall.remove(occurrenceId)
+        quietPosted.remove(occurrenceId)
         activeIds.remove(occurrenceId)
         alarmIds.remove(occurrenceId)
         silenceableIds.remove(occurrenceId)
@@ -1441,6 +1563,8 @@ class AlarmService : Service() {
         // Reset the sound-debounce so a future fire (or a snooze re-fire, which routes
         // through here via stopFor) sounds again.
         AlarmStore.clearSounded(this, occurrenceId)
+        // Its next appearance (a snooze re-fire) is new again and must alert.
+        AlarmStore.forgetShown(this, occurrenceId)
         // Also drop any pending escalation timer for this occurrence.
         val escId = occurrenceId + AlarmReceiver.ESC_SUFFIX
         AlarmPlugin.cancelAlarm(this, escId)
@@ -1484,6 +1608,8 @@ class AlarmService : Service() {
         confirming.clear()
         postedAt.clear()
         alertedAt.clear()
+        heldByCall.clear()
+        quietPosted.clear()
         activeIds.clear()
         alarmIds.clear()
         silenceableIds.clear()

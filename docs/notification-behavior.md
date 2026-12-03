@@ -640,7 +640,11 @@ During phone calls and voice/video calls reported by Android's communication aud
 mode, reminders appear quietly in the notification shade. Alarms do not sound,
 vibrate, show a heads-up banner or automatically open their full-screen surface.
 An alarm already ringing pauses when a call starts. Any alarm not handled through
-Done, Snooze, De-escalate or another device resumes when the call ends. Deferred
+Done, Snooze, De-escalate or another device resumes when the call ends. A
+notification-level reminder that first appeared or nagged during the call shows its
+banner once the call ends; reminders that were already waiting before the call
+return quietly, so a brief audio-mode switch by another app (a voice note, say)
+does not pop every waiting reminder. Deferred
 alarms remain independent, including multiple alarms and offline escalations.
 Call apps that do not report communication mode cannot be detected. Denying
 notification permission hides the waiting notification, but does not permit the
@@ -662,3 +666,8 @@ Call deferral device checks (both locked and unlocked):
   offline escalation. Check recovery preserves the full specs and actions.
 - Deny notification permission and repeat. No alarm surface or sound may
   interrupt the call; the alarm must present normally after communication ends.
+- With two notification-level reminders already waiting, record and send a voice
+  note in a messaging app. When it ends, neither may pop a heads-up banner. Then let
+  one reminder fire during a call: it alone gets its banner when the call ends.
+- With reminders waiting, start a call, restart the app process during it, then end
+  the call. Every reminder must return to its normal place in the shade, quietly.
