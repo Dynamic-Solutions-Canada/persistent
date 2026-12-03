@@ -26,8 +26,9 @@
 # Scratch and local backups (HYG-6), never build inputs.
 tmp
 .backups
-# Agent worktrees inside the checkout (AI-12).
+# Agent worktrees inside the checkout, and the desktop app's session worktrees (HYG-6, D-131).
 .worktrees
+.claude/worktrees
 
 # --- Not needed to build or run the server ---
 .git

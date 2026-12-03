@@ -13,8 +13,9 @@ export default tseslint.config(
       '**/.vite/**',
       '**/node_modules/**',
       'tmp/**',
-      // Agent worktrees inside the checkout are other branches, linted there (AI-12).
+      // Worktrees inside the checkout are other branches, linted there (HYG-6, D-131).
       '.worktrees/**',
+      '.claude/worktrees/**',
       // Submodules are other repos, linted and tested there (devkit-test skips them too).
       '**/external/**',
       'data/**',
