@@ -1,3 +1,4 @@
+using Persistent.Desktop.Classes;
 using Persistent.Desktop.Pages;
 using Persistent.Desktop.Windows;
 
@@ -59,5 +60,15 @@ Check(AboutLinks.License(repository).AbsoluteUri == "https://github.com/Dynamic-
 Check(AboutLinks.BundledThirdPartyNotices(Path.Combine("C:", "Program Files", "App"))
     == Path.Combine("C:", "Program Files", "App", "THIRD-PARTY-NOTICES.txt"),
     "Third-party notices open the file shipped beside the executable.");
+
+// Window sizes follow the scaling of the display they open on.
+Check(DisplayScale.ToPixels(420, 192) == 840, "420 DIPs is 840 pixels at 200%.");
+Check(DisplayScale.ToPixels(420, 144) == 630, "420 DIPs is 630 pixels at 150%.");
+Check(DisplayScale.ToPixels(849, 144) == 1274, "A fractional pixel rounds up, so a minimum is never undershot.");
+Check(DisplayScale.ToPixels(420, 0) == 420, "An unknown DPI is treated as 100%.");
+Check(DisplayScale.ToDips(1274, 144) == 849, "Pixels convert back to the DIPs they came from.");
+Check(DisplayScale.Rescale(1140, 144, 96) == 760, "A size saved at 150% keeps its apparent size at 100%.");
+Check(DisplayScale.Rescale(760, 96, 192) == 1520, "A size saved at 100% keeps its apparent size at 200%.");
+Check(DisplayScale.Rescale(1140, 0, 96) == 1140, "A size saved before its DPI was recorded is used as it is.");
 
 Console.WriteLine("Host tests passed.");

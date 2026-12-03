@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Persistent.Desktop.Classes;
 using Persistent.Desktop.Classes.Settings;
 using Persistent.Desktop.Pages;
 using System.IO;
@@ -51,29 +52,7 @@ public sealed partial class SettingsWindow : Window
             LoadTitleBarIcon();
         }
 
-        uint dpi = GetDpiForWindow(hwnd);
-        double scale = dpi / 96.0;
-        var settings = SettingsManager.Current;
-
-        if (settings.SettingsWindowWidth > 0 && settings.SettingsWindowHeight > 0)
-        {
-            appWindow.Resize(new global::Windows.Graphics.SizeInt32(settings.SettingsWindowWidth, settings.SettingsWindowHeight));
-            appWindow.Move(new global::Windows.Graphics.PointInt32(settings.SettingsWindowX, settings.SettingsWindowY));
-        }
-        else
-        {
-            int width = (int)(760 * scale), height = (int)(600 * scale);
-            appWindow.Resize(new global::Windows.Graphics.SizeInt32(width, height));
-            GetCursorPos(out var cursorPt);
-            var monitor = MonitorFromPoint(cursorPt, MONITOR_DEFAULTTONEAREST);
-            var mi = new MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFOEX>() };
-            if (GetMonitorInfo(monitor, ref mi))
-            {
-                int cx = mi.rcWork.Left + (mi.rcWork.Right - mi.rcWork.Left - width) / 2;
-                int cy = mi.rcWork.Top + (mi.rcWork.Bottom - mi.rcWork.Top - height) / 2;
-                appWindow.Move(new global::Windows.Graphics.PointInt32(cx, cy));
-            }
-        }
+        RestoreGeometry(appWindow, hwnd);
 
         RootNavigation.SelectedItem = RootNavigation.MenuItems[0];
         if (RootNavigation.SettingsItem is NavigationViewItem settingsItem)
@@ -112,6 +91,48 @@ public sealed partial class SettingsWindow : Window
         "AboutPage" => typeof(AboutPage),
         _ => null
     };
+
+    /// <summary>
+    /// Put the window where it was last closed, at the same apparent size, or centre
+    /// it on the cursor's monitor the first time.
+    ///
+    /// <para>The size is saved in physical pixels with the DPI it was saved at, and
+    /// rescaled for the monitor it reopens on. Both branches read the destination
+    /// monitor's DPI rather than this window's, which is not yet on that monitor.
+    /// A size saved before the DPI was recorded is used as it is.</para>
+    /// </summary>
+    private static void RestoreGeometry(AppWindow appWindow, IntPtr hwnd)
+    {
+        var settings = SettingsManager.Current;
+
+        if (settings.SettingsWindowWidth > 0 && settings.SettingsWindowHeight > 0)
+        {
+            var origin = new POINT { X = settings.SettingsWindowX, Y = settings.SettingsWindowY };
+            uint dpi = DpiAt(origin, hwnd);
+            appWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(
+                origin.X,
+                origin.Y,
+                DisplayScale.Rescale(settings.SettingsWindowWidth, settings.SettingsWindowDpi, dpi),
+                DisplayScale.Rescale(settings.SettingsWindowHeight, settings.SettingsWindowDpi, dpi)));
+            return;
+        }
+
+        // First open: the default size, centred on the work area of the cursor's monitor.
+        GetCursorPos(out var cursorPt);
+        uint cursorDpi = DpiAt(cursorPt, hwnd);
+        int width = DisplayScale.ToPixels(760, cursorDpi);
+        int height = DisplayScale.ToPixels(600, cursorDpi);
+        var mi = new MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFOEX>() };
+        if (!GetMonitorInfo(MonitorFromPoint(cursorPt, MONITOR_DEFAULTTONEAREST), ref mi))
+        {
+            appWindow.Resize(new global::Windows.Graphics.SizeInt32(width, height));
+            return;
+        }
+
+        int cx = mi.rcWork.Left + (mi.rcWork.Right - mi.rcWork.Left - width) / 2;
+        int cy = mi.rcWork.Top + (mi.rcWork.Bottom - mi.rcWork.Top - height) / 2;
+        appWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(cx, cy, width, height));
+    }
 
     private static void SetAppWindowIcon(AppWindow appWindow, string icoPath)
     {
@@ -154,6 +175,7 @@ public sealed partial class SettingsWindow : Window
             settings.SettingsWindowY = appWindow.Position.Y;
             settings.SettingsWindowWidth = appWindow.Size.Width;
             settings.SettingsWindowHeight = appWindow.Size.Height;
+            settings.SettingsWindowDpi = GetDpiForWindow(hwnd);
         }
         SettingsManager.SaveSettings();
 

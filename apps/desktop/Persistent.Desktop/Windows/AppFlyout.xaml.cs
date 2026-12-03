@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.Web.WebView2.Core;
+using Persistent.Desktop.Classes;
 using Persistent.Desktop.Classes.Settings;
 using Persistent.WindowsWidget;
 using System.Diagnostics;
@@ -736,8 +737,9 @@ public sealed partial class AppFlyout : Window
         var mi = new MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFOEX>() };
         if (!GetMonitorInfo(MonitorFromPoint(desired, MONITOR_DEFAULTTONEAREST), ref mi)) return trayRect;
 
-        int width = Math.Min(trayRect.Width, mi.rcWork.Right - mi.rcWork.Left);
-        int height = Math.Min(trayRect.Height, mi.rcWork.Bottom - mi.rcWork.Top);
+        // Size for the monitor the window is going to, which for "last" and "center"
+        // need not be the tray icon's monitor or the one it was last shown on.
+        var (width, height, _) = FittedSize(DpiAt(desired, _hwnd), mi);
         int x = !_signedIn || settings.FlyoutPlacement == "center"
             ? mi.rcWork.Left + (mi.rcWork.Right - mi.rcWork.Left - width) / 2
             : settings.FlyoutX;
@@ -783,6 +785,10 @@ public sealed partial class AppFlyout : Window
     /// Where the flyout goes: the configured size in physical pixels, clamped to the
     /// work area, tucked into whichever corner is nearest the tray icon at
     /// <paramref name="anchor"/> and inset so it clears the taskbar.
+    ///
+    /// <para>The scale comes from the anchor's monitor, not this window: while hidden
+    /// it still has the DPI of wherever it was last shown, so a display with
+    /// different scaling would get the previous display's pixel size.</para>
     /// </summary>
     private global::Windows.Graphics.RectInt32 TrayRect(
         POINT anchor,
@@ -790,23 +796,16 @@ public sealed partial class AppFlyout : Window
         bool? anchorBottomOverride = null)
     {
         var settings = SettingsManager.Current;
-        uint dpi = GetDpiForWindow(_hwnd);
-        double scale = dpi / 96.0;
+        uint dpi = DpiAt(anchor, _hwnd);
 
-        int w = (int)Math.Ceiling(settings.FlyoutWidth * scale);
-        int h = (int)Math.Ceiling(settings.FlyoutHeight * scale);
+        int w = DisplayScale.ToPixels(settings.FlyoutWidth, dpi);
+        int h = DisplayScale.ToPixels(settings.FlyoutHeight, dpi);
 
         var mi = new MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFOEX>() };
         int x = anchor.X, y = anchor.Y;
         if (GetMonitorInfo(MonitorFromPoint(anchor, MONITOR_DEFAULTTONEAREST), ref mi))
         {
-            int margin = (int)(12 * scale);
-            int workWidth = mi.rcWork.Right - mi.rcWork.Left;
-            int workHeight = mi.rcWork.Bottom - mi.rcWork.Top;
-            // Never taller/wider than the work area, or the flyout runs off-screen
-            // on small displays and the PWA's bottom nav becomes unreachable.
-            w = Math.Min(w, workWidth - margin * 2);
-            h = Math.Min(h, workHeight - margin * 2);
+            (w, h, int margin) = FittedSize(dpi, mi);
             int anchorX = anchor.X;
             int anchorY = anchor.Y;
             bool anchorRight = anchorRightOverride ??
@@ -822,6 +821,25 @@ public sealed partial class AppFlyout : Window
         }
 
         return new global::Windows.Graphics.RectInt32(x, y, w, h);
+    }
+
+    /// <summary>
+    /// The configured flyout size in physical pixels for a monitor at <paramref name="dpi"/>,
+    /// and the 12-DIP inset at that scale. Never wider or taller than the work area less
+    /// that inset on each side, or the flyout runs off small displays and the PWA's bottom
+    /// nav becomes unreachable.
+    /// </summary>
+    private static (int Width, int Height, int Margin) FittedSize(uint dpi, MONITORINFOEX mi)
+    {
+        var settings = SettingsManager.Current;
+        int margin = DisplayScale.ToPixels(12, dpi);
+        int width = Math.Min(
+            DisplayScale.ToPixels(settings.FlyoutWidth, dpi),
+            mi.rcWork.Right - mi.rcWork.Left - margin * 2);
+        int height = Math.Min(
+            DisplayScale.ToPixels(settings.FlyoutHeight, dpi),
+            mi.rcWork.Bottom - mi.rcWork.Top - margin * 2);
+        return (width, height, margin);
     }
 
     /// <summary>

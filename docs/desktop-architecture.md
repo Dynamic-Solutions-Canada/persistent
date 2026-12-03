@@ -458,6 +458,15 @@ monitor whose taskbar is arranged differently from the primary one. The cursor i
 only a fallback while Explorer is rebuilding the notification area and cannot
 return the icon rectangle.
 
+The physical size is computed from the scaling of the monitor the flyout is about
+to open on, never from the window itself. The flyout stays alive while hidden and
+keeps the DPI of the display it was last shown on until it has moved, so sizing
+from the window opened it at the previous display's scale (too large or too small)
+whenever it opened on a display with different scaling. A scaling change on the
+same display reaches the hidden window and was never affected. The Settings window
+saves its size in physical pixels together with the DPI it was saved at, and
+rescales it for the monitor it reopens on.
+
 The nearest-corner rule also applies when a size setting changes while the flyout
 is open. It anchors from the window's own centre in that case, so changing a
 setting cannot make the window jump to whichever monitor currently holds the

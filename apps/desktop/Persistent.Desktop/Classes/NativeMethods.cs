@@ -90,6 +90,26 @@ internal static partial class NativeMethods
     [DllImport("user32.dll")]
     public static extern uint GetDpiForWindow(IntPtr hwnd);
 
+    /// <summary>The scaling the user chose for a monitor (what windows on it use).</summary>
+    public const int MDT_EFFECTIVE_DPI = 0;
+
+    [DllImport("shcore.dll")]
+    public static extern int GetDpiForMonitor(IntPtr hmonitor, int dpiType, out uint dpiX, out uint dpiY);
+
+    /// <summary>
+    /// The DPI of the monitor nearest <paramref name="point"/>: the scale a window
+    /// placed there will render at. Falls back to <paramref name="fallbackWindow"/>'s
+    /// own DPI if the monitor cannot be queried. Use this, not
+    /// <see cref="GetDpiForWindow"/>, when sizing a window before moving it, because
+    /// a window keeps its previous monitor's DPI until it has moved.
+    /// </summary>
+    public static uint DpiAt(POINT point, IntPtr fallbackWindow)
+    {
+        var monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+        if (GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out uint dpi, out _) == 0 && dpi > 0) return dpi;
+        return GetDpiForWindow(fallbackWindow);
+    }
+
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint load);
 

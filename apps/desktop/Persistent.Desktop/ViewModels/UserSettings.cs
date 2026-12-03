@@ -88,6 +88,9 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty] public partial int SettingsWindowY { get; set; }
     [ObservableProperty] public partial int SettingsWindowWidth { get; set; }
     [ObservableProperty] public partial int SettingsWindowHeight { get; set; }
+    /// <summary>The DPI the physical width and height above were saved at, so they can be
+    /// rescaled for a monitor with different scaling. Zero for sizes saved before this existed.</summary>
+    [ObservableProperty] public partial uint SettingsWindowDpi { get; set; }
 
     /// <summary>`ServerUrl` with any trailing slash removed, falling back to the
     /// default when blank — what every navigation and link actually uses.</summary>
