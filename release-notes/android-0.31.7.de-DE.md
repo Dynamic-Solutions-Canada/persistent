@@ -1,0 +1,2 @@
+- Wartende Erinnerungen tauchen nicht mehr von selbst erneut auf, während Sie Ihr Telefon benutzen, etwa nachdem Sie eine Sprachnachricht aufgenommen oder einen Anruf in einer anderen App beendet haben.
+- Erinnerungen bleiben nach einem Anruf nicht mehr im stummen Teil des Benachrichtigungsbereichs hängen.

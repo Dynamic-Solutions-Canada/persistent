@@ -1,0 +1,2 @@
+- Waiting reminders no longer pop up again on their own while you use your phone, for example after you record a voice message or finish a call in another app.
+- Reminders no longer stay stuck in the quiet part of the notification shade after a call.

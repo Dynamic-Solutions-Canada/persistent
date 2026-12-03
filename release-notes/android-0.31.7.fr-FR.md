@@ -1,0 +1,2 @@
+- Les rappels en attente ne réapparaissent plus d’eux-mêmes pendant que vous utilisez votre téléphone, par exemple après l’enregistrement d’un message vocal ou la fin d’un appel dans une autre application.
+- Les rappels ne restent plus bloqués dans la partie silencieuse du volet des notifications après un appel.

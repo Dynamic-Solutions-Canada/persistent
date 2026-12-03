@@ -56,7 +56,7 @@ endpoint returns `null`. Keep legacy passkey origins and asset links authorized.
 Both Android flavors require Android 7.0 (API 24) to retain Play automatic
 protection.
 
-**Device check before tagging (TEST-9).** Native behaviour that only a phone shows is checked on a real device with the release build first (the `test-android-device` skill), and the result goes in the report. Besides the alarm path (rings, Done and Snooze clear it), check what the release changes; for the next release that is: nothing yet (0.31.2 checked the previous list on November 19, 2026). List each native change here as it lands.
+**Device check before tagging (TEST-9).** Native behaviour that only a phone shows is checked on a real device with the release build first (the `test-android-device` skill), and the result goes in the report. Besides the alarm path (rings, Done and Snooze clear it), check what the release changes; for the next release that is: nothing yet (0.31.7 checked its call-end and restore re-posts on a Pixel 5 on December 3, 2026, with a debug build of the release code). List each native change here as it lands.
 
 Remove an item once a release has checked it.
 The manual `replace-github-apk` workflow exports an existing Play versionCode,

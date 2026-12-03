@@ -1,0 +1,2 @@
+- Lembretes pendentes não aparecem mais sozinhos de novo enquanto você usa o celular, por exemplo depois de gravar uma mensagem de voz ou encerrar uma chamada em outro app.
+- Lembretes não ficam mais presos na parte silenciosa do painel de notificações depois de uma chamada.

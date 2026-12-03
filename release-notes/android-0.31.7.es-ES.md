@@ -1,0 +1,2 @@
+- Los recordatorios pendientes ya no vuelven a aparecer por sí solos mientras usas el teléfono, por ejemplo después de grabar un mensaje de voz o terminar una llamada en otra aplicación.
+- Los recordatorios ya no se quedan atascados en la zona silenciosa del panel de notificaciones después de una llamada.
