@@ -60,6 +60,12 @@ import { TodoItemText } from './TodoItemText.js'
  * stretches, so the whole line is the target).
  */
 const ROW_MIN_HEIGHT = 36
+/** Width of the drag-handle gutter in front of each row (a 20px icon plus padding). */
+const HANDLE_WIDTH = 28
+/** The checkbox's own padding (Joy `p: 0.75`), which keeps it thumb-sized. */
+const CHECKBOX_PAD = 6
+/** "Add item" is a plain button whose icon sits this far inside its edge (`px: 1`). */
+const ADD_BUTTON_PAD = 8
 
 export function TodoChecklist({
   items,
@@ -196,6 +202,8 @@ export function TodoChecklist({
     },
   )
 
+  const contentInset = (reorderable ? HANDLE_WIDTH : 0) + CHECKBOX_PAD
+
   return (
     <Box>
       <Stack
@@ -248,7 +256,8 @@ export function TodoChecklist({
                     alignItems: 'center',
                     flexShrink: 0,
                     alignSelf: 'stretch',
-                    px: 0.5,
+                    justifyContent: 'center',
+                    width: HANDLE_WIDTH,
                     color: 'text.tertiary',
                     borderRadius: 'sm',
                     '&:active': { cursor: 'grabbing' },
@@ -269,7 +278,7 @@ export function TodoChecklist({
                 aria-label={item.text}
                 sx={{
                   ...checklistCheckboxSx,
-                  p: 0.75,
+                  p: `${CHECKBOX_PAD}px`,
                   borderRadius: 'sm',
                   '&:hover': { bgcolor: 'background.level1' },
                 }}
@@ -309,67 +318,79 @@ export function TodoChecklist({
           )
         })}
       </Stack>
-      {/* Under the rows and above the progress line: it extends the list, so it
-          belongs to the list rather than to the "how far through it are you" row.
-          A full list simply stops offering it — the cap is the stored limit, so
-          there is nothing a card could do about it. */}
-      {onAddItem && items.length < MAX_TODO_ITEMS && (
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-          <TodoAddItem onAdd={onAddItem} disabled={disabled} />
-        </Box>
-      )}
-      {total > 0 && onToggle && (
-        <LinearProgress
-          determinate
-          value={total > 0 ? (done / total) * 100 : 0}
-          color={allDone ? 'success' : 'warning'}
-          sx={{ '--LinearProgress-thickness': '4px' }}
-        />
-      )}
-      {total > 0 && onToggle && (
-        <Stack
-          direction="row"
-          alignItems="center"
-          justifyContent="space-between"
-          spacing={1}
-          sx={{ mt: 0.5, minHeight: 32 }}
-        >
-          <Typography
-            level="body-xs"
-            color={allDone ? 'success' : undefined}
-            sx={{ minWidth: 0 }}
+      {/* Add item, progress and the count line up with the checkboxes, not the
+          drag handles in front of them, and keep the same inset on the right
+          (inside the remove buttons), so nothing reads wider than the list. */}
+      <Box sx={{ px: `${contentInset}px` }}>
+        {/* Under the rows and above the progress line: it extends the list, so it
+            belongs to the list rather than to the "how far through it are you" row.
+            A full list simply stops offering it — the cap is the stored limit, so
+            there is nothing a card could do about it. */}
+        {onAddItem && items.length < MAX_TODO_ITEMS && (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              mb: 1,
+              ml: `${-ADD_BUTTON_PAD}px`,
+            }}
           >
-            {allDone
-              ? confirmable
-                ? tr('All {{v0}} checked, tap Done to confirm', { v0: total })
-                : tr('All {{v0}} checked', { v0: total })
-              : tr('{{v0}} of {{v1}} done', { v0: done, v1: total })}
-          </Typography>
-          {/* Only once something is ticked: before that it would toggle nothing.
-            Right-anchored, opposite the count, so it reads as a control on that
-            line rather than another item at the end of the list. */}
-          {done > 0 && onHideCheckedChange && (
-            <Button
-              variant="plain"
-              color="neutral"
-              size="sm"
-              disabled={disabled}
-              onClick={() => onHideCheckedChange(!hideChecked)}
-              // A text button rather than a link: this sits under a thumb on a phone,
-              // sometimes against a ringing alarm, so it keeps a real tap target.
-              sx={{
-                flexShrink: 0,
-                minHeight: 32,
-                px: 1,
-                fontSize: 'xs',
-                fontWeight: 'md',
-              }}
+            <TodoAddItem onAdd={onAddItem} disabled={disabled} />
+          </Box>
+        )}
+        {total > 0 && onToggle && (
+          <LinearProgress
+            determinate
+            value={total > 0 ? (done / total) * 100 : 0}
+            color={allDone ? 'success' : 'warning'}
+            sx={{ '--LinearProgress-thickness': '4px' }}
+          />
+        )}
+        {total > 0 && onToggle && (
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            spacing={1}
+            sx={{ mt: 0.5, minHeight: 32 }}
+          >
+            <Typography
+              level="body-xs"
+              color={allDone ? 'success' : undefined}
+              sx={{ minWidth: 0 }}
             >
-              {hideChecked ? tr('Show checked') : tr('Hide checked')}
-            </Button>
-          )}
-        </Stack>
-      )}
+              {allDone
+                ? confirmable
+                  ? tr('All {{v0}} checked, tap Done to confirm', { v0: total })
+                  : tr('All {{v0}} checked', { v0: total })
+                : tr('{{v0}} of {{v1}} done', { v0: done, v1: total })}
+            </Typography>
+            {/* Only once something is ticked: before that it would toggle nothing.
+              Right-anchored, opposite the count, so it reads as a control on that
+              line rather than another item at the end of the list. */}
+            {done > 0 && onHideCheckedChange && (
+              <Button
+                variant="plain"
+                color="neutral"
+                size="sm"
+                disabled={disabled}
+                onClick={() => onHideCheckedChange(!hideChecked)}
+                // A text button rather than a link: this sits under a thumb on a phone,
+                // sometimes against a ringing alarm, so it keeps a real tap target.
+                sx={{
+                  flexShrink: 0,
+                  minHeight: 32,
+                  px: 1,
+                  fontSize: 'xs',
+                  fontWeight: 'md',
+                }}
+              >
+                {hideChecked ? tr('Show checked') : tr('Hide checked')}
+              </Button>
+            )}
+          </Stack>
+        )}
+      </Box>
     </Box>
   )
 }

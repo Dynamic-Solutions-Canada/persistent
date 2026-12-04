@@ -19,6 +19,7 @@ import {
   withoutTodoItem,
   withTodoItemText,
   withTodoOrder,
+  uncheckedTodoCount,
 } from './reminders.js'
 
 const base = {
@@ -689,4 +690,20 @@ test('invalid collaboration versions cannot bypass validation', () => {
       .success,
     false,
   )
+})
+
+test('uncheckedTodoCount counts unticked checklist items and ignores other types', () => {
+  const typeData = {
+    items: [
+      { id: 'a', text: 'One' },
+      { id: 'b', text: 'Two' },
+      { id: 'c', text: 'Three' },
+    ],
+  }
+  assert.equal(uncheckedTodoCount({ type: 'TODO', typeData }, ['b']), 2)
+  assert.equal(
+    uncheckedTodoCount({ type: 'TODO', typeData }, ['a', 'b', 'c']),
+    0,
+  )
+  assert.equal(uncheckedTodoCount({ type: 'NONE', typeData }, []), 0)
 })

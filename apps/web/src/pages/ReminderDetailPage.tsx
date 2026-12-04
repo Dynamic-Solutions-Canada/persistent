@@ -25,14 +25,16 @@ import Card from '@mui/joy/Card'
 import Typography from '@mui/joy/Typography'
 import Button from '@mui/joy/Button'
 import Chip from '@mui/joy/Chip'
-import SnoozeIcon from '@mui/icons-material/Snooze'
+import ScheduleIcon from '@mui/icons-material/Schedule'
 import EditIcon from '@mui/icons-material/Edit'
 import ShareIcon from '@mui/icons-material/Share'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import {
   formatMedications,
   reminderBodyText,
+  isTimeless,
   todoItems,
+  uncheckedTodoCount,
 } from '@persistent/shared'
 import { useReminders, useUpdateReminderContent } from '../data/reminders.js'
 import {
@@ -48,9 +50,15 @@ import { reminderNextFire } from '../lib/schedule-preview.js'
 import { useSettings } from '../settings/useSettings.js'
 import { TypeIcon } from '../components/ReminderIcons.js'
 import { FiringStatusChip } from '../components/FiringStatusChip.js'
-import { firingTone } from '../lib/firingTone.js'
+import {
+  firingTone,
+  firingWhenLabel,
+  readingFiringCard,
+} from '../lib/firingTone.js'
 import { compareFirings } from '../lib/firingOrder.js'
+import { isUnscheduledFiring } from '../lib/occurrenceSchedule.js'
 import { OccurrenceActions } from '../components/OccurrenceActions.js'
+import { FiringCardFooter } from '../components/FiringCardFooter.js'
 import { ReminderChecklist } from '../components/ReminderChecklist.js'
 import { SnoozeDialog } from '../components/SnoozeDialog.js'
 import { ReminderSharing } from '../components/ReminderSharing.js'
@@ -128,6 +136,11 @@ export function ReminderDetailPage({
       reminder.type === 'MEDICATION' ? formatMedications(reminder.typeData) : ''
   }
   const next = reminderNextFire(reminder)
+  // A timeless reminder (a note, or "no date or time") gets no schedule line.
+  // When there is one, the body sits further below it so the two don't read as
+  // one block of text.
+  const showScheduleLine = !isTimeless(reminder.schedule.kind)
+  const bodyGap = showScheduleLine ? 1.5 : 0.5
   // Each pending occurrence gets its own action block, ordered as on the main
   // list — escalations first, then most recently fired (`lib/firingOrder.ts`).
   const occurrences = (active.data ?? [])
@@ -208,9 +221,13 @@ export function ReminderDetailPage({
               </Chip>
             )}
           </Stack>
-          {reminder.schedule.kind !== 'never' && (
+          {/* A timeless reminder (a note, or "no date or time") has no schedule
+              worth a line; its firing card says when it was created instead. */}
+          {showScheduleLine && (
+            // The clock marks this as schedule metadata, apart from the body.
             <Typography
               level="body-xs"
+              startDecorator={<ScheduleIcon sx={{ fontSize: 14 }} />}
               sx={{ mt: 0.5, color: 'text.tertiary' }}
             >
               {reminderScheduleLine(reminder, timeFormat)}
@@ -224,13 +241,13 @@ export function ReminderDetailPage({
             // breaks the user typed are part of the content and must survive here.
             <Typography
               level="body-sm"
-              sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}
+              sx={{ mt: bodyGap, whiteSpace: 'pre-wrap' }}
             >
               {body}
             </Typography>
           )}
           {canEditNoteBody && (
-            <Box sx={{ mt: 0.5 }}>
+            <Box sx={{ mt: bodyGap }}>
               <InlineReminderText
                 kind="body"
                 text={reminder.details ?? ''}
@@ -257,50 +274,12 @@ export function ReminderDetailPage({
               return (
                 <Card
                   key={occurrence.id}
-                  color={color}
-                  variant={variant}
                   size="sm"
+                  {...readingFiringCard(
+                    { color, variant },
+                    occurrences.length === 1,
+                  )}
                 >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Stack
-                      direction="row"
-                      alignItems="center"
-                      justifyContent="space-between"
-                      spacing={1}
-                      flexWrap="wrap"
-                      useFlexGap
-                    >
-                      <Typography level="body-sm">
-                        {formatWhen(occurrence.scheduledFor, timeFormat)}
-                      </Typography>
-                      <FiringStatusChip
-                        reminder={reminder}
-                        occurrence={occurrence}
-                      />
-                    </Stack>
-                    {occurrence.status === 'SNOOZED' &&
-                      occurrence.snoozedUntil && (
-                        <Typography
-                          level="body-xs"
-                          color="primary"
-                          startDecorator={<SnoozeIcon sx={{ fontSize: 14 }} />}
-                        >
-                          <Trans
-                            i18nKey={'Snoozed until <v0/>'}
-                            components={{
-                              v0: (
-                                <>
-                                  {formatWhen(
-                                    occurrence.snoozedUntil,
-                                    timeFormat,
-                                  )}
-                                </>
-                              ),
-                            }}
-                          />
-                        </Typography>
-                      )}
-                  </Box>
                   {orphaned && (
                     <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>
                       {tr(
@@ -317,21 +296,63 @@ export function ReminderDetailPage({
                       />
                     </Box>
                   )}
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <OccurrenceActions
-                      occurrence={occurrence}
-                      doneLabel={doneLabel}
-                      onDone={() =>
-                        ack.mutate({ id: occurrence.id, arg: undefined })
-                      }
-                      doneLoading={ack.isPending}
-                      onSnooze={() => setSnoozeFor(occurrence.id)}
-                      onSilence={() =>
-                        silence.mutate({ id: occurrence.id, arg: undefined })
-                      }
-                      silenceLoading={silence.isPending}
-                    />
-                  </Box>
+                  {/* Status, time and actions close the card on one row, after
+                      the reminder's content. */}
+                  <FiringCardFooter
+                    status={
+                      <FiringStatusChip
+                        reminder={reminder}
+                        occurrence={occurrence}
+                      />
+                    }
+                    when={firingWhenLabel(
+                      {
+                        scheduledFor: occurrence.scheduledFor,
+                        unscheduled: isUnscheduledFiring(reminder),
+                        createdAt: reminder.createdAt,
+                      },
+                      timeFormat,
+                    )}
+                    note={
+                      occurrence.status === 'SNOOZED' &&
+                      occurrence.snoozedUntil && (
+                        <Typography level="body-xs" color="primary">
+                          <Trans
+                            i18nKey={'Until <v0/>'}
+                            components={{
+                              v0: (
+                                <>
+                                  {formatWhen(
+                                    occurrence.snoozedUntil,
+                                    timeFormat,
+                                  )}
+                                </>
+                              ),
+                            }}
+                          />
+                        </Typography>
+                      )
+                    }
+                    actions={
+                      <OccurrenceActions
+                        occurrence={occurrence}
+                        doneLabel={doneLabel}
+                        itemsLeft={uncheckedTodoCount(
+                          reminder,
+                          occurrence.checkedItemIds,
+                        )}
+                        onDone={() =>
+                          ack.mutate({ id: occurrence.id, arg: undefined })
+                        }
+                        doneLoading={ack.isPending}
+                        onSnooze={() => setSnoozeFor(occurrence.id)}
+                        onSilence={() =>
+                          silence.mutate({ id: occurrence.id, arg: undefined })
+                        }
+                        silenceLoading={silence.isPending}
+                      />
+                    }
+                  />
                 </Card>
               )
             })}

@@ -87,7 +87,10 @@ reminder is owned by its assignee and follows the normal owned-reminder cache.
 
 `GET /api/shares/received` is the live recipient projection. Each grant includes
 the editable reminder definition, its latest firing state, and the next firing
-instant calculated in the owner's time zone. The web places those definitions
+instant calculated in the owner's time zone, plus `isNote` and `unscheduled`
+flags for the two timeless schedule kinds. An unscheduled firing has no due time,
+so the web shows the reminder's creation date ("Created: ...") in its place.
+The web places those definitions
 beside owned reminders in Current, Upcoming, and Notes; History uses the shared
 occurrence feed. A full Shared with me list is reachable from Settings. Received
 definitions and firings

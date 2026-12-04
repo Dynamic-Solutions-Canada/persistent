@@ -11,7 +11,11 @@ import ShareIcon from '@mui/icons-material/Share'
 import { ReminderSharing } from '../components/ReminderSharing.js'
 import { OccurrenceActions } from '../components/OccurrenceActions.js'
 import { ReminderChecklist } from '../components/ReminderChecklist.js'
-import { formatMedications, reminderBodyText } from '@persistent/shared'
+import {
+  formatMedications,
+  reminderBodyText,
+  uncheckedTodoCount,
+} from '@persistent/shared'
 import { useReceivedShares } from '../data/shares.js'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { SnoozeDialog } from '../components/SnoozeDialog.js'
@@ -22,7 +26,10 @@ import {
 } from '../data/occurrences.js'
 import { useUpdateReminderContent } from '../data/reminders.js'
 import { InlineReminderText } from '../components/InlineReminderText.js'
-import { formatDateTime, formatWhen } from '../lib/datetime.js'
+import { formatWhen } from '../lib/datetime.js'
+import { firingWhenLabel, readingFiringCard } from '../lib/firingTone.js'
+import { FiringCardFooter } from '../components/FiringCardFooter.js'
+import { StatusChip } from '../components/ReminderIcons.js'
 import { useSettings } from '../settings/useSettings.js'
 import { useAuth } from '../auth/useAuth.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
@@ -191,67 +198,98 @@ export function SharedReminderPage({
                 )}
             </Card>
           )}
-          {reminder.activeFirings.map((firing) => (
-            <Card key={firing.id} variant="outlined">
-              <Typography level="title-sm">
-                <Trans
-                  i18nKey={'Needs attention: <v0/>'}
-                  components={{
-                    v0: (
-                      <>
-                        {formatDateTime(
-                          firing.scheduledFor,
-                          timeFormat,
-                          user?.timeZone,
-                        )}
-                      </>
-                    ),
-                  }}
-                />
-              </Typography>
-              {firing.status === 'SNOOZED' && firing.snoozedUntil && (
-                <Typography level="body-sm">
-                  <Trans
-                    i18nKey={'Snoozed for you until <v0/>'}
-                    components={{
-                      v0: (
-                        <>
-                          {formatDateTime(
-                            firing.snoozedUntil,
-                            timeFormat,
-                            user?.timeZone,
-                          )}
-                        </>
-                      ),
+          {reminder.activeFirings.map((firing) => {
+            const when = firingWhenLabel(
+              {
+                scheduledFor: firing.scheduledFor,
+                unscheduled: reminder.unscheduled,
+                createdAt: reminder.editableReminder?.createdAt ?? null,
+              },
+              timeFormat,
+              user?.timeZone,
+            )
+            return (
+              <Card
+                key={firing.id}
+                size="sm"
+                {...readingFiringCard(
+                  // The share projection has no schedule window, so only the
+                  // escalation half of firingTone applies here.
+                  firing.status === 'ESCALATED'
+                    ? { color: 'danger', variant: 'soft' }
+                    : { color: 'neutral', variant: 'outlined' },
+                  reminder.activeFirings.length === 1,
+                )}
+              >
+                {reminder.type === 'TODO' && (
+                  <ReminderChecklist
+                    reminder={{
+                      ...reminder,
+                      hideCheckedItems:
+                        reminder.editableReminder?.hideCheckedItems ?? false,
                     }}
+                    isNote={reminder.isNote}
+                    firing={firing}
+                    editable={reminder.permission === 'EDIT'}
+                    actionable={reminder.permission !== 'VIEW'}
                   />
-                </Typography>
-              )}
-              {reminder.type === 'TODO' && (
-                <ReminderChecklist
-                  reminder={{
-                    ...reminder,
-                    hideCheckedItems:
-                      reminder.editableReminder?.hideCheckedItems ?? false,
-                  }}
-                  isNote={reminder.isNote}
-                  firing={firing}
-                  editable={reminder.permission === 'EDIT'}
-                  actionable={reminder.permission !== 'VIEW'}
+                )}
+                <FiringCardFooter
+                  status={
+                    // Same rule as FiringStatusChip: a plain unscheduled firing
+                    // has no state worth a chip. The share projection has no
+                    // schedule window, so "Unconfirmed" cannot arise here.
+                    reminder.unscheduled && firing.status === 'FIRED' ? null : (
+                      <StatusChip status={firing.status} />
+                    )
+                  }
+                  when={when}
+                  note={
+                    firing.status === 'SNOOZED' &&
+                    firing.snoozedUntil && (
+                      <Typography level="body-xs" color="primary">
+                        <Trans
+                          i18nKey={'Until <v0/> (for you)'}
+                          components={{
+                            v0: (
+                              <>
+                                {formatWhen(
+                                  firing.snoozedUntil,
+                                  timeFormat,
+                                  user?.timeZone,
+                                )}
+                              </>
+                            ),
+                          }}
+                        />
+                      </Typography>
+                    )
+                  }
+                  actions={
+                    <OccurrenceActions
+                      occurrence={{
+                        ...firing,
+                        reminder: { title: reminder.title },
+                      }}
+                      itemsLeft={uncheckedTodoCount(
+                        reminder,
+                        firing.checkedItemIds,
+                      )}
+                      onDone={() =>
+                        ack.mutate({ id: firing.id, arg: undefined })
+                      }
+                      doneLoading={ack.isPending}
+                      onSnooze={() => setSnoozeId(firing.id)}
+                      onSilence={() =>
+                        silence.mutate({ id: firing.id, arg: undefined })
+                      }
+                      silenceLoading={silence.isPending}
+                    />
+                  }
                 />
-              )}
-              <OccurrenceActions
-                occurrence={{ ...firing, reminder: { title: reminder.title } }}
-                onDone={() => ack.mutate({ id: firing.id, arg: undefined })}
-                doneLoading={ack.isPending}
-                onSnooze={() => setSnoozeId(firing.id)}
-                onSilence={() =>
-                  silence.mutate({ id: firing.id, arg: undefined })
-                }
-                silenceLoading={silence.isPending}
-              />
-            </Card>
-          ))}
+              </Card>
+            )
+          })}
           {!onClose && (
             <Button
               variant="plain"

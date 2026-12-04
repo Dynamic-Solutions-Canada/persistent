@@ -6,6 +6,10 @@
  * escalations.)
  *
  * Done keeps its visible label while Snooze uses an icon with an accessible name.
+ * Done and its confirmation carry a checkmark so they read as "complete this
+ * reminder", not as the "finished here, close" Done many apps put on a sheet. On
+ * a checklist with unticked items the confirmation also says how many are left,
+ * which is the cue that catches a tap meant to close the dialog.
  * Editing the reminder lives in the reading dialog footer.
  */
 import { useTranslation } from 'react-i18next'
@@ -15,6 +19,7 @@ import Stack from '@mui/joy/Stack'
 import Button from '@mui/joy/Button'
 import IconButton from '@mui/joy/IconButton'
 import SnoozeIcon from '@mui/icons-material/Snooze'
+import CheckIcon from '@mui/icons-material/Check'
 import type { Occurrence } from '@persistent/shared'
 
 export function OccurrenceActions({
@@ -25,6 +30,7 @@ export function OccurrenceActions({
   onSilence,
   silenceLoading,
   doneLabel = 'Done',
+  itemsLeft = 0,
 }: {
   occurrence: Pick<Occurrence, 'status'> & {
     reminder: Pick<Occurrence['reminder'], 'title'>
@@ -40,6 +46,8 @@ export function OccurrenceActions({
    * reminder has already moved on from. Same acknowledge either way.
    */
   doneLabel?: 'Done' | 'Clear'
+  /** Unticked checklist items on this firing; shown on the confirmation when above 0. */
+  itemsLeft?: number
 }) {
   useTranslation()
   const [confirming, setConfirming] = useState(false)
@@ -66,10 +74,11 @@ export function OccurrenceActions({
             <Button
               color="success"
               sx={{ flex: { xs: 1, sm: '0 0 auto' }, minHeight: 44 }}
+              startDecorator={<CheckIcon />}
               loading={doneLoading}
               onClick={onDone}
             >
-              {doneLabel === 'Clear' ? tr('Confirm clear') : tr('Confirm done')}
+              {confirmLabel(doneLabel, itemsLeft)}
             </Button>
           </>
         ) : (
@@ -89,6 +98,7 @@ export function OccurrenceActions({
             <Button
               color="success"
               sx={{ flex: { xs: 1, sm: '0 0 auto' }, minHeight: 44 }}
+              startDecorator={<CheckIcon />}
               onClick={() => setConfirming(true)}
             >
               {tr(doneLabel)}
@@ -110,4 +120,14 @@ export function OccurrenceActions({
       )}
     </Stack>
   )
+}
+
+/**
+ * The second-step label. "Clear" never counts items: it acknowledges a firing the
+ * schedule has moved past, so there is nothing to have finished.
+ */
+function confirmLabel(doneLabel: 'Done' | 'Clear', itemsLeft: number): string {
+  if (doneLabel === 'Clear') return tr('Confirm clear')
+  if (itemsLeft > 0) return tr('confirm-done.items-left', { count: itemsLeft })
+  return tr('Confirm done')
 }

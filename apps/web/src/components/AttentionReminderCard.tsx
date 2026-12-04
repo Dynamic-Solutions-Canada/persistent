@@ -5,7 +5,8 @@ import SnoozeIcon from '@mui/icons-material/Snooze'
 import type { Occurrence, Reminder } from '@persistent/shared'
 import { formatWhen, type TimeFormat } from '../lib/datetime.js'
 import { FiringStatusChip } from './FiringStatusChip.js'
-import { firingTone } from '../lib/firingTone.js'
+import { firingTone, firingWhenLabel } from '../lib/firingTone.js'
+import { isUnscheduledFiring } from '../lib/occurrenceSchedule.js'
 import { useReminderDialogs } from './reminderDialogContext.js'
 import { ReminderPreviewCard } from './ReminderPreviewCard.js'
 import { sharingState } from './sharingState.js'
@@ -35,7 +36,17 @@ export function AttentionReminderCard({
       status={<FiringStatusChip reminder={reminder} occurrence={occurrence} />}
       sharing={received ? 'shared' : sharingState(reminder)}
       checkedItemIds={occurrence.checkedItemIds}
-      when={formatWhen(occurrence.scheduledFor, timeFormat, timeZone)}
+      when={
+        firingWhenLabel(
+          {
+            scheduledFor: occurrence.scheduledFor,
+            unscheduled: isUnscheduledFiring(reminder),
+            createdAt: reminder.createdAt,
+          },
+          timeFormat,
+          timeZone,
+        ) ?? undefined
+      }
       afterWhen={
         occurrence.status === 'SNOOZED' && occurrence.snoozedUntil ? (
           <Typography

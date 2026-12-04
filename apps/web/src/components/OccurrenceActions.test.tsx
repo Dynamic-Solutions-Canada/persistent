@@ -11,6 +11,16 @@ const require = createRequire(import.meta.url)
 const { OccurrenceActions } =
   require('./OccurrenceActions.tsx') as typeof import('./OccurrenceActions.js')
 
+/**
+ * A button's text without the <style> tags Emotion injects beside an icon the
+ * first time it renders, which jsdom counts as textContent.
+ */
+function visibleText(el: Element): string {
+  const copy = el.cloneNode(true) as Element
+  copy.querySelectorAll('style').forEach((style) => style.remove())
+  return copy.textContent.trim()
+}
+
 test('Done only arms confirmation, Not yet cancels, and Confirm done completes', async () => {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost/' })
   const previous = new Map<string, PropertyDescriptor | undefined>()
@@ -50,7 +60,7 @@ test('Done only arms confirmation, Not yet cancels, and Confirm done completes',
   const root = createRoot(dom.window.document.getElementById('root')!)
   const button = (label: string) =>
     [...dom.window.document.querySelectorAll('button')].find(
-      (el) => el.textContent.trim() === label,
+      (el) => visibleText(el) === label,
     )!
 
   try {

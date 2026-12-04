@@ -393,6 +393,22 @@ export function todoProgress(
 }
 
 /**
+ * Checklist items a firing still has unticked: 0 for a reminder that is not a
+ * to-do. The reading views show it on the Done confirmation.
+ */
+export function uncheckedTodoCount(
+  reminder: { type: ReminderType; typeData: TypeData },
+  checkedItemIds: readonly string[],
+): number {
+  if (reminder.type !== 'TODO') return 0
+  const { done, total } = todoProgress(
+    todoItems(reminder.typeData),
+    checkedItemIds,
+  )
+  return total - done
+}
+
+/**
  * Description for notifications + list cards: the type's own content (a
  * medication's doses, a todo's checklist) then details.
  *
@@ -539,6 +555,11 @@ export const sharedReminderSchema = z.object({
   typeData: typeDataSchema,
   checkedItemIds: z.array(z.string()),
   isNote: z.boolean(),
+  /**
+   * The reminder has no date or time (schedule kind `none`): its firing has no due
+   * time, so the recipient's view shows the reminder's creation date instead.
+   */
+  unscheduled: z.boolean(),
   active: z.boolean(),
   ownerName: z.string(),
   ownerTimeZone: z.string(),
