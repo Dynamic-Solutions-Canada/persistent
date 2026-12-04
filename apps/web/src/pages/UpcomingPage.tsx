@@ -39,9 +39,15 @@ import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
 export function UpcomingPage() {
   useTranslation()
   const upcoming = useUpcomingList()
-  const [view, setView] = useListView('upcoming')
-  const arranged = arrangeList('upcoming', upcoming.items, view)
   const { user } = useAuth()
+  const [view, setView] = useListView('upcoming')
+  const arranged = arrangeList(
+    'upcoming',
+    upcoming.items,
+    view,
+    new Date(),
+    user?.timeZone,
+  )
   const { timeFormat } = useSettings()
 
   return (

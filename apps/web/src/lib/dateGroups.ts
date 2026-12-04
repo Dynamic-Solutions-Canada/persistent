@@ -86,12 +86,48 @@ function monthDiff(from: Date, to: Date): number {
   )
 }
 
-/** The Explorer-style group `date` falls in, seen from `now`. */
+/**
+ * A Date whose local calendar fields (year, month, day, hour) are `date`'s in
+ * `timeZone`, so calendar arithmetic on this device follows that zone's days.
+ */
+export function wallClockIn(date: Date, timeZone: string): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+  }).formatToParts(date)
+  const part = (type: string) =>
+    Number(parts.find((item) => item.type === type)?.value ?? 0)
+  return new Date(
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+  )
+}
+
+/**
+ * The Explorer-style group `date` falls in, seen from `now`. With `timeZone`, the
+ * days are that zone's rather than this device's: a shared reminder's card shows
+ * its time in the account's zone, so its group must agree with the card.
+ */
 export function dateGroupOf(
   date: Date,
   now: Date,
   weekStart: number = firstDayOfWeek(),
+  timeZone?: string,
 ): DateGroupKey {
+  if (timeZone) {
+    date = wallClockIn(date, timeZone)
+    now = wallClockIn(now, timeZone)
+  }
   const days = Math.round((startOfDay(date) - startOfDay(now)) / DAY_MS)
   if (days === 0) return 'today'
   if (days === -1) return 'yesterday'

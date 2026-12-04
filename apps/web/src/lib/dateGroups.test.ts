@@ -43,3 +43,13 @@ test('the week can start on Monday', () => {
   assert.equal(dateGroupOf(day(11, 13), now, 0), 'earlierThisWeek')
   assert.equal(dateGroupOf(day(11, 13), now, 1), 'lastWeek')
 })
+
+test('a time zone puts a date on that zone’s calendar', () => {
+  // Seen from noon UTC on Dec 17, 03:30 UTC on Dec 18 is still Dec 17 in
+  // Toronto (22:30, "today") but already Dec 18 in Tokyo (12:30, "tomorrow"),
+  // whatever this device's own zone is.
+  const instant = new Date(Date.UTC(2026, 11, 18, 3, 30))
+  const nowUtc = new Date(Date.UTC(2026, 11, 17, 12, 0))
+  assert.equal(dateGroupOf(instant, nowUtc, 0, 'America/Toronto'), 'today')
+  assert.equal(dateGroupOf(instant, nowUtc, 0, 'Asia/Tokyo'), 'tomorrow')
+})

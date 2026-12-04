@@ -44,10 +44,16 @@ import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded'
 export function RemindersPage() {
   useTranslation()
   const attention = useAttentionList()
-  const [view, setView] = useListView('current')
-  const arranged = arrangeList('current', attention.items, view)
-  const sentAssignments = useSentAssignments()
   const { user } = useAuth()
+  const [view, setView] = useListView('current')
+  const arranged = arrangeList(
+    'current',
+    attention.items,
+    view,
+    new Date(),
+    user?.timeZone,
+  )
+  const sentAssignments = useSentAssignments()
   const { timeFormat } = useSettings()
 
   return (
