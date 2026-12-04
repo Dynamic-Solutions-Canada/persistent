@@ -18,7 +18,8 @@
   paused definitions on Upcoming, never-scheduled notes on Notes, and completed
   firings on History. Settings links to the full Shared with me list. Use the
   server's next firing instant for received schedules because the owner may have
-  a different time zone. The Notes tab also appears for received notes.
+  a different time zone. The Notes tab is always shown and carries its own New
+  note button, which opens the note editor (the reminder editor's note mode).
 - **History opens the selected firing**, with its saved checklist ticks and an
   Undo done action for acknowledged occurrences (`components/PastOccurrenceDetail.tsx`).
   Undo restores that firing, never a fresh schedule. The editor's Schedule enabled

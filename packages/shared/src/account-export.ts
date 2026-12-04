@@ -108,6 +108,15 @@ export const accountExportSchema = z.object({
   reminders: z.array(accountExportReminderSchema),
   sharing: z.object({
     sharedWithMe: z.array(accountExportSharedWithMeSchema),
+    /** Share requests offered to the user that they have not answered. */
+    requestsForMe: z.array(
+      z.object({
+        reminderId: z.string(),
+        title: z.string(),
+        ownerEmail: z.string(),
+        requestedAt: timestamp,
+      }),
+    ),
     /** Addresses offered as suggestions when the user shares a reminder. */
     recentRecipients: z.array(
       z.object({ email: z.string(), lastSharedAt: timestamp }),

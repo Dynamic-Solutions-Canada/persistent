@@ -87,14 +87,19 @@ reminder is owned by its assignee and follows the normal owned-reminder cache.
 
 `GET /api/shares/received` is the live recipient projection. Each grant includes
 the editable reminder definition, its latest firing state, and the next firing
-instant calculated in the owner's time zone, plus `isNote` and `unscheduled`
-flags for the two timeless schedule kinds. An unscheduled firing has no due time,
-so the web shows the reminder's creation date ("Created: ...") in its place.
-The web places those definitions
+instant calculated in the owner's time zone. The web places those definitions
 beside owned reminders in Current, Upcoming, and Notes; History uses the shared
 occurrence feed. A full Shared with me list is reachable from Settings. Received
 definitions and firings
 stay out of the persisted offline cache so revoked access does not survive there.
+
+`GET /api/requests` lists share and assignment requests addressed to the signed-in
+account (`incomingRequestListSchema`): kind, id, title, type, sender name and time,
+and nothing else about the reminder. `POST /api/requests/:kind/:id/accept` or
+`.../decline` answers one; both are online-only and scoped to the recipient. The
+web shows requests at the top of Current and of Shared with me. Accepting a share
+sends the same `share.changed`, `reminder.changed` and native sync nudge a new
+grant does; accepting an assignment starts the assignee's reminder.
 
 **History pages; the other feeds don't.** `GET /api/occurrences?scope=history`
 returns `{ occurrences, nextCursor }` (`occurrenceListSchema`) and takes a
@@ -148,7 +153,8 @@ server version token and applies only to the owned definition; recipient schedul
 and firing projections refresh from the server.
 
 The owner reminder list includes `shareCount` and `invitationCount` for card
-markers and Share button counts. Both counts come from the owner's scoped list
+markers and Share button counts. `invitationCount` covers everyone asked who is
+not a member yet: email invitations and requests awaiting an answer. Both counts come from the owner's scoped list
 query. Received reminders are marked Shared from their explicit share grant.
 Mutation responses and older offline cache rows default the counts to zero
 until the owner list refreshes.
@@ -179,6 +185,7 @@ Event types (`packages/shared/src/ws-events.ts`):
 | `reminder.changed`   | a reminder was created/updated/deleted    | invalidate reminders + occurrences (active/upcoming/history)                                                                    |
 | `share.changed`      | a grant or invitation changed             | invalidate received reminders, owner reminder sharing counts, and owner share lists; reset received caches after access removal |
 | `assignment.changed` | an invitation or assignee firing changed  | invalidate the creator's status view and assignee assignment labels                                                             |
+| `request.changed`    | a request to this user arrived or ended   | invalidate the incoming requests list                                                                                           |
 | `dismiss`            | clear a shown notification everywhere     | native clients close it                                                                                                         |
 | `silence`            | stop an escalation alarm but keep nagging | native clients downgrade the alarm                                                                                              |
 | `ping`               | heartbeat                                 | ignored                                                                                                                         |
@@ -282,7 +289,8 @@ downgrades its ringing alarm to a soft notification instead of clearing it.
 ## Sharing membership and personal notification placement
 
 `GET /api/shares/:reminderId` requires ownership or an explicit current share and
-returns the owner plus members and pending invitations. Each row's `canRemove`
+returns the owner plus members, requests awaiting an answer (`awaitingResponse`),
+and pending email invitations. Removing a request withdraws it. Each row's `canRemove`
 is true only for the owner or original inviter. Current members may invite
 additional people directly. Repeated adds preserve the original inviter, and
 verified invitation claims carry that attribution into the new grant. Removal,

@@ -21,7 +21,7 @@ import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import Chip from '@mui/joy/Chip'
 import { SectionHeading } from '../components/SectionHeading.js'
-import { NewReminderFab } from '../components/NewReminderFab.js'
+import { CreateFab } from '../components/CreateFab.js'
 import { useReminders } from '../data/reminders.js'
 import { useActiveOccurrences } from '../data/occurrences.js'
 import { scheduleSummary } from '../lib/scheduleSummary.js'
@@ -137,7 +137,7 @@ export function UpcomingPage() {
           </Stack>
         </Stack>
 
-        <NewReminderFab />
+        <CreateFab />
       </Stack>
     </PullToRefresh>
   )

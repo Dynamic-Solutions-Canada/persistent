@@ -19,6 +19,14 @@ const REMINDER_TYPE_LABELS: Record<ReminderType, string> = {
  * (it predates the rename from `category`), so the absent case is the one that
  * actually happens.
  */
+/**
+ * A note's type in the note editor: a plain note is "Text", since "Reminder"
+ * would claim it notifies. A checklist is the same either way.
+ */
+export function noteTypeLabel(type: ReminderType): string {
+  return type === 'NONE' ? tr('Text') : reminderTypeLabel(type)
+}
+
 export function reminderTypeLabel(type: ReminderType): string {
   if (!type) return tr(REMINDER_TYPE_LABELS.NONE)
   const label = (REMINDER_TYPE_LABELS as Record<string, string | undefined>)[

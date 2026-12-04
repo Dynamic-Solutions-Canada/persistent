@@ -3,7 +3,13 @@ import type { ComponentProps, ReactNode } from 'react'
 import Card from '@mui/joy/Card'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
-import { TypeIcon } from './ReminderIcons.js'
+import ScheduleIcon from '@mui/icons-material/Schedule'
+
+import {
+  TITLE_TEXT_INSET,
+  TITLE_TYPE_ICON_SIZE,
+  TypeIcon,
+} from './ReminderIcons.js'
 import { ChecklistPreview } from './ChecklistPreview.js'
 import {
   reminderPreviewBody,
@@ -16,6 +22,7 @@ import type { SharingState } from './sharingState.js'
 /** The card is one button; its status and checklist rows are visual content. */
 export function ReminderPreviewCard({
   reminder,
+  note = false,
   onOpen,
   status,
   sharing,
@@ -27,6 +34,8 @@ export function ReminderPreviewCard({
   variant = 'outlined',
 }: {
   reminder: ReminderPreviewSource
+  /** The card shows a note, so a plain one gets the note icon, not a bell. */
+  note?: boolean
   onOpen: () => void
   status?: ReactNode
   sharing?: SharingState
@@ -55,7 +64,11 @@ export function ReminderPreviewCard({
       }}
     >
       <Stack direction="row" spacing={1} alignItems="flex-start">
-        <TypeIcon type={reminder.type} size={20} />
+        <TypeIcon
+          type={reminder.type}
+          note={note}
+          size={TITLE_TYPE_ICON_SIZE}
+        />
         <Typography level="title-sm" sx={{ flex: 1, minWidth: 0 }}>
           {reminder.title}
         </Typography>
@@ -72,16 +85,40 @@ export function ReminderPreviewCard({
           </Stack>
         )}
       </Stack>
-      {body && (
+      {/* The body and checklist line up with the title's text, not its icon,
+          so the icon marks the card and the content reads as one column.
+          Hidden when empty so it adds no gap to a title-only card. */}
+      <Stack
+        sx={{
+          pl: `${TITLE_TEXT_INSET}px`,
+          gap: 'var(--Card-gap)',
+          '&:empty': { display: 'none' },
+        }}
+      >
+        {body && (
+          <Typography
+            level="body-sm"
+            sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}
+          >
+            {body}
+          </Typography>
+        )}
+        <ChecklistPreview reminder={reminder} checkedItemIds={checkedItemIds} />
+      </Stack>
+      {/* The time is metadata: dim, regular weight and marked with a clock, at
+          the card's edge so it closes the card rather than reading as the
+          body's last line. */}
+      {when && (
         <Typography
-          level="body-sm"
-          sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}
+          level="body-xs"
+          startDecorator={
+            <ScheduleIcon sx={{ fontSize: 14, color: 'inherit' }} />
+          }
+          sx={{ color: 'neutral.500', fontWeight: 400 }}
         >
-          {body}
+          {when}
         </Typography>
       )}
-      <ChecklistPreview reminder={reminder} checkedItemIds={checkedItemIds} />
-      {when && <Typography level="body-xs">{when}</Typography>}
       {afterWhen}
       {secondary && (
         <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>

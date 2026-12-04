@@ -217,10 +217,18 @@ offline; received firings are filtered out of personal occurrence feeds.
 ## Data isolation
 
 Every account-owned model is user-scoped. A reminder owner may grant another
-account access through a `ReminderShare` row. An unknown address gets a
+account access through a `ReminderShare` row. Sharing with an existing account
+does not create that row: it creates a `ShareRequest`, which grants nothing. The
+recipient sees only the request's title, type and sender (`GET /api/requests`)
+and gets an in-app request and a `request` push. Accepting
+(`POST /api/requests/share/:reminderId/accept`) locks the reminder, deletes the
+request and creates the `ReminderShare`; declining deletes the request. Requests
+live in their own table so that no access query keyed on `ReminderShare` can
+include a pending recipient. An unknown address gets a
 `ReminderInvitation` and a generic email invitation. The grant becomes active
-only after sign-in verifies that address; deleting the invitation prevents that
-claim. `ShareRecipient` keeps an owner-scoped list of past addresses for the
+only after sign-in verifies that address, because signing up from the invitation
+counts as accepting it; deleting the invitation prevents that claim. Sign-in
+claims only invitations, never requests. `ShareRecipient` keeps an owner-scoped list of past addresses for the
 sharing picker, including people whose access was later removed. Recipient reads filter
 by that row's `recipientId`; action and edit routes require that grant before
 touching the owner's reminder or firing. Every current grant permits editing,
@@ -230,8 +238,9 @@ completion timestamp supplied by the actor. An assignment creator has no undo
 permission over the assignee's reminder. Completion dismisses the one shared firing
 for everyone. Snooze and alarm escalation are per participant.
 Every current member can read the sharing roster, including the owner, and invite
-additional people directly. Only the owner or original inviter can remove a
-member or pending invitation. Re-adding an existing member does not transfer
+additional people directly. The roster shows a request as awaiting a response.
+Only the owner or original inviter can remove a member, a pending invitation, or
+a request (which withdraws it). Requests count toward the limit of 20 people. Re-adding an existing member does not transfer
 inviter authority. Legacy grants with no inviter remain owner-managed. An inviter
 who leaves no longer has management access; members they invited retain theirs.
 Only the owner deletes the reminder. A recipient may leave from the sharing
@@ -246,10 +255,13 @@ the same filtering applied before restoring older caches. Membership, checklist
 definition, presentation, focused text, full-editor, and progress writes recheck the grant after locking the reminder, so a revoked participant
 cannot act through a request that was waiting for the lock.
 
-An assignment has one recipient and is separate from sharing. For an existing
-account, the reminder and firings are owned by the assignee immediately. For an
-unknown address, `ReminderAssignment` holds a validated draft and a generic
-invitation until verified sign-in creates the assignee-owned reminder. Its creator
+An assignment has one recipient and is separate from sharing. `ReminderAssignment`
+holds a validated draft until the assignee's reminder is created. For an existing
+account the assignment is `REQUESTED`: nothing exists for the assignee until they
+accept (`POST /api/requests/assignment/:id/accept`), which creates and starts their
+reminder; declining sets it `DECLINED` and creates nothing. For an unknown address
+it is `PENDING` with a generic invitation, and verified sign-in creates the
+assignee-owned reminder. Sign-in claims only `PENDING` assignments. Until it is answered the creator can withdraw either kind (`DELETE /api/assignments/sent/:id`), which deletes the row and its draft. Its creator
 can read only an assignment progress projection filtered by `creatorId`, with
 firing status and completion times. They cannot read or edit the assignee's
 reminder through owner routes. The assignee may edit, complete, snooze, or delete
@@ -266,7 +278,7 @@ enough. The web entry point is Settings > Account > Delete account, whose confir
 button stays disabled until the typed address matches.
 
 Everything the user owns goes with it. `Session`, `Passkey`, `Reminder`,
-`ReminderOccurrence`, `ReminderShare`, `PushSubscription`, and `AnnouncementView` carry `onDelete: Cascade` on
+`ReminderOccurrence`, `ReminderShare`, `ShareRequest`, `PushSubscription`, and `AnnouncementView` carry `onDelete: Cascade` on
 their `User` relation, so deleting the `User` row removes them atomically.
 An assignment creator's progress rows cascade with their account. When an
 assignee deletes their account, the creator's progress row remains declined,

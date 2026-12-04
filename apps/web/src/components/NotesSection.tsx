@@ -26,13 +26,14 @@ export function NotesSection({
     <Stack spacing={1.5}>
       <SectionHeading
         title={tr('Notes')}
-        subtitle={tr('Reminders set not to notify you.')}
+        subtitle={tr('Things to keep and read. Notes never notify you.')}
       />
       <Stack spacing={1.5}>
         {notes.map((reminder) => (
           <ReminderPreviewCard
             key={reminder.id}
             reminder={reminder}
+            note
             onOpen={() => dialogs.view(reminder.id)}
             checkedItemIds={reminder.checkedItemIds}
             sharing={

@@ -4,8 +4,8 @@
  * that finish it.
  *
  * Status and time share one line so the time reads with its label (the "Due"
- * chip beside "Today, 10:20 a.m.", or "Created: …" for a reminder with no date
- * and so no chip), and the row sits beside Snooze/Done on wider screens instead
+ * chip beside "Today, 10:20 a.m."; a reminder with no date or time says "No
+ * due date", since it was never due), and the row sits beside Snooze/Done on wider screens instead
  * of stacking three thin rows. On phones the actions fill the width
  * (`OccurrenceActions`), so they wrap below.
  */

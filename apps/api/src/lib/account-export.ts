@@ -60,6 +60,10 @@ export async function buildAccountExport(
             orderBy: { createdAt: 'asc' },
             select: { email: true, createdAt: true },
           },
+          shareRequests: {
+            orderBy: { createdAt: 'asc' },
+            select: { createdAt: true, recipient: { select: { email: true } } },
+          },
         },
       })
 
@@ -70,6 +74,18 @@ export async function buildAccountExport(
           reminderId: true,
           createdAt: true,
           shadeProminence: true,
+          reminder: {
+            select: { title: true, user: { select: { email: true } } },
+          },
+        },
+      })
+
+      const requestsForMe = await transaction.shareRequest.findMany({
+        where: { recipientId: userId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          reminderId: true,
+          createdAt: true,
           reminder: {
             select: { title: true, user: { select: { email: true } } },
           },
@@ -145,6 +161,7 @@ export async function buildAccountExport(
         user,
         reminders,
         sharedWithMe,
+        requestsForMe,
         alerts,
         recentRecipients,
         assignmentsCreated,
@@ -192,10 +209,18 @@ export async function buildAccountExport(
         email: share.recipient.email,
         sharedAt: share.createdAt.toISOString(),
       })),
-      pendingInvitations: reminder.invitations.map((invitation) => ({
-        email: invitation.email,
-        invitedAt: invitation.createdAt.toISOString(),
-      })),
+      // Everyone asked who is not a member yet: email invitations and share
+      // requests to existing accounts awaiting an answer.
+      pendingInvitations: [
+        ...reminder.invitations.map((invitation) => ({
+          email: invitation.email,
+          invitedAt: invitation.createdAt.toISOString(),
+        })),
+        ...reminder.shareRequests.map((shareRequest) => ({
+          email: shareRequest.recipient.email,
+          invitedAt: shareRequest.createdAt.toISOString(),
+        })),
+      ],
       occurrences: reminder.occurrences.map((occurrence) => ({
         scheduledFor: occurrence.scheduledFor.toISOString(),
         status: occurrence.status,
@@ -224,6 +249,12 @@ export async function buildAccountExport(
             escalatedAt: iso(alert.escalatedAt),
             escalationSilencedAt: iso(alert.escalationSilencedAt),
           })),
+      })),
+      requestsForMe: rows.requestsForMe.map((shareRequest) => ({
+        reminderId: shareRequest.reminderId,
+        title: shareRequest.reminder.title,
+        ownerEmail: shareRequest.reminder.user.email,
+        requestedAt: shareRequest.createdAt.toISOString(),
       })),
       recentRecipients: rows.recentRecipients.map((recipient) => ({
         email: recipient.email,

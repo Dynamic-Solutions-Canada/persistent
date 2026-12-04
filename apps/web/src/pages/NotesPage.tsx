@@ -24,7 +24,7 @@ import { tr } from '../localization/i18n.js'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import { SectionHeading } from '../components/SectionHeading.js'
-import { NewReminderFab } from '../components/NewReminderFab.js'
+import { CreateFab } from '../components/CreateFab.js'
 import { NotesSection } from '../components/NotesSection.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { useReminders } from '../data/reminders.js'
@@ -56,20 +56,21 @@ export function NotesPage() {
           {(reminders.isLoading || received.isLoading) && (
             <Typography level="body-sm">{tr('Loading…')}</Typography>
           )}
-          {/* Reachable with nothing on it — by link, or by deleting the last note while
-              standing here — so it explains itself rather than showing a bare heading.
-              The tab that leads here is hidden in exactly this state. */}
+          {/* The tab is always shown, so an empty Notes explains itself and points
+              at the New note button rather than showing a bare heading. */}
           {reminders.data && received.data && notes.length === 0 && (
             <>
               <SectionHeading
                 title={tr('Notes')}
-                subtitle={tr('Reminders set not to notify you.')}
+                subtitle={tr(
+                  'Things to keep and read. Notes never notify you.',
+                )}
               />
               <EmptyState
                 icon={<StickyNote2RoundedIcon />}
                 title={tr('empty.notes.title')}
                 description={tr(
-                  "Nothing kept here yet. Set a reminder's When to “Never, just a note” and it will sit here to read instead of notifying you.",
+                  'Nothing kept here yet. Use New note for anything you want to keep and read, like a list or a code, without being reminded.',
                 )}
               />
             </>
@@ -82,7 +83,7 @@ export function NotesPage() {
           />
         </Stack>
 
-        <NewReminderFab />
+        <CreateFab kind="note" />
       </Stack>
     </PullToRefresh>
   )

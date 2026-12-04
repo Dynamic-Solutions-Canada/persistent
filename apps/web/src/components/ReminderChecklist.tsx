@@ -18,6 +18,7 @@ export function ReminderChecklist({
   isNote,
   editable = true,
   actionable = true,
+  hangControls,
 }: {
   reminder: Pick<
     Reminder,
@@ -27,6 +28,8 @@ export function ReminderChecklist({
   isNote: boolean
   editable?: boolean
   actionable?: boolean
+  /** Passed through to `TodoChecklist`: let handles and remove buttons hang out. */
+  hangControls?: boolean
 }) {
   const check = useCheckOccurrenceItem()
   const checkNote = useCheckReminderItem()
@@ -39,6 +42,7 @@ export function ReminderChecklist({
 
   return (
     <TodoChecklist
+      hangControls={hangControls}
       items={todoItems(reminder.typeData)}
       checkedItemIds={
         firing?.checkedItemIds ?? (isNote ? reminder.checkedItemIds : [])

@@ -1,4 +1,8 @@
-/** Activate pending assignments when the invited address signs in. */
+/**
+ * Assignment activation: creating the assignee's reminder from a stored draft,
+ * either when an invited address signs up (PENDING) or when an existing account
+ * accepts a request (REQUESTED, lib/share-requests.ts).
+ */
 import { assignmentCreateSchema } from '@persistent/shared'
 import { Prisma } from '../generated/prisma/client.js'
 import { prisma } from './prisma.js'
@@ -53,40 +57,52 @@ export async function claimPendingAssignments(user: {
   })
 
   for (const assignment of pending) {
-    const parsed = assignmentCreateSchema.safeParse({
-      recipientEmail: assignment.recipientEmail,
-      reminder: assignment.draft,
-    })
-    if (!parsed.success) {
-      logger.error('invalid pending assignment draft', {
-        assignmentId: assignment.id,
-      })
-      continue
-    }
-
-    const result = await prisma.$transaction(async (transaction) => {
-      const claimed = await transaction.reminderAssignment.updateMany({
-        where: {
-          id: assignment.id,
-          state: 'PENDING',
-          recipientEmail: assignment.recipientEmail,
-        },
-        data: { state: 'ACTIVE', recipientId: user.id, acceptedAt: new Date() },
-      })
-      if (claimed.count === 0) return null
-
-      const reminder = await transaction.reminder.create({
-        data: { ...toReminderData(parsed.data.reminder), userId: user.id },
-      })
-      await transaction.reminderAssignment.update({
-        where: { id: assignment.id },
-        data: { reminderId: reminder.id, draft: Prisma.DbNull },
-      })
-      return reminder.id
-    })
+    // PENDING only: a REQUESTED assignment waits for its account to answer and
+    // is never accepted by signing in (see lib/share-requests.ts).
+    const result = await activateAssignmentDraft(assignment, user.id, 'PENDING')
     if (!result) continue
 
     await activateAssignment(result, user.id)
     broadcast(assignment.creatorId, { type: 'assignment.changed' })
   }
+}
+
+/**
+ * Create the assignee's reminder from a validated assignment draft and mark the
+ * assignment ACTIVE. `fromState` is the only state the claim may move from, so a
+ * concurrent decline or a second accept cannot create a second reminder.
+ *
+ * @returns The new reminder's id, or null when the assignment was no longer in
+ *   `fromState` (already answered) or its draft is invalid.
+ */
+export async function activateAssignmentDraft(
+  assignment: { id: string; recipientEmail: string; draft: Prisma.JsonValue },
+  recipientId: string,
+  fromState: 'PENDING' | 'REQUESTED',
+): Promise<string | null> {
+  const parsed = assignmentCreateSchema.safeParse({
+    recipientEmail: assignment.recipientEmail,
+    reminder: assignment.draft,
+  })
+  if (!parsed.success) {
+    logger.error('invalid assignment draft', { assignmentId: assignment.id })
+    return null
+  }
+
+  return prisma.$transaction(async (transaction) => {
+    const claimed = await transaction.reminderAssignment.updateMany({
+      where: { id: assignment.id, state: fromState },
+      data: { state: 'ACTIVE', recipientId, acceptedAt: new Date() },
+    })
+    if (claimed.count === 0) return null
+
+    const reminder = await transaction.reminder.create({
+      data: { ...toReminderData(parsed.data.reminder), userId: recipientId },
+    })
+    await transaction.reminderAssignment.update({
+      where: { id: assignment.id },
+      data: { reminderId: reminder.id, draft: Prisma.DbNull },
+    })
+    return reminder.id
+  })
 }

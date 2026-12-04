@@ -10,7 +10,9 @@ import { Link as RouterLink } from 'react-router-dom'
 import {
   useSentAssignments,
   useResendAssignmentInvitation,
+  useWithdrawAssignment,
 } from '../data/assignments.js'
+import type { Assignment } from '@persistent/shared'
 import { formatWhen } from '../lib/datetime.js'
 import { useSettings } from '../settings/useSettings.js'
 import { useAuth } from '../auth/useAuth.js'
@@ -38,6 +40,7 @@ export function AssignmentsPage() {
   useTranslation()
   const sent = useSentAssignments()
   const resend = useResendAssignmentInvitation()
+  const withdraw = useWithdrawAssignment()
   const { timeFormat } = useSettings()
   const { user } = useAuth()
 
@@ -89,11 +92,7 @@ export function AssignmentsPage() {
                   variant="soft"
                   color={assignment.state === 'DECLINED' ? 'danger' : 'neutral'}
                 >
-                  {assignment.state === 'PENDING'
-                    ? tr('Invitation pending')
-                    : assignment.state === 'DECLINED'
-                      ? tr('Declined')
-                      : tr('Assigned')}
+                  {assignmentStateLabel(assignment.state)}
                 </Chip>
               </Stack>
               <Typography level="body-sm">
@@ -138,15 +137,33 @@ export function AssignmentsPage() {
                   />
                 </Typography>
               )}
-              {assignment.state === 'PENDING' && (
-                <Button
-                  size="sm"
-                  variant="outlined"
-                  loading={resend.isPending}
-                  onClick={() => resend.mutate(assignment.id)}
-                >
-                  {tr('Resend invitation')}
-                </Button>
+              {(assignment.state === 'PENDING' ||
+                assignment.state === 'REQUESTED') && (
+                <Stack direction="row" spacing={1}>
+                  {assignment.state === 'PENDING' && (
+                    <Button
+                      size="sm"
+                      variant="outlined"
+                      loading={resend.isPending}
+                      onClick={() => resend.mutate(assignment.id)}
+                    >
+                      {tr('Resend invitation')}
+                    </Button>
+                  )}
+                  {/* Nothing exists for them until they answer, so the sender
+                      can still take it back. */}
+                  <Button
+                    size="sm"
+                    variant="plain"
+                    color="danger"
+                    loading={
+                      withdraw.isPending && withdraw.variables === assignment.id
+                    }
+                    onClick={() => withdraw.mutate(assignment.id)}
+                  >
+                    {tr('Withdraw')}
+                  </Button>
+                </Stack>
               )}
               {assignment.state === 'ACTIVE' &&
                 assignment.recentFirings.length === 0 && (
@@ -194,4 +211,18 @@ export function AssignmentsPage() {
       </Stack>
     </PullToRefresh>
   )
+}
+
+/** The creator's label for where an assignment stands. */
+function assignmentStateLabel(state: Assignment['state']): string {
+  switch (state) {
+    case 'PENDING':
+      return tr('Invitation pending')
+    case 'REQUESTED':
+      return tr('Awaiting response')
+    case 'DECLINED':
+      return tr('Declined')
+    default:
+      return tr('Assigned')
+  }
 }

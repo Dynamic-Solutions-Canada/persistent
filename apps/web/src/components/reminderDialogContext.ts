@@ -4,7 +4,10 @@ import { createContext, useContext } from 'react'
 export interface ReminderDialogActions {
   view: (id: string, occurrence?: Occurrence) => void
   edit: (id: string) => void
+  /** Open the editor for a new reminder. */
   create: () => void
+  /** Open the editor for a new note: no schedule, never notifies. */
+  createNote: () => void
 }
 
 export const ReminderDialogContext =

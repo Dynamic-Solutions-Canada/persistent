@@ -77,7 +77,13 @@ action/API name remains `silence`.)
 
 Reminder cards on Current, Upcoming, Notes, and History open a reading dialog.
 Reminders shared with you appear in those same views according to their firing
-state and schedule. Settings also links to a full Shared with me list; Current
+state and schedule, once you accept the share. Until then a share or assignment
+someone offers you is a request: it shows at the top of Current (and of Shared
+with me) with Accept and Decline, arrives as an ordinary dismissible Android
+notification on its own "Share requests" channel, and never fires, nags or
+escalates for you. Known gap: that Android notification is not removed when the
+request is withdrawn or answered on another device; it stays in the shade
+until dismissed, and tapping it opens Current, where the request is gone. Settings also links to a full Shared with me list; Current
 does not carry a separate received-reminder section.
 Clicking its title, or a non-checklist note's body, opens a focused text field.
 Enter or blur saves a title; blur or Ctrl+Enter saves a body. Escape cancels.
@@ -296,7 +302,8 @@ An assigned reminder has only the assignee as its owner and alert recipient.
 They can edit, finish, and snooze it as their own reminder, or decline it by
 removing it. The creator receives no alarm or firing card and has a read-only
 status view with completion times. Repeating times use the assignee's time zone;
-a pending email assignment starts scheduling after that person signs in.
+a pending email assignment starts scheduling after that person signs in, and an
+assignment to an existing account starts only once they accept its request.
 
 ## 4. Multiple times / repeats are independent
 

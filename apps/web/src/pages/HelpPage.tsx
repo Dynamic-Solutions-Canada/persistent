@@ -114,9 +114,9 @@ export function HelpPage() {
         <Typography level="body-sm">
           <Trans
             i18nKey={
-              "On the <c0>Schedule</c0> tab, <c1>Never, just a note</c1> keeps something in the app without ever reminding you about it: a door code, a packing list, what the vet said. A note never notifies you, never nags and never needs confirming, it just sits on the <c2>Notes</c2> tab, which appears as soon as you have one, where you can read it whenever you need it, checklist and all, a note's items tick off right there, and stay ticked until you untick them (there is no firing to reset them). You can give it a real schedule later if it turns out you do want reminding; that clears the ticks, because from then on each notification tracks its own. Doing it the other way round, turning a reminder into a note, clears anything it had left waiting for you."
+              "Tap <c0>New note</c0> on the <c1>Notes</c1> tab to keep something in the app without ever being reminded about it: a door code, a packing list, what the vet said. A note is just a title with some text or a checklist. It never notifies you, never nags and never needs confirming, and its checklist items stay ticked until you untick them. Notes and reminders are separate things: a note can't be given a schedule, so if you want reminding, make a reminder instead."
             }
-            components={{ c0: <b />, c1: <b />, c2: <b /> }}
+            components={{ c0: <b />, c1: <b /> }}
           />
         </Typography>
       </Section>

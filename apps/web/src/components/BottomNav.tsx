@@ -17,11 +17,10 @@ import { tr } from '../localization/i18n.js'
  * falls back *to*, and a route missing from that list is treated as a child screen
  * instead.
  *
- * **Notes is conditional** — it appears only while the user has at least one note.
- * Five tabs is already the most a phone bar carries comfortably, and a note is opt-in:
- * most accounts have none, and a permanently empty tab would spend a fifth of the bar
- * advertising a feature rather than navigating to anything. The `/notes` route exists
- * regardless (see `pages/NotesPage.tsx`); this only decides whether to offer the way in.
+ * **Notes is always shown.** It used to appear only once a note existed, when
+ * notes were made from the reminder editor. Notes are now their own thing with
+ * their own New note button on that tab, so hiding the tab would hide the only way
+ * to make the first one.
  */
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
@@ -37,10 +36,7 @@ import ScheduleIcon from '@mui/icons-material/Schedule'
 import StickyNote2Icon from '@mui/icons-material/StickyNote2'
 import HistoryIcon from '@mui/icons-material/History'
 import SettingsIcon from '@mui/icons-material/Settings'
-import { useReminders } from '../data/reminders.js'
-import { isNote } from '../lib/notes.js'
 import { useKeyboardOpen } from '../lib/focusedField.js'
-import { useReceivedShares } from '../data/shares.js'
 
 interface NavItem {
   to: string
@@ -110,22 +106,12 @@ function useWordBreakFallback(
 export function BottomNav() {
   useTranslation()
   const { pathname } = useLocation()
-  const reminders = useReminders()
-  const received = useReceivedShares()
   const isActive = (to: string) =>
     to === '/' ? pathname === '/' : pathname.startsWith(to)
   // One ref callback for the bar's life, so re-renders don't detach and re-measure it.
   const navRef = useMemo(() => publishBottomNavHeight(), [])
 
-  // The Notes tab earns its place only when there is a note to show — but never
-  // disappears from under the user while they are standing on it, which is what
-  // deleting their last note would otherwise do.
-  const hasNotes =
-    (reminders.data ?? []).some(isNote) ||
-    (received.data ?? []).some((share) => share.isNote)
-  const items = ITEMS.filter(
-    (item) => item.to !== '/notes' || hasNotes || isActive('/notes'),
-  )
+  const items = ITEMS
   const [rowRef, breakWords] = useWordBreakFallback(
     items.map((item) => tr(item.label)).join('\n'),
   )

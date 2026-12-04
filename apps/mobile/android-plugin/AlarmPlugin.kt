@@ -309,11 +309,19 @@ class AlarmPlugin : Plugin() {
         call.resolve(JSObject().put("occurrenceIds", array))
     }
 
-    /** Return + clear the reminder id from a tapped notification, if any. */
+    /**
+     * Return + clear what a tapped notification asked to open: a reminder id, or
+     * (additively, for a share request) a page path. Older pages ignore `path`.
+     */
     @PluginMethod
     fun consumePendingNavigation(call: PluginCall) {
         val reminderId = PendingNavStore.consume(context)
-        call.resolve(JSObject().put("reminderId", reminderId ?: ""))
+        val path = PendingNavStore.consumePath(context)
+        call.resolve(
+            JSObject()
+                .put("reminderId", reminderId ?: "")
+                .put("path", path ?: "")
+        )
     }
 
     /** Drain native snoozes awaiting POST to the server. */

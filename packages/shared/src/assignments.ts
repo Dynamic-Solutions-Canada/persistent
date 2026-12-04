@@ -8,7 +8,16 @@ export const assignmentCreateSchema = z.object({
 })
 export type AssignmentCreateInput = z.input<typeof assignmentCreateSchema>
 
-export const assignmentStateSchema = z.enum(['PENDING', 'ACTIVE', 'DECLINED'])
+/**
+ * PENDING waits for an invited address to sign up; REQUESTED waits for an existing
+ * account to accept or decline; ACTIVE is the assignee's reminder; DECLINED ended.
+ */
+export const assignmentStateSchema = z.enum([
+  'PENDING',
+  'ACTIVE',
+  'DECLINED',
+  'REQUESTED',
+])
 
 export const assignmentSchema = z.object({
   id: z.string(),

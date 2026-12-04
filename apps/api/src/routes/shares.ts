@@ -26,6 +26,7 @@ import {
   canManageInvitation,
   broadcastSharingChange,
 } from '../lib/sharing-access.js'
+import { notifyRequest, sharingSeatCount } from '../lib/share-requests.js'
 
 export const sharesRouter = Router()
 sharesRouter.use(requireUser)
@@ -88,7 +89,6 @@ function toSharedReminder(
     typeData: reminder.typeData as SharedReminder['typeData'],
     checkedItemIds: toCheckedItemIds(reminder.checkedItems),
     isNote: schedule.kind === 'never',
-    unscheduled: schedule.kind === 'none',
     active: reminder.active,
     ownerName: reminder.user.displayName || reminder.user.email,
     ownerTimeZone: reminder.user.timeZone,
@@ -205,6 +205,14 @@ sharesRouter.get('/:reminderId', async (request, response) => {
         },
         orderBy: { createdAt: 'asc' },
       })
+      const requests = await transaction.shareRequest.findMany({
+        where: {
+          reminderId: reminder.id,
+          reminder: { userId: reminder.userId },
+        },
+        include: { recipient: { select: { email: true, displayName: true } } },
+        orderBy: { createdAt: 'asc' },
+      })
       return {
         owner: reminder.user,
         shares: [
@@ -217,6 +225,19 @@ sharesRouter.get('/:reminderId', async (request, response) => {
             canRemove: canManageInvitation(
               reminder.userId,
               share.invitedById,
+              userId,
+            ),
+          })),
+          ...requests.map((shareRequest) => ({
+            recipientId: shareRequest.recipientId,
+            email: shareRequest.recipient.email,
+            displayName: shareRequest.recipient.displayName,
+            permission: 'EDIT',
+            pending: true,
+            awaitingResponse: true,
+            canRemove: canManageInvitation(
+              reminder.userId,
+              shareRequest.invitedById,
               userId,
             ),
           })),
@@ -284,13 +305,7 @@ sharesRouter.put('/:reminderId', async (request, response) => {
           )
         }
         if (!existing) {
-          const count =
-            (await transaction.reminderShare.count({
-              where: { reminderId: reminder.id },
-            })) +
-            (await transaction.reminderInvitation.count({
-              where: { reminderId: reminder.id },
-            }))
+          const count = await sharingSeatCount(transaction, reminder.id)
           if (count >= 20)
             throw badRequest('You can share with up to 20 people.')
         }
@@ -312,6 +327,7 @@ sharesRouter.put('/:reminderId', async (request, response) => {
         await rememberRecipient(transaction, userId, parsed.data.email)
         return {
           reminder,
+          requested: false,
           share: {
             recipientId: null,
             email: parsed.data.email,
@@ -330,8 +346,26 @@ sharesRouter.put('/:reminderId', async (request, response) => {
           },
         },
       })
-      // An account may have registered while its email invitation is still being claimed.
-      // Preserve that invitation's author instead of awarding removal rights to a later add.
+      if (current) {
+        // Already a member: sharing again changes nothing.
+        await rememberRecipient(transaction, userId, parsed.data.email)
+        return {
+          reminder,
+          requested: false,
+          share: {
+            recipientId: recipient.id,
+            email: recipient.email,
+            displayName: recipient.displayName,
+            permission: 'EDIT' as const,
+            pending: false,
+          },
+        }
+      }
+
+      // An account may have registered while its email invitation is still being
+      // claimed. That person signed up from the invitation, which counts as
+      // accepting it, so it becomes a share as the claim would have made it,
+      // keeping the invitation's author.
       const pendingInvitation = await transaction.reminderInvitation.findUnique(
         {
           where: {
@@ -342,47 +376,65 @@ sharesRouter.put('/:reminderId', async (request, response) => {
           },
         },
       )
-      const invitedById = pendingInvitation
-        ? pendingInvitation.invitedById
-        : userId
-      if (!current && !pendingInvitation) {
-        const count =
-          (await transaction.reminderShare.count({
-            where: { reminderId: reminder.id },
-          })) +
-          (await transaction.reminderInvitation.count({
-            where: { reminderId: reminder.id },
-          }))
-        if (count >= 20) throw badRequest('You can share with up to 20 people.')
+      if (pendingInvitation) {
+        await transaction.reminderShare.create({
+          data: {
+            reminderId: reminder.id,
+            recipientId: recipient.id,
+            invitedById: pendingInvitation.invitedById,
+            permission: 'EDIT',
+          },
+        })
+        await transaction.reminderInvitation.deleteMany({
+          where: { reminderId: reminder.id, email: parsed.data.email },
+        })
+        await rememberRecipient(transaction, userId, parsed.data.email)
+        return {
+          reminder,
+          requested: false,
+          share: {
+            recipientId: recipient.id,
+            email: recipient.email,
+            displayName: recipient.displayName,
+            permission: 'EDIT' as const,
+            pending: false,
+          },
+        }
       }
 
-      const share = await transaction.reminderShare.upsert({
+      // Everyone else is asked first (#35): a request grants nothing until the
+      // recipient accepts it. Asking again keeps the first sender as its author.
+      const existingRequest = await transaction.shareRequest.findUnique({
         where: {
           reminderId_recipientId: {
             reminderId: reminder.id,
             recipientId: recipient.id,
           },
         },
-        create: {
-          reminderId: reminder.id,
-          recipientId: recipient.id,
-          invitedById,
-          permission: 'EDIT',
-        },
-        update: { permission: 'EDIT' },
       })
+      if (!existingRequest) {
+        const count = await sharingSeatCount(transaction, reminder.id)
+        if (count >= 20) throw badRequest('You can share with up to 20 people.')
+        await transaction.shareRequest.create({
+          data: {
+            reminderId: reminder.id,
+            recipientId: recipient.id,
+            invitedById: userId,
+            permission: 'EDIT',
+          },
+        })
+      }
       await rememberRecipient(transaction, userId, parsed.data.email)
-      await transaction.reminderInvitation.deleteMany({
-        where: { reminderId: reminder.id, email: parsed.data.email },
-      })
       return {
         reminder,
+        requested: !existingRequest,
         share: {
-          recipientId: share.recipientId,
+          recipientId: recipient.id,
           email: recipient.email,
           displayName: recipient.displayName,
           permission: 'EDIT' as const,
-          pending: false,
+          pending: true,
+          awaitingResponse: true,
         },
       }
     },
@@ -390,7 +442,26 @@ sharesRouter.put('/:reminderId', async (request, response) => {
 
   // Persist and invalidate before delivery: a mail failure leaves a retryable invitation.
   await broadcastSharingChange(result.reminder.id, result.reminder.userId)
-  if (result.share.recipientId) {
+  if (result.share.pending && result.share.recipientId) {
+    // A request: only the recipient's request list changes. A repeated share
+    // re-sends nothing, so it cannot be used to nag someone.
+    if (result.requested) {
+      const sender = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { email: true, displayName: true },
+      })
+      await notifyRequest({
+        kind: 'share',
+        senderId: userId,
+        recipientId: result.share.recipientId,
+        fromName: sender.displayName || sender.email,
+        reminderTitle: result.reminder.title,
+        note:
+          (result.reminder.schedule as { kind?: string } | null)?.kind ===
+          'never',
+      })
+    }
+  } else if (result.share.recipientId) {
     broadcast(result.share.recipientId, {
       type: 'reminder.changed',
       reminderId: result.reminder.id,
@@ -463,15 +534,21 @@ sharesRouter.delete('/:reminderId/:recipientId', async (request, response) => {
     request.params.reminderId,
     userId,
     async (transaction, reminder) => {
+      const scope = {
+        reminderId: reminder.id,
+        recipientId: request.params.recipientId,
+        reminder: { userId: reminder.userId },
+        ...(reminder.userId === userId ? {} : { invitedById: userId }),
+      }
       const deleted = await transaction.reminderShare.deleteMany({
-        where: {
-          reminderId: reminder.id,
-          recipientId: request.params.recipientId,
-          reminder: { userId: reminder.userId },
-          ...(reminder.userId === userId ? {} : { invitedById: userId }),
-        },
+        where: scope,
       })
-      if (deleted.count === 0) throw notFound('Share not found.')
+      // Removing someone who has not answered yet withdraws their request.
+      const withdrawn = await transaction.shareRequest.deleteMany({
+        where: scope,
+      })
+      if (deleted.count === 0 && withdrawn.count === 0)
+        throw notFound('Share not found.')
       await transaction.recipientAlertState.deleteMany({
         where: {
           recipientId: request.params.recipientId,
@@ -490,6 +567,7 @@ sharesRouter.delete('/:reminderId/:recipientId', async (request, response) => {
     type: 'reminder.changed',
     reminderId: reminder.id,
   })
+  broadcast(request.params.recipientId, { type: 'request.changed' })
   void nudgeNativeSync(request.params.recipientId).catch((error) =>
     logger.warn('removed share sync failed', {
       error: describeError(error),

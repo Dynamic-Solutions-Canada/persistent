@@ -38,6 +38,22 @@ export function fcmData(
     localized.bodyRange = literal ? `${start}:${literal.length}` : '0:0'
   }
 
+  if (payload.type === 'request') {
+    // Built here, in this device's language, so the Android host only displays
+    // it. The body is the reminder's own title, which is never translated.
+    const key =
+      payload.requestKind === 'assignment'
+        ? 'push.request.assignment'
+        : payload.requestNote
+          ? 'push.request.share-note'
+          : 'push.request.share'
+    localized.title = message(locale, key, { from: payload.fromName ?? '' })
+    localized.body = payload.reminderTitle ?? ''
+    delete localized.fromName
+    delete localized.reminderTitle
+    delete localized.requestNote
+  }
+
   return Object.fromEntries(
     Object.entries(localized)
       .filter(([, value]) => value !== undefined && value !== null)

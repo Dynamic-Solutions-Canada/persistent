@@ -41,7 +41,10 @@ export type PushConfig = z.infer<typeof pushConfigSchema>
 export const pushPayloadSchema = z.object({
   // 'silence' downgrades a ringing escalation back to a soft nag (stop the alarm,
   // keep the reminder firing) without acknowledging or snoozing it.
-  type: z.enum(['fire', 'escalate', 'dismiss', 'sync', 'silence']),
+  // 'request' tells the recipient someone offered them a share or an assignment.
+  // It is an ordinary dismissible notification, never an alarm; older Android
+  // hosts ignore the unknown type.
+  type: z.enum(['fire', 'escalate', 'dismiss', 'sync', 'silence', 'request']),
   occurrenceId: z.string().optional(),
   reminderId: z.string().optional(),
   title: z.string().optional(),
@@ -54,6 +57,13 @@ export const pushPayloadSchema = z.object({
     .regex(/^\d+:\d+$/)
     .optional(),
   locale: localeSchema.optional(),
+  // 'request' only: the sender's display name and the offered reminder's title.
+  // The FCM encoder turns them into a title and body in the device's language.
+  requestKind: z.enum(['share', 'assignment']).optional(),
+  /** 'request' only: the shared item is a note, so the title says so. */
+  requestNote: z.boolean().optional(),
+  fromName: z.string().optional(),
+  reminderTitle: z.string().optional(),
   alarm: z.boolean().optional(),
   soundIntervalSeconds: z.number().int().nullable().optional(),
   scheduledFor: z.iso.datetime().optional(),

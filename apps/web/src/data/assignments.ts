@@ -32,10 +32,12 @@ export function useReceivedAssignments() {
 export function useCreateAssignment() {
   return useMutation({
     mutationFn: (input: AssignmentCreateInput) =>
-      apiFetch<{ assignmentId: string; invitationFailed: boolean }>(
-        '/api/assignments',
-        { method: 'POST', body: JSON.stringify(input) },
-      ),
+      apiFetch<{
+        assignmentId: string
+        invitationFailed: boolean
+        /** Absent from older servers, which started the assignment at once. */
+        awaitingResponse?: boolean
+      }>('/api/assignments', { method: 'POST', body: JSON.stringify(input) }),
     onSuccess: () =>
       void queryClient.invalidateQueries({
         queryKey: queryKeys.assignmentsSent,
@@ -48,6 +50,20 @@ export function useResendAssignmentInvitation() {
     mutationFn: (id: string) =>
       apiFetch<{ ok: true }>(`/api/assignments/sent/${id}/resend`, {
         method: 'POST',
+      }),
+  })
+}
+
+/** Withdraw an assignment nobody has answered yet (invited or requested). */
+export function useWithdrawAssignment() {
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<{ ok: true }>(`/api/assignments/sent/${id}`, {
+        method: 'DELETE',
+      }),
+    onSettled: () =>
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.assignmentsSent,
       }),
   })
 }

@@ -41,7 +41,6 @@ export function AttentionReminderCard({
           {
             scheduledFor: occurrence.scheduledFor,
             unscheduled: isUnscheduledFiring(reminder),
-            createdAt: reminder.createdAt,
           },
           timeFormat,
           timeZone,

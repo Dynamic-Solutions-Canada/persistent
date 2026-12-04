@@ -530,7 +530,13 @@ export const reminderShareSchema = z.object({
   email: z.string(),
   displayName: z.string().nullable(),
   permission: sharePermissionSchema,
+  /** Not a member yet: an email invitation, or a request awaiting an answer. */
   pending: z.boolean(),
+  /**
+   * An existing account that has been asked and has not accepted or declined.
+   * With `pending` and no `awaitingResponse`, the address has no account yet.
+   */
+  awaitingResponse: z.boolean().optional(),
   canRemove: z.boolean().optional(),
 })
 export type ReminderShare = z.infer<typeof reminderShareSchema>
@@ -555,11 +561,6 @@ export const sharedReminderSchema = z.object({
   typeData: typeDataSchema,
   checkedItemIds: z.array(z.string()),
   isNote: z.boolean(),
-  /**
-   * The reminder has no date or time (schedule kind `none`): its firing has no due
-   * time, so the recipient's view shows the reminder's creation date instead.
-   */
-  unscheduled: z.boolean(),
   active: z.boolean(),
   ownerName: z.string(),
   ownerTimeZone: z.string(),

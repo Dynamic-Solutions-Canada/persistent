@@ -852,8 +852,11 @@ the supported path if it misbehaves.
   [`linux-desktop-architecture.md`](linux-desktop-architecture.md).
 - Browsers receive no notifications. Open web clients stay current over `/ws`.
 
-`dispatchToUser` sends `fire`/`escalate`/`dismiss`/`silence` through FCM, and
-`nudgeNativeSync` sends `sync` on reminder create/update/delete and on a
+`dispatchToUser` sends `fire`/`escalate`/`dismiss`/`silence` through FCM, plus
+`request` when someone offers the user a share or assignment: an ordinary
+dismissible notification on the `persistent_requests` channel
+(`RequestNotifier.kt`), never an alarm, whose title the server localizes per
+device; older hosts ignore the unknown type. `nudgeNativeSync` sends `sync` on reminder create/update/delete and on a
 checklist tick, which rewrites a live notification's body. Explicit Undo done also
 nudges native sync: the restored occurrence returns to the same alarm projection,
 using its original id and time, with old snoozes/escalations cleared and automatic

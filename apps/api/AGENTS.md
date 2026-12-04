@@ -13,7 +13,10 @@
   (`docs/auth-architecture.md`).
 - **Shared reminders are the only cross-user grant.** A recipient query must
   filter `ReminderShare.recipientId` by `requireUserId(request)` and join through
-  that exact reminder. Every grant permits editing and completion. Every current
+  that exact reminder. Every grant permits editing and completion. Sharing with an
+  existing account only creates a `ShareRequest`, which grants nothing until the
+  recipient accepts it (`lib/share-requests.ts`); never read `ShareRequest` to
+  decide access, and never let sign-in claiming convert one. Every current
   member can view the roster and invite others. Only the owner or
   original inviter can remove a member or pending invitation; leaving removes
   only the actor's grant. Reminder deletion remains owner-only.
@@ -33,9 +36,10 @@
   delete their own share without deleting the owner's reminder. Invitations for
   unknown addresses never grant access until a verified sign-in claims them;
   past recipient suggestions are scoped by their owner id.
-- **Assignment is distinct from sharing.** A known assignee owns the new
-  `Reminder` and all its firings. An unknown address keeps a validated draft in
-  `ReminderAssignment` until verified sign-in creates the assignee-owned reminder.
+- **Assignment is distinct from sharing.** The assignee owns the new `Reminder`
+  and all its firings, created from the validated draft in `ReminderAssignment`
+  only once they accept (`REQUESTED`, an existing account) or verified sign-in
+  claims it (`PENDING`, an unknown address). Sign-in claims only `PENDING`.
   The creator can only read progress through a `creatorId`-scoped assignment query;
   they cannot edit, finish, or receive alerts for the assignee's reminder. A
   recipient's deletion records a decline before removing their reminder.

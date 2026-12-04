@@ -49,6 +49,9 @@ const persister = createSyncStoragePersister({
 const EXCLUDED_PREFIXES = [
   'auth',
   'shares',
+  // Another person's name and reminder title, which a withdrawn request must
+  // not leave behind on this device.
+  'requests',
   'assignments',
   'admin',
   'announcements',

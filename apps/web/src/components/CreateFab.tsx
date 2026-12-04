@@ -1,5 +1,7 @@
 /**
- * Floating "New reminder" action for the two list screens (Current, Upcoming).
+ * Floating create action for the list screens: "New reminder" on Current,
+ * Upcoming and History, "New note" on Notes, since notes are their own thing with
+ * their own simpler editor.
  *
  * Deliberately quieter than Done. Done (`OccurrenceActions`) is the app's whole
  * point and is solid `success`; this used to be a full-width solid `primary` bar
@@ -55,17 +57,22 @@ import { useReminderDialogs } from './reminderDialogContext.js'
 import Box from '@mui/joy/Box'
 import {
   bottomNavHeight,
-  publishNewReminderFabWidth,
+  publishCreateFabWidth,
 } from '../lib/fixedControlSizes.js'
 import Button from '@mui/joy/Button'
 import AddIcon from '@mui/icons-material/Add'
 import { useMemo } from 'react'
 
-export function NewReminderFab() {
+export function CreateFab({
+  kind = 'reminder',
+}: {
+  /** What the button creates, which sets its label and the editor it opens. */
+  kind?: 'reminder' | 'note'
+} = {}) {
   useTranslation()
   const dialogs = useReminderDialogs()
   // One ref callback for the button's life, so re-renders don't detach and re-measure it.
-  const buttonRef = useMemo(() => publishNewReminderFabWidth(), [])
+  const buttonRef = useMemo(() => publishCreateFabWidth(), [])
   return (
     <>
       {/* In-flow spacer: the button is fixed, so nothing else can push the last
@@ -92,7 +99,7 @@ export function NewReminderFab() {
         >
           <Button
             ref={buttonRef}
-            onClick={dialogs.create}
+            onClick={kind === 'note' ? dialogs.createNote : dialogs.create}
             variant="soft"
             color="primary"
             startDecorator={<AddIcon />}
@@ -116,7 +123,7 @@ export function NewReminderFab() {
               },
             }}
           >
-            {tr('New reminder')}
+            {kind === 'note' ? tr('New note') : tr('New reminder')}
           </Button>
         </Box>,
         document.body,

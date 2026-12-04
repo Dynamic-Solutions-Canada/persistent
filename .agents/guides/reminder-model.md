@@ -49,22 +49,29 @@ Notes cannot acquire live occurrences through undo.
 Shared reminders keep creator-owned firings and give every participant edit and
 completion access. Members use the same reading-view checklist and firing actions
 as owners. Snooze, de-escalation, and shade prominence are personal; checklist
-progress and Done are shared. Every current member can invite another person.
+progress and Done are shared. Sharing with an existing account sends a request
+(`ShareRequest`) that grants nothing until accepted; an assignment to one waits
+in `REQUESTED` the same way. Every current member can invite another person.
 Only the owner or original inviter may remove that person's access; leaving
 removes only the caller's grant. Assigned reminders instead belong to one assignee. Their
 creator has a separate read-only progress record and receives no firing alerts.
 For a pending email invitation, create and schedule the reminder only after
 verified sign-in establishes the assignee and their time zone.
 
-The editor's When choice maps to three real schedule states:
+Reminders and notes are made in separate editors and never convert into each
+other in the app. The reminder editor's When choice maps to two schedule states,
+and the note editor (New note on the Notes tab: title plus text or a checklist,
+no schedule, notification, escalation or assigning) saves the third:
 
 - `none`: Remind me now. Create exactly one immediate firing when the user asks
   for this state. `materializeReminder` must never expand it, or the scheduler
   would recreate a completed reminder every five minutes. Once that firing is
   acknowledged, the reminder leaves Upcoming and its firing stays in History.
 - A dated schedule: materialize occurrences through the scheduler.
-- `never`: a note. It has no occurrences, cannot nag or escalate, and belongs on
-  the Notes surface rather than Current or Upcoming.
+- `never`: a note, from the note editor only. It has no occurrences, cannot nag
+  or escalate, and belongs on the Notes surface rather than Current or Upcoming.
+  The server still accepts schedule changes into and out of `never`
+  (`scheduleTransition`) for older clients, but the app no longer offers them.
 
 `none` and `never` are the two timeless kinds recognized by `isTimeless`.
 `startDate` on `none` only records when that state was saved; it is not a window.

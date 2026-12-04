@@ -74,7 +74,7 @@ A backup holds the same personal data and secrets as the live database and needs
 
 ### Export
 
-A signed-in user downloads their own data from **Settings > Account > Download my data** in a web browser: one JSON file, `persistent-export-YYYY-MM-DD.json`, dated in the account's time zone (UTC when that zone is not recognised). It holds the account details, every owned reminder with its settings, history and who it is shared with, reminders shared with the user (title, owner and the user's own alert state), assignments in both directions, and the names and dates of passkeys, sessions and push registrations. It never holds a credential: no session secret, passkey key, push endpoint or sign-in code. Timestamps in the file are UTC.
+A signed-in user downloads their own data from **Settings > Account > Download my data** in a web browser: one JSON file, `persistent-export-YYYY-MM-DD.json`, dated in the account's time zone (UTC when that zone is not recognised). It holds the account details, every owned reminder with its settings, history and who it is shared with (members, and people invited or asked who have not answered yet), reminders shared with the user (title, owner and the user's own alert state), share requests the user has not answered yet (title and owner), assignments in both directions, and the names and dates of passkeys, sessions and push registrations. It never holds a credential: no session secret, passkey key, push endpoint or sign-in code. Timestamps in the file are UTC.
 
 The Windows and Android apps open the page in the default browser (an Android app older than this feature shows where to go instead). The Linux app does the same when its version supports it; older AppImages show where to go instead. Each account can export three times an hour. See [account export](auth-architecture.md#account-export).
 
@@ -82,9 +82,9 @@ The Windows and Android apps open the page in the default browser (an Android ap
 
 A user deletes their account from **Settings > Account** in any app, or from the public page at `https://persistent.dynamic-solutions.ca/delete-account`, which store listings link to. Deletion asks the user to type their email address, is immediate, and cannot be undone: there is no soft-delete or restore window.
 
-Deleting the account removes, in one transaction, the user and everything that cascades from it: sessions, passkeys, reminders, occurrences, push registrations, shares the user created or received, and their sign-in codes. What remains afterwards:
+Deleting the account removes, in one transaction, the user and everything that cascades from it: sessions, passkeys, reminders, occurrences, push registrations, shares and share requests the user created or received, and their sign-in codes. What remains afterwards:
 
-- **Assignments the user received:** the creator keeps the progress record; an active assignment becomes declined, and the recipient's address is replaced by "(deleted account)".
+- **Assignments the user received:** the creator keeps the progress record; an active assignment, or one still waiting for the user to accept, becomes declined, and the recipient's address is replaced by "(deleted account)".
 - **Reminders shared with the user by others:** they stay with their owners; only the user's access is removed.
 - **Operational logs:** the account's internal id stays in the API container's log ("account deleted", and "account exported" for each export) until it rotates out; container logs are capped at five 10 MB files. No email address or reminder content is logged.
 - **Backups:** a deleted account remains in server backups, and in pre-deploy dumps once they exist, taken before the deletion, until those expire.

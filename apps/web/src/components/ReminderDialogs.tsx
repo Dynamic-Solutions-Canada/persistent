@@ -4,6 +4,10 @@ import { tr } from '../localization/i18n.js'
 import type { Occurrence } from '@persistent/shared'
 import { PastOccurrenceDetail } from './PastOccurrenceDetail.js'
 import {
+  readingDialogInset,
+  readingDialogPadding,
+} from '../lib/readingDialogInset.js'
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -33,7 +37,7 @@ import {
 
 type DialogState =
   | { kind: 'view' | 'edit'; id: string; occurrence?: Occurrence }
-  | { kind: 'new' }
+  | { kind: 'new'; note?: boolean }
   | null
 
 export function ReminderDialogProvider({ children }: { children: ReactNode }) {
@@ -88,6 +92,7 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
       view: (id, occurrence) => show({ kind: 'view', id, occurrence }),
       edit: (id) => show({ kind: 'edit', id }),
       create: () => show({ kind: 'new' }),
+      createNote: () => show({ kind: 'new', note: true }),
     }),
     [show],
   )
@@ -98,6 +103,9 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
   const receivedReminder = received.data?.find(
     (reminder) => reminder.id === viewedId,
   )
+  const viewedIsNote =
+    ownerReminder?.schedule.kind === 'never' ||
+    Boolean(receivedReminder?.isNote)
   const canEdit = Boolean(
     ownerReminder || receivedReminder?.permission === 'EDIT',
   )
@@ -115,7 +123,7 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
             // A share of the modal root, which the theme insets from the system bars.
             maxHeight: 'min(92%, 900px)',
             overflow: 'hidden',
-            p: { xs: 2, sm: 3 },
+            p: readingDialogPadding,
             animation: closing
               ? 'reminderDialogExit 180ms ease-in forwards'
               : 'reminderDialogEnter 220ms ease-out',
@@ -136,10 +144,34 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
           }}
         >
           {/* Scroll clipping needs a small gutter for card shadows at every edge.
-              Negative margin preserves alignment with the dialog heading/footer. */}
+              Negative margin preserves alignment with the dialog heading/footer.
+              The reading view instead insets its contents, Snooze and Done
+              included, and leaves space above the footer, so Edit/Share/Close sit
+              visibly outside the reminder and Done is not mistaken for "close". */}
           <Box
             ref={scrollBody}
-            sx={{ minHeight: 0, overflowY: 'auto', p: 0.5, m: -0.5 }}
+            sx={{
+              minHeight: 0,
+              overflowY: 'auto',
+              p: 0.5,
+              m: -0.5,
+              // The reading view's scroll area spans the dialog's full width (its
+              // padding moves inside), so checklist handles that hang past the
+              // contents stay visible; the contents keep their inset position.
+              ...(dialog?.kind === 'view'
+                ? {
+                    mx: {
+                      xs: -readingDialogPadding.xs,
+                      sm: -readingDialogPadding.sm,
+                    },
+                    px: {
+                      xs: readingDialogPadding.xs + readingDialogInset.xs,
+                      sm: readingDialogPadding.sm + readingDialogInset.sm,
+                    },
+                    pb: 2.5,
+                  }
+                : {}),
+            }}
           >
             {dialog?.kind === 'view' && dialog.occurrence && (
               <PastOccurrenceDetail
@@ -177,7 +209,8 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
             )}
             {dialog?.kind === 'new' && (
               <ReminderEditorPage
-                key="new"
+                key={dialog.note ? 'new-note' : 'new'}
+                variant={dialog.note ? 'note' : 'reminder'}
                 onClose={close}
                 onFinished={(destination) => {
                   close()
@@ -245,6 +278,7 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
         onClose={() => setShareOpen(false)}
         reminderId={viewedId ?? undefined}
         onLeave={close}
+        subject={viewedIsNote ? 'note' : 'reminder'}
       />
     </ReminderDialogContext.Provider>
   )

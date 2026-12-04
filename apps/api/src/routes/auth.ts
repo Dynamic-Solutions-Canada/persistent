@@ -8,6 +8,7 @@
  * - GET  /api/auth/me/export     : download a copy of the account's data (rate-limited).
  * - DELETE /api/auth/me          — permanently delete the account and all its data.
  */
+import { Prisma } from '../generated/prisma/client.js'
 import { Router } from 'express'
 import {
   generateAuthenticationOptions,
@@ -265,6 +266,21 @@ authRouter.delete('/me', async (request, response) => {
     where: { recipientId: userId },
     select: { creatorId: true },
   })
+  // Requests this account sent disappear with it (share requests cascade with
+  // its reminders; its assignments cascade with it), so the people asked must
+  // drop their request cards.
+  const askedShares = await prisma.shareRequest.findMany({
+    where: { reminder: { userId } },
+    select: { recipientId: true },
+  })
+  const askedAssignments = await prisma.reminderAssignment.findMany({
+    where: {
+      creatorId: userId,
+      state: 'REQUESTED',
+      recipientId: { not: null },
+    },
+    select: { recipientId: true },
+  })
 
   // EmailCode is keyed by email address, not userId, so it has no cascade —
   // clear it explicitly or the address outlives the account it identified.
@@ -273,6 +289,12 @@ authRouter.delete('/me', async (request, response) => {
     prisma.reminderAssignment.updateMany({
       where: { recipientId: userId, state: 'ACTIVE' },
       data: { state: 'DECLINED', declinedAt: new Date() },
+    }),
+    // An unanswered assignment request ends as declined too, so its creator is
+    // not left waiting on an account that no longer exists.
+    prisma.reminderAssignment.updateMany({
+      where: { recipientId: userId, state: 'REQUESTED' },
+      data: { state: 'DECLINED', declinedAt: new Date(), draft: Prisma.DbNull },
     }),
     prisma.reminderAssignment.updateMany({
       where: { recipientId: userId },
@@ -285,6 +307,14 @@ authRouter.delete('/me', async (request, response) => {
   ])
   for (const assignment of affectedAssignments) {
     broadcast(assignment.creatorId, { type: 'assignment.changed' })
+  }
+  const askedIds = new Set(
+    [...askedShares, ...askedAssignments].flatMap((asked) =>
+      asked.recipientId ? [asked.recipientId] : [],
+    ),
+  )
+  for (const recipientId of askedIds) {
+    broadcast(recipientId, { type: 'request.changed' })
   }
   clearSessionCookie(response)
   // Irreversible and user-initiated: worth an operational record, but it is a

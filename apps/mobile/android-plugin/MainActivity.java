@@ -20,6 +20,7 @@ import com.getcapacitor.BridgeActivity;
 import ca.persistent.app.alarm.AlarmPlugin;
 import ca.persistent.app.alarm.AlarmReceiver;
 import ca.persistent.app.alarm.PendingNavStore;
+import ca.persistent.app.alarm.RequestNotifier;
 import ca.persistent.app.alarm.PasskeyPlugin;
 import ca.persistent.app.alarm.GoogleAuthPlugin;
 import ca.persistent.app.alarm.WebViewSystemInsets;
@@ -113,6 +114,14 @@ public class MainActivity extends BridgeActivity {
      */
     private void storePendingNav(Intent intent) {
         if (intent == null) return;
+        // A request notification opens a page rather than a reminder.
+        String path = intent.getStringExtra(RequestNotifier.EXTRA_OPEN_PATH);
+        if (!TextUtils.isEmpty(path)) {
+            PendingNavStore.INSTANCE.setPath(this, path);
+            AlarmPlugin.notifyPendingNavigation();
+            intent.removeExtra(RequestNotifier.EXTRA_OPEN_PATH);
+            return;
+        }
         String reminderId = intent.getStringExtra(AlarmReceiver.EXTRA_REMINDER_ID);
         if (TextUtils.isEmpty(reminderId)) return;
         PendingNavStore.INSTANCE.set(this, reminderId);

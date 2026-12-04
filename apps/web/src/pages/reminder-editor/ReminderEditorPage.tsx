@@ -84,11 +84,18 @@ import {
 
 export function ReminderEditorPage({
   reminderId,
+  variant = 'reminder',
   onClose,
   onFinished,
   registerClose,
 }: {
   reminderId?: string
+  /**
+   * What a new item is. A note gets its own simpler editor: title plus text or a
+   * checklist, with no schedule, notification or escalation settings and no
+   * assigning. An existing item's own schedule decides instead.
+   */
+  variant?: 'reminder' | 'note'
   onClose?: () => void
   onFinished?: (destination: string) => void
   registerClose?: (handler: () => void) => void
@@ -134,7 +141,7 @@ export function ReminderEditorPage({
     [reminders.data, shared, id],
   )
   const [form, setForm] = useState<FormState>(() =>
-    existing ? fromReminder(existing) : emptyForm(),
+    existing ? fromReminder(existing) : emptyForm({ note: variant === 'note' }),
   )
   // The state the editor was opened in, to tell edits from the untouched form.
   const [original, setOriginal] = useState<FormState>(form)
@@ -279,8 +286,7 @@ export function ReminderEditorPage({
    * Each list is its own tab, so returning to Current unconditionally would drop the
    * user on a page that doesn't contain what they just saved. An unscheduled reminder
    * ("remind me now") gets its single firing immediately and so *is* on Current;
-   * anything with a real schedule is on Upcoming; a note is on Notes — the tab that
-   * appears the moment this save creates the first one.
+   * anything with a real schedule is on Upcoming; a note is on Notes.
    *
    * Judged by schedule kind rather than by the next fire time: a `once` reminder
    * left at an instant that has already passed fires straight away and lands on
@@ -326,6 +332,7 @@ export function ReminderEditorPage({
     }
     try {
       let failedInvitations: string[] = []
+      let awaitingResponse = false
       if (id)
         await update.mutateAsync({ id, input, editedAt, expectedUpdatedAt })
       else if (draftMode === 'assign') {
@@ -334,6 +341,7 @@ export function ReminderEditorPage({
           reminder: input,
         })
         if (result.invitationFailed) failedInvitations = [draftAssignee]
+        awaitingResponse = result.awaitingResponse === true
       } else
         failedInvitations = (
           await create.mutateAsync({ ...input, shares: draftShares })
@@ -348,7 +356,9 @@ export function ReminderEditorPage({
                 'Created, but an invitation email could not be sent. Open Share to resend.',
               )
           : draftMode === 'assign'
-            ? tr('Assigned')
+            ? awaitingResponse
+              ? tr('Sent. It starts once they accept.')
+              : tr('Assigned')
             : savedMessage,
         failedInvitations.length > 0 ? 'danger' : 'neutral',
       )
@@ -433,7 +443,9 @@ export function ReminderEditorPage({
   // — and offer to give it a schedule — instead of forcing the date/time controls
   // open.
   const showSchedule = form.when === 'scheduled'
-  const isNote = form.when === 'never'
+  // Reminders and notes are separate things that never convert into each other,
+  // so an existing item's kind is fixed by what it was created as.
+  const noteMode = existing ? isNoteReminder(existing) : variant === 'note'
   // The local browser preview cannot interpret the owner's recurring calendar
   // through DST. Recipients see the server's saved next instant instead.
   const fireSummaryText = shared
@@ -456,6 +468,40 @@ export function ReminderEditorPage({
     )
   }
 
+  const detailsTab = (
+    <DetailsTab
+      form={form}
+      set={set}
+      forNote={noteMode}
+      autoFocusTitle={!id}
+      todoCheckedItemIds={todoCheckedItemIds}
+      onToggleTodo={onToggleTodo}
+      onTypeChange={setType}
+      onMedicationChange={setMedication}
+      onAddMedication={() =>
+        setForm((prev) => ({
+          ...prev,
+          medications: [...prev.medications, emptyMedication()],
+        }))
+      }
+      onRemoveMedication={(index) =>
+        setForm((prev) => ({
+          ...prev,
+          medications: prev.medications.filter((_m, i) => i !== index),
+        }))
+      }
+      onTodoChange={setTodo}
+      onInsertTodo={insertTodo}
+      onMoveTodo={moveTodo}
+      onRemoveTodo={(index) =>
+        setForm((prev) => ({
+          ...prev,
+          todos: prev.todos.filter((_t, i) => i !== index),
+        }))
+      }
+    />
+  )
+
   return (
     <form onSubmit={onSubmit}>
       <Sheet
@@ -469,7 +515,13 @@ export function ReminderEditorPage({
       >
         <Stack spacing={2}>
           <Typography level="title-lg">
-            {id ? tr('Edit reminder') : tr('New reminder')}
+            {noteMode
+              ? id
+                ? tr('Edit note')
+                : tr('New note')
+              : id
+                ? tr('Edit reminder')
+                : tr('New reminder')}
           </Typography>
           {shared && (
             <Typography level="body-sm">
@@ -537,121 +589,98 @@ export function ReminderEditorPage({
             </Alert>
           )}
 
-          <Tabs
-            defaultValue="details"
-            sx={{ bgcolor: 'transparent', minWidth: 0 }}
-          >
-            <TabList
-              disableUnderline
-              sx={{
-                gap: 1,
-                overflowX: 'auto',
-                overflowY: 'hidden',
-                maxWidth: '100%',
-                borderRadius: 0,
-                borderBottom: '1px solid',
-                borderColor: 'divider',
-                [`& .${tabClasses.root}`]: {
-                  // Labels retain their natural width. Long translations scroll within
-                  // this tab row instead of overlapping adjacent labels or shrinking words.
-                  flex: '1 0 auto',
-                  whiteSpace: 'nowrap',
-                  px: 1,
-                  py: 1.25,
-                  minHeight: 48, // comfortable touch target
-                  fontSize: 'sm',
-                  fontWeight: 'md',
-                  color: 'text.tertiary',
-                  bgcolor: 'transparent',
-                  // Only a bottom edge — kill the default all-sides border so the
-                  // active color can't paint a full box.
-                  border: 'none',
-                  borderBottom: '2px solid transparent',
-                  marginBottom: '-1px',
-                  borderRadius: 0,
-                  // No focus/selected box — the bottom underline is the only indicator.
-                  '&:focus, &:focus-visible': { outline: 'none' },
-                  '&:hover': {
-                    bgcolor: 'transparent',
-                    color: 'primary.plainColor',
-                  },
-                  [`&.${tabClasses.selected}`]: {
-                    color: 'primary.plainColor',
-                    fontWeight: 'lg',
-                    borderBottomColor: 'primary.500',
-                    bgcolor: 'transparent',
-                  },
-                },
-              }}
+          {noteMode ? (
+            // A note is only its content: no schedule, notification or
+            // escalation tabs to wade past.
+            detailsTab
+          ) : (
+            <Tabs
+              defaultValue="details"
+              sx={{ bgcolor: 'transparent', minWidth: 0 }}
             >
-              <Tab value="details" disableIndicator>
-                {tr('Details')}
-              </Tab>
-              <Tab value="schedule" disableIndicator>
-                {tr('Schedule')}
-              </Tab>
-              <Tab value="nagging" disableIndicator>
-                {tr('Notifications')}
-              </Tab>
-              <Tab value="escalation" disableIndicator>
-                {tr('Escalation')}
-              </Tab>
-            </TabList>
+              <TabList
+                disableUnderline
+                sx={{
+                  gap: 1,
+                  overflowX: 'auto',
+                  overflowY: 'hidden',
+                  maxWidth: '100%',
+                  borderRadius: 0,
+                  borderBottom: '1px solid',
+                  borderColor: 'divider',
+                  [`& .${tabClasses.root}`]: {
+                    // Labels retain their natural width. Long translations scroll within
+                    // this tab row instead of overlapping adjacent labels or shrinking words.
+                    flex: '1 0 auto',
+                    whiteSpace: 'nowrap',
+                    px: 1,
+                    py: 1.25,
+                    minHeight: 48, // comfortable touch target
+                    fontSize: 'sm',
+                    fontWeight: 'md',
+                    color: 'text.tertiary',
+                    bgcolor: 'transparent',
+                    // Only a bottom edge — kill the default all-sides border so the
+                    // active color can't paint a full box.
+                    border: 'none',
+                    borderBottom: '2px solid transparent',
+                    marginBottom: '-1px',
+                    borderRadius: 0,
+                    // No focus/selected box — the bottom underline is the only indicator.
+                    '&:focus, &:focus-visible': { outline: 'none' },
+                    '&:hover': {
+                      bgcolor: 'transparent',
+                      color: 'primary.plainColor',
+                    },
+                    [`&.${tabClasses.selected}`]: {
+                      color: 'primary.plainColor',
+                      fontWeight: 'lg',
+                      borderBottomColor: 'primary.500',
+                      bgcolor: 'transparent',
+                    },
+                  },
+                }}
+              >
+                <Tab value="details" disableIndicator>
+                  {tr('Details')}
+                </Tab>
+                <Tab value="schedule" disableIndicator>
+                  {tr('Schedule')}
+                </Tab>
+                <Tab value="nagging" disableIndicator>
+                  {tr('Notifications')}
+                </Tab>
+                <Tab value="escalation" disableIndicator>
+                  {tr('Escalation')}
+                </Tab>
+              </TabList>
 
-            <TabPanel value="details" keepMounted>
-              <DetailsTab
-                form={form}
-                set={set}
-                autoFocusTitle={!id}
-                todoCheckedItemIds={todoCheckedItemIds}
-                onToggleTodo={onToggleTodo}
-                onTypeChange={setType}
-                onMedicationChange={setMedication}
-                onAddMedication={() =>
-                  setForm((prev) => ({
-                    ...prev,
-                    medications: [...prev.medications, emptyMedication()],
-                  }))
-                }
-                onRemoveMedication={(index) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    medications: prev.medications.filter(
-                      (_m, i) => i !== index,
-                    ),
-                  }))
-                }
-                onTodoChange={setTodo}
-                onInsertTodo={insertTodo}
-                onMoveTodo={moveTodo}
-                onRemoveTodo={(index) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    todos: prev.todos.filter((_t, i) => i !== index),
-                  }))
-                }
-              />
-            </TabPanel>
+              <TabPanel value="details" keepMounted>
+                {detailsTab}
+              </TabPanel>
 
-            <TabPanel value="schedule" keepMounted>
-              <ScheduleTab
-                form={form}
-                set={set}
-                onKindChange={setKind}
-                isEditing={Boolean(id)}
-              />
-            </TabPanel>
+              <TabPanel value="schedule" keepMounted>
+                <ScheduleTab
+                  form={form}
+                  set={set}
+                  onKindChange={setKind}
+                  isEditing={Boolean(id)}
+                />
+              </TabPanel>
 
-            <TabPanel value="nagging" keepMounted>
-              <NotificationsTab form={form} set={set} />
-            </TabPanel>
+              <TabPanel value="nagging" keepMounted>
+                <NotificationsTab form={form} set={set} />
+              </TabPanel>
 
-            <TabPanel value="escalation" keepMounted>
-              <EscalationTab form={form} set={set} />
-            </TabPanel>
-          </Tabs>
+              <TabPanel value="escalation" keepMounted>
+                <EscalationTab form={form} set={set} />
+              </TabPanel>
+            </Tabs>
+          )}
 
-          <Divider />
+          {/* A note has no schedule summary below, so no divider is needed
+              above the pinned actions' own border. */}
+          {!noteMode && <Divider />}
           {showScheduleEnabled(form, existing) && (
             <FormControl
               orientation="horizontal"
@@ -667,19 +696,15 @@ export function ReminderEditorPage({
 
           {missingTodoItems ? (
             <Alert color="warning" variant="soft" size="sm">
-              {tr('Add at least one checklist item on the Details tab.')}
+              {noteMode
+                ? tr('Add at least one checklist item.')
+                : tr('Add at least one checklist item on the Details tab.')}
             </Alert>
-          ) : !id && draftMode === 'assign' ? (
+          ) : noteMode ? null : !id && draftMode === 'assign' ? (
             <Alert color="primary" variant="soft" size="sm">
               {tr(
                 'The assignee receives this reminder on their own schedule and in their local time zone. You can track its firings in Assigned by me.',
               )}
-            </Alert>
-          ) : isNote ? (
-            // Ahead of the paused case on purpose: "won't fire until you turn it
-            // on" is a promise a note can't keep — turning it on changes nothing.
-            <Alert color="neutral" variant="soft" size="sm">
-              {tr('Never notifies you, kept as a note.')}
             </Alert>
           ) : hasConsumedOneTimeSchedule(form, existing) ? (
             <Alert color="neutral" variant="soft" size="sm">
@@ -803,7 +828,9 @@ export function ReminderEditorPage({
               >
                 {assignedToMe
                   ? tr('Decline assignment')
-                  : tr('Delete reminder')}
+                  : noteMode
+                    ? tr('Delete note')
+                    : tr('Delete reminder')}
               </Button>
             )}
           </Stack>
@@ -832,6 +859,7 @@ export function ReminderEditorPage({
           }}
           draftShares={draftShares}
           onDraftSharesChange={setDraftShares}
+          subject={noteMode ? 'note' : 'reminder'}
           draftMode={draftMode}
           onDraftModeChange={setDraftMode}
           draftAssignee={draftAssignee}

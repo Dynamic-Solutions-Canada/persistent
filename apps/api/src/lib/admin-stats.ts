@@ -118,10 +118,15 @@ export async function readAdminStats(
       SELECT 'shares' AS key, COUNT(*)::int AS count, COUNT(DISTINCT r."userId")::int AS users
         FROM "ReminderShare" s JOIN "Reminder" r ON r.id = s."reminderId"
       UNION ALL SELECT 'invitations', COUNT(*)::int, COUNT(DISTINCT r."userId")::int
-        FROM "ReminderInvitation" i JOIN "Reminder" r ON r.id = i."reminderId"
+        FROM (
+          -- Everyone asked who is not a member yet: email invitations and share
+          -- requests to existing accounts awaiting an answer.
+          SELECT "reminderId" FROM "ReminderInvitation"
+          UNION ALL SELECT "reminderId" FROM "ShareRequest"
+        ) i JOIN "Reminder" r ON r.id = i."reminderId"
       UNION ALL SELECT 'assignments', COUNT(*)::int, COUNT(DISTINCT "creatorId")::int FROM "ReminderAssignment"
       UNION ALL SELECT 'pendingAssignments', COUNT(*)::int, COUNT(DISTINCT "creatorId")::int
-        FROM "ReminderAssignment" WHERE state = 'PENDING'
+        FROM "ReminderAssignment" WHERE state IN ('PENDING', 'REQUESTED')
     `
       // Distinct users per group, not installs/devices. A user can appear in several groups.
       const clients = await db.$queryRaw<AdminStats['clients']>`

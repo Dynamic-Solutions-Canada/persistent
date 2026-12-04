@@ -64,10 +64,14 @@ enum SharePermission {
   EDIT
 }
 
+/// PENDING waits for an invited address to sign up, and is activated by that
+/// verified sign-in. REQUESTED waits for an existing account to accept or
+/// decline; sign-in never claims it.
 enum AssignmentState {
   PENDING
   ACTIVE
   DECLINED
+  REQUESTED
 }
 
 model User {
@@ -88,6 +92,8 @@ model User {
   receivedShares ReminderShare[]
   invitedShares ReminderShare[] @relation("ShareInviter")
   sentReminderInvitations ReminderInvitation[] @relation("InvitationInviter")
+  receivedShareRequests ShareRequest[] @relation("ShareRequestRecipient")
+  sentShareRequests ShareRequest[] @relation("ShareRequestInviter")
   recipientAlerts RecipientAlertState[]
   shareRecipients ShareRecipient[]
   assignmentsCreated ReminderAssignment[] @relation("AssignmentCreator")
@@ -226,6 +232,7 @@ model Reminder {
   occurrences ReminderOccurrence[]
   shares      ReminderShare[]
   invitations ReminderInvitation[]
+  shareRequests ShareRequest[]
   assignment ReminderAssignment?
 
   @@index([userId])
@@ -268,6 +275,27 @@ model ReminderInvitation {
 
   @@id([reminderId, email])
   @@index([email])
+  @@index([invitedById])
+}
+
+/// A share offered to an existing account that has not accepted it yet. It grants
+/// nothing: the recipient sees only the request (title and who sent it) until
+/// accepting turns it into a ReminderShare. Kept apart from ReminderShare so no
+/// access query can include a pending recipient by mistake.
+model ShareRequest {
+  reminderId  String
+  recipientId String
+  /// Who offered it. Null after that account is deleted.
+  invitedById String?
+  permission  SharePermission @default(EDIT)
+  createdAt   DateTime @default(now())
+
+  reminder  Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  recipient User     @relation("ShareRequestRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  invitedBy User?    @relation("ShareRequestInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@id([reminderId, recipientId])
+  @@index([recipientId])
   @@index([invitedById])
 }
 

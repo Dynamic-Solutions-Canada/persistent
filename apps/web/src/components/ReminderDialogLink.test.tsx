@@ -53,6 +53,7 @@ test('notification and saved editor links select the right dialog over Current',
                   view: (id) => actions.push(['view', id]),
                   edit: (id) => actions.push(['edit', id]),
                   create: () => actions.push(['new']),
+                  createNote: () => actions.push(['new-note']),
                 }}
               >
                 <Routes>

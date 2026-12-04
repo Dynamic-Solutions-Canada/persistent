@@ -191,10 +191,18 @@ export async function syncAlarms(): Promise<void> {
   await AlarmPlugin.setAgenda({ entries: data.agenda ?? [] }).catch(() => {})
 }
 
-/** Drain a notification tap into the shared reminder reading dialog route. */
+/**
+ * Pages a notification tap may open by path. Only Current, where a share request
+ * is answered; anything else a host sends is ignored, so the bridge never becomes
+ * a general deep link.
+ */
+const NOTIFICATION_PATHS = new Set(['/'])
+
+/** Drain a notification tap into the reminder reading dialog route or an allowed page. */
 async function consumePendingNavigation(): Promise<void> {
-  const { reminderId } = await AlarmPlugin.consumePendingNavigation()
+  const { reminderId, path } = await AlarmPlugin.consumePendingNavigation()
   if (reminderId) navigateApp(`/reminders/${reminderId}`)
+  else if (path && NOTIFICATION_PATHS.has(path)) navigateApp(path)
 }
 
 // Coalesce bursts of WS events / resumes into a single re-sync.

@@ -20,7 +20,6 @@ import { RemindersPage } from './pages/RemindersPage.js'
 import { UpcomingPage } from './pages/UpcomingPage.js'
 import { NotesPage } from './pages/NotesPage.js'
 import { ReminderDialogLink } from './components/ReminderDialogLink.js'
-import { SharedReminderPage } from './pages/SharedReminderPage.js'
 import { AssignmentsPage } from './pages/AssignmentsPage.js'
 import { HistoryPage } from './pages/HistoryPage.js'
 import { SettingsPage } from './pages/SettingsPage.js'
@@ -113,7 +112,11 @@ export function App() {
               path="/reminders/:id"
               element={<ReminderDialogLink kind="view" />}
             />
-            <Route path="/shared/:id" element={<SharedReminderPage />} />
+            {/* Older links to a shared reminder: one view serves both. */}
+            <Route
+              path="/shared/:id"
+              element={<ReminderDialogLink kind="view" />}
+            />
             <Route path="/assigned" element={<AssignmentsPage />} />
             <Route
               path="/reminders/:id/edit"

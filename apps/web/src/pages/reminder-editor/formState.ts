@@ -98,7 +98,13 @@ export function defaultKindForType(type: ReminderType): ScheduleKind {
   return type === 'MEDICATION' ? 'daily' : 'once'
 }
 
-export function emptyForm(): FormState {
+/**
+ * A blank form. `note` starts it as a note (When "never"), for the note editor;
+ * everything else still defaults so the form stays one shape for both.
+ */
+export function emptyForm({
+  note = false,
+}: { note?: boolean } = {}): FormState {
   return {
     title: '',
     details: '',
@@ -107,7 +113,7 @@ export function emptyForm(): FormState {
     todos: [emptyTodo()],
     // New reminders start unscheduled — the common case is "remind me about this",
     // not "remind me at a time". Picking Schedule reveals the date/time controls.
-    when: 'now',
+    when: note ? 'never' : 'now',
     kind: defaultKindForType('NONE'),
     timesOfDay: [localTimeOfDay()],
     daysOfWeek: [1, 2, 3, 4, 5],

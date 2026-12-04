@@ -5,6 +5,7 @@
  * are already due (e.g. a one-shot left at its "now" default) so it nags right
  * away rather than waiting for the tick.
  */
+import { notifyRequest } from '../lib/share-requests.js'
 import { Router } from 'express'
 import {
   addTodoItemInputSchema,
@@ -57,7 +58,9 @@ remindersRouter.get('/', async (request, response) => {
     // Latest occurrence at/before now, so the list can show its state (done,
     // snoozed, escalated, missed, due). Future PENDING ones are ignored here.
     include: {
-      _count: { select: { shares: true, invitations: true } },
+      _count: {
+        select: { shares: true, invitations: true, shareRequests: true },
+      },
       occurrences: {
         where: { scheduledFor: { lte: new Date() } },
         orderBy: { scheduledFor: 'desc' },
@@ -69,7 +72,9 @@ remindersRouter.get('/', async (request, response) => {
     reminders: reminders.map((r) =>
       toReminder(r, r.occurrences[0] ?? null, {
         shareCount: r._count.shares,
-        invitationCount: r._count.invitations,
+        // Everyone asked but not yet a member: email invitations and requests
+        // awaiting an answer both read as "invited" on the card.
+        invitationCount: r._count.invitations + r._count.shareRequests,
       }),
     ),
   })
@@ -84,7 +89,8 @@ remindersRouter.post('/', async (request, response) => {
   if (!parsedShares.success) throw badRequest('Invalid sharing list.')
 
   // Resolve grants before writing. Unknown addresses become pending invitations,
-  // which only grant access after that address is verified at sign-in.
+  // which only grant access after that address is verified at sign-in. Existing
+  // accounts are asked first: a share request grants nothing until accepted.
   const owner = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: { email: true, displayName: true },
@@ -125,7 +131,7 @@ remindersRouter.post('/', async (request, response) => {
     data: {
       ...toReminderData(parsed.data),
       userId,
-      shares: { create: [...recipients.values()] },
+      shareRequests: { create: [...recipients.values()] },
       invitations: { create: [...invitations.values()] },
     },
   })
@@ -152,6 +158,17 @@ remindersRouter.post('/', async (request, response) => {
         reminderId: reminder.id,
       })
     }
+  }
+
+  for (const recipient of recipients.values()) {
+    await notifyRequest({
+      kind: 'share',
+      senderId: userId,
+      recipientId: recipient.recipientId,
+      fromName: owner.displayName || owner.email,
+      reminderTitle: reminder.title,
+      note: parsed.data.schedule.kind === 'never',
+    })
   }
 
   // An unscheduled reminder's one firing is minted here rather than by
@@ -926,6 +943,13 @@ remindersRouter.delete('/:id', async (request, response) => {
     userId,
     ...recipients.map((recipient) => recipient.recipientId),
   ]
+  // People asked but not yet answered: their request card goes with the
+  // reminder, so their open clients must drop it rather than offer an Accept
+  // that can only fail.
+  const requested = await prisma.shareRequest.findMany({
+    where: { reminderId: existing.id },
+    select: { recipientId: true },
+  })
 
   const assignment = await prisma.reminderAssignment.findFirst({
     where: { reminderId: existing.id, recipientId: userId, state: 'ACTIVE' },
@@ -939,6 +963,8 @@ remindersRouter.delete('/:id', async (request, response) => {
     prisma.reminder.delete({ where: { id: existing.id } }),
   ])
   broadcast(userId, { type: 'reminder.changed', reminderId: existing.id })
+  for (const { recipientId } of requested)
+    broadcast(recipientId, { type: 'request.changed' })
   if (assignment)
     broadcast(assignment.creatorId, { type: 'assignment.changed' })
   for (const recipient of recipients)

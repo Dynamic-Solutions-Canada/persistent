@@ -24,6 +24,7 @@ import { authRouter } from './routes/auth.js'
 import { remindersRouter } from './routes/reminders.js'
 import { sharesRouter } from './routes/shares.js'
 import { assignmentsRouter } from './routes/assignments.js'
+import { requestsRouter } from './routes/requests.js'
 import { occurrencesRouter } from './routes/occurrences.js'
 import { pushRouter } from './routes/push.js'
 import { syncRouter } from './routes/sync.js'
@@ -79,6 +80,7 @@ export function createApp() {
   app.use('/api/reminders', remindersRouter)
   app.use('/api/shares', sharesRouter)
   app.use('/api/assignments', assignmentsRouter)
+  app.use('/api/requests', requestsRouter)
   app.use('/api/occurrences', occurrencesRouter)
   app.use('/api/push', pushRouter)
   app.use('/api/sync', syncRouter)

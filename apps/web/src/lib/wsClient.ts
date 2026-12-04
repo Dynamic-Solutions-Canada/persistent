@@ -65,6 +65,9 @@ function handleEvent(event: WsEvent): void {
       void queryClient.invalidateQueries({ queryKey: ['shares'] })
       void queryClient.resetQueries({ queryKey: ['occurrences'] })
       break
+    case 'request.changed':
+      void queryClient.invalidateQueries({ queryKey: queryKeys.requests })
+      break
     case 'assignment.changed':
       void queryClient.invalidateQueries({
         queryKey: queryKeys.assignmentsSent,

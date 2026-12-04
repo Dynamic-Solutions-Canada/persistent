@@ -23,7 +23,7 @@ import { useSettings } from '../settings/useSettings.js'
 import { ReminderPreviewCard } from '../components/ReminderPreviewCard.js'
 import { StatusChip } from '../components/ReminderIcons.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
-import { NewReminderFab } from '../components/NewReminderFab.js'
+import { CreateFab } from '../components/CreateFab.js'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { useAuth } from '../auth/useAuth.js'
 import { useReminderDialogs } from '../components/reminderDialogContext.js'
@@ -133,7 +133,7 @@ export function HistoryPage() {
           </Stack>
         </Stack>
 
-        <NewReminderFab />
+        <CreateFab />
       </Stack>
     </PullToRefresh>
   )

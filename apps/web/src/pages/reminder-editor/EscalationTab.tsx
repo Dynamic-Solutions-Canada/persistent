@@ -27,16 +27,6 @@ export function EscalationTab({
   set: <K extends keyof FormState>(key: K, value: FormState[K]) => void
 }) {
   useTranslation()
-  if (form.when === 'never') {
-    return (
-      <Alert color="neutral" variant="soft">
-        {tr(
-          'This is a note, it never notifies you, so there is nothing to ignore and nothing to escalate. Give it a time on the Schedule tab to use escalation.',
-        )}
-      </Alert>
-    )
-  }
-
   if (form.persistence === 'ALARM') {
     return (
       <Alert color="neutral" variant="soft">

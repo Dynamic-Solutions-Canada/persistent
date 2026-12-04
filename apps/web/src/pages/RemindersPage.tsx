@@ -23,8 +23,9 @@ import { tr } from '../localization/i18n.js'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import { SectionHeading } from '../components/SectionHeading.js'
-import { NewReminderFab } from '../components/NewReminderFab.js'
-import { besideNewReminderFab } from '../lib/fixedControlSizes.js'
+import { IncomingRequests } from '../components/IncomingRequests.js'
+import { CreateFab } from '../components/CreateFab.js'
+import { besideCreateFab } from '../lib/fixedControlSizes.js'
 import { useReminders } from '../data/reminders.js'
 import { useActiveOccurrences } from '../data/occurrences.js'
 import { compareFirings } from '../lib/firingOrder.js'
@@ -70,6 +71,9 @@ export function RemindersPage() {
       }
     >
       <Stack spacing={3}>
+        {/* Requests come first: answering them is the one thing here that can
+            add to the list below, and a request's push opens this screen. */}
+        <IncomingRequests />
         <Stack spacing={1.5}>
           <SectionHeading
             title={tr('Current')}
@@ -130,7 +134,7 @@ export function RemindersPage() {
               color="neutral"
               sx={{
                 alignSelf: 'flex-start',
-                maxWidth: besideNewReminderFab(),
+                maxWidth: besideCreateFab(),
                 minWidth: 'min-content',
                 textAlign: 'center',
               }}
@@ -140,7 +144,7 @@ export function RemindersPage() {
           </Stack>
         )}
 
-        <NewReminderFab />
+        <CreateFab />
       </Stack>
     </PullToRefresh>
   )

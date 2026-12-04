@@ -66,6 +66,8 @@ const HANDLE_WIDTH = 28
 const CHECKBOX_PAD = 6
 /** "Add item" is a plain button whose icon sits this far inside its edge (`px: 1`). */
 const ADD_BUTTON_PAD = 8
+/** Width of the trailing remove button (Joy IconButton `sm`). */
+const REMOVE_WIDTH = 32
 
 export function TodoChecklist({
   items,
@@ -79,6 +81,7 @@ export function TodoChecklist({
   onHideCheckedChange,
   disabled,
   confirmable = true,
+  hangControls = false,
 }: {
   items: TodoItem[]
   checkedItemIds: readonly string[]
@@ -128,6 +131,14 @@ export function TodoChecklist({
    * a button that isn't there is worse than saying nothing.
    */
   confirmable?: boolean
+  /**
+   * Let the drag handles hang off the left and the remove buttons off the right,
+   * into the surrounding padding, so the checkboxes, items, "Add item" and the
+   * progress line sit exactly on the container's content edges. For a container
+   * that has room around its content (the reading dialog); elsewhere the list
+   * keeps those controls inside its own width.
+   */
+  hangControls?: boolean
 }) {
   useTranslation()
   // The order being dragged, before it is sent. Null except mid-gesture: the stored
@@ -163,6 +174,10 @@ export function TodoChecklist({
     : ordered
   // Nothing to reorder with one row, and nothing to drag when only one is on screen.
   const reorderable = Boolean(onReorder) && !disabled && visible.length > 1
+  // The handle gutter follows the whole list, not just the rows on screen: with
+  // checked items hidden a long list can show one row, and dropping the gutter
+  // then made that list wider than every other checklist.
+  const reservesHandle = Boolean(onReorder) && !disabled && items.length > 1
 
   // `from`/`to` index the *visible* rows, which with ticked items hidden is a subset of
   // the list — so the move is applied to the whole list relative to the row landed on
@@ -202,10 +217,19 @@ export function TodoChecklist({
     },
   )
 
-  const contentInset = (reorderable ? HANDLE_WIDTH : 0) + CHECKBOX_PAD
+  const contentInset = (reservesHandle ? HANDLE_WIDTH : 0) + CHECKBOX_PAD
+  // Hanging: shift the list out by its leading gutter and trailing remove
+  // column, so the checkbox square and the text column meet the content edges.
+  const trailingInset = onRemoveItem ? REMOVE_WIDTH : 0
 
   return (
-    <Box>
+    <Box
+      sx={
+        hangControls
+          ? { ml: `${-contentInset}px`, mr: `${-trailingInset}px` }
+          : undefined
+      }
+    >
       <Stack
         spacing={0.25}
         ref={listRef}
@@ -239,7 +263,7 @@ export function TodoChecklist({
                   : {}),
               }}
             >
-              {reorderable && (
+              {reorderable ? (
                 <Box
                   className="todo-move"
                   {...handleProps(index)}
@@ -266,6 +290,10 @@ export function TodoChecklist({
                 >
                   <DragIndicatorIcon fontSize="small" />
                 </Box>
+              ) : (
+                reservesHandle && (
+                  <Box sx={{ width: HANDLE_WIDTH, flexShrink: 0 }} />
+                )
               )}
               {/* The tick target is now the box alone rather than the whole line, so it
                   carries padding of its own to stay thumb-sized. It is labelled by the
@@ -321,7 +349,12 @@ export function TodoChecklist({
       {/* Add item, progress and the count line up with the checkboxes, not the
           drag handles in front of them, and keep the same inset on the right
           (inside the remove buttons), so nothing reads wider than the list. */}
-      <Box sx={{ px: `${contentInset}px` }}>
+      <Box
+        sx={{
+          pl: `${contentInset}px`,
+          pr: `${hangControls ? trailingInset : contentInset}px`,
+        }}
+      >
         {/* Under the rows and above the progress line: it extends the list, so it
             belongs to the list rather than to the "how far through it are you" row.
             A full list simply stops offering it — the cap is the stored limit, so

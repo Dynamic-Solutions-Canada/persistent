@@ -95,3 +95,35 @@ test('FCM failure diagnostics retain safe status codes without echoed reminder c
   )
   assert.equal(fcmFailureCode('proxy error with private content'), undefined)
 })
+
+test('a request push carries a localized title and the literal reminder title', () => {
+  for (const locale of supportedLocales) {
+    const data = fcmData(
+      {
+        type: 'request',
+        requestKind: 'share',
+        fromName: 'Sam',
+        reminderTitle: 'CHM Orders',
+      },
+      locale,
+    )
+    assert.equal(data.type, 'request')
+    assert.equal(
+      data.title,
+      message(locale, 'push.request.share', { from: 'Sam' }),
+    )
+    assert.equal(data.body, 'CHM Orders')
+    assert.equal(data.fromName, undefined)
+    assert.equal(data.reminderTitle, undefined)
+  }
+  const assigned = fcmData(
+    {
+      type: 'request',
+      requestKind: 'assignment',
+      fromName: 'Sam',
+      reminderTitle: 'Water plants',
+    },
+    'en-US',
+  )
+  assert.equal(assigned.title, 'Sam wants to assign you a reminder')
+})

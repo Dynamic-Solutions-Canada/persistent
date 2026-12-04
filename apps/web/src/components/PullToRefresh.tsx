@@ -9,7 +9,7 @@
  * positions against this (page-tall) element rather than the viewport and lands
  * off screen. It still *computes* as `position: fixed`, which makes it a confusing
  * one to debug. Portal such children to `document.body` — see
- * `components/NewReminderFab.tsx`.
+ * `components/CreateFab.tsx`.
  */
 import {
   useEffect,

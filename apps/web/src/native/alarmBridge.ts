@@ -167,8 +167,12 @@ export interface AlarmPluginPlugin {
   }>
   /** Silences made from the native alarm, awaiting POST to the server. */
   drainPendingSilences(): Promise<{ occurrenceIds: string[] }>
-  /** Reminder id from a tapped notification (cleared on read); '' if none. */
-  consumePendingNavigation(): Promise<{ reminderId: string }>
+  /**
+   * What a tapped notification asked to open (cleared on read): a reminder id, or
+   * a page path for a share request. Each is '' when absent; older hosts send no
+   * `path`.
+   */
+  consumePendingNavigation(): Promise<{ reminderId: string; path?: string }>
   /**
    * Fired when a notification tap parks a reminder to open. The `resume` event
    * can't carry this: it doesn't fire when the activity was already foreground

@@ -85,6 +85,7 @@ export const queryKeys = {
   promotedApps: ['promoted-apps'] as const,
   reminders: ['reminders'] as const,
   receivedShares: ['shares', 'received'] as const,
+  requests: ['requests'] as const,
   assignmentsSent: ['assignments', 'sent'] as const,
   assignmentsReceived: ['assignments', 'received'] as const,
   occurrencesActive: ['occurrences', 'active'] as const,

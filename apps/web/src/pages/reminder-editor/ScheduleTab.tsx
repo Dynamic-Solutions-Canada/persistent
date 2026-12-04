@@ -64,8 +64,9 @@ export function ScheduleTab({
 
   return (
     <Stack spacing={2}>
-      {/* Shown when editing too: each of the three is a saved state, so a reminder
-          has to be able to show the one it is in and to move between them. */}
+      {/* Shown when editing too: each is a saved state, so a reminder has to be
+          able to show the one it is in and to move between them. Notes are their
+          own thing with their own editor, so "never" is not offered here. */}
       <FormControl>
         <FormLabel>{tr('When')}</FormLabel>
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
@@ -83,28 +84,15 @@ export function ScheduleTab({
           >
             {tr('Schedule it')}
           </Button>
-          {/* The whole point of the mode is that it doesn't remind, so it is named
-              for that rather than for a time it will never have. */}
-          <Button
-            size="sm"
-            variant={form.when === 'never' ? 'solid' : 'outlined'}
-            onClick={() => set('when', 'never')}
-          >
-            {tr('Never, just a note')}
-          </Button>
         </Stack>
         <FormHelperText>
           {form.when === 'scheduled'
             ? tr('Pick when it notifies you and whether it repeats.')
-            : form.when === 'never'
+            : isEditing
               ? tr(
-                  'Never notifies you and never nags, kept as a note you can read and edit. Nothing to confirm.',
+                  'Has no date or time. It notified you once, when you created it.',
                 )
-              : isEditing
-                ? tr(
-                    'Has no date or time. It notified you once, when you created it.',
-                  )
-                : tr('Notifies you as soon as you create it, nothing to pick.')}
+              : tr('Notifies you as soon as you create it.')}
         </FormHelperText>
       </FormControl>
 

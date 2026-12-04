@@ -24,6 +24,7 @@ import type { SvgIconComponent } from '@mui/icons-material'
 import MedicationIcon from '@mui/icons-material/Medication'
 import ChecklistIcon from '@mui/icons-material/Checklist'
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
+import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive'
 import SnoozeIcon from '@mui/icons-material/Snooze'
 import CampaignIcon from '@mui/icons-material/Campaign'
@@ -31,7 +32,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline'
 import SkipNextIcon from '@mui/icons-material/SkipNext'
 import type { OccurrenceStatus, ReminderType } from '@persistent/shared'
-import { reminderTypeLabel } from '../lib/format.js'
+import { noteTypeLabel, reminderTypeLabel } from '../lib/format.js'
 
 type IconSize = 'small' | 'medium' | 'large' | 'inherit'
 
@@ -39,6 +40,15 @@ type IconSize = 'small' | 'medium' | 'large' | 'inherit'
 function lookup<T>(map: Record<string, T>, key: string, fallback: T): T {
   return map[key] ?? fallback
 }
+
+/** The type icon's size beside a title, in px (MUI's `small`). */
+export const TITLE_TYPE_ICON_SIZE = 20
+
+/**
+ * How far content under an icon-led title is indented so it lines up with the
+ * title's text: the icon plus the row's `spacing={1}` gap, in px.
+ */
+export const TITLE_TEXT_INSET = TITLE_TYPE_ICON_SIZE + 8
 
 const TYPE_ICON: Record<ReminderType, SvgIconComponent> = {
   NONE: NotificationsNoneIcon,
@@ -48,22 +58,34 @@ const TYPE_ICON: Record<ReminderType, SvgIconComponent> = {
 
 export function TypeIcon({
   type,
+  note = false,
   fontSize = 'small',
   size,
 }: {
   type: ReminderType
+  /**
+   * The item is a note. A plain note shows a note rather than a bell, which
+   * would claim it notifies; a checklist note keeps the checklist icon.
+   */
+  note?: boolean
   fontSize?: IconSize
   /** Explicit pixel size; overrides fontSize when set. */
   size?: number
 }) {
   useTranslation()
+  const plainNote = note && type === 'NONE'
   // aria-label (not titleAccess) so no <title> text leaks into e.g. Select values.
-  return createElement(lookup(TYPE_ICON, type, NotificationsNoneIcon), {
-    fontSize,
-    sx: size ? { fontSize: size } : undefined,
-    role: 'img',
-    'aria-label': reminderTypeLabel(type),
-  })
+  return createElement(
+    plainNote
+      ? StickyNote2OutlinedIcon
+      : lookup(TYPE_ICON, type, NotificationsNoneIcon),
+    {
+      fontSize,
+      sx: size ? { fontSize: size } : undefined,
+      role: 'img',
+      'aria-label': plainNote ? noteTypeLabel(type) : reminderTypeLabel(type),
+    },
+  )
 }
 
 const STATUS_ICON: Record<OccurrenceStatus, SvgIconComponent> = {

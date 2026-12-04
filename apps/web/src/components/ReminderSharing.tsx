@@ -36,6 +36,11 @@ interface ReminderSharingProps {
   onDraftModeChange?: (mode: 'share' | 'assign') => void
   draftAssignee?: string
   onDraftAssigneeChange?: (email: string) => void
+  /**
+   * What is being shared. A note can only be shared: assigning means giving
+   * someone a reminder that notifies them, which a note never does.
+   */
+  subject?: 'reminder' | 'note'
 }
 
 export function ReminderSharing({
@@ -49,6 +54,7 @@ export function ReminderSharing({
   onDraftModeChange,
   draftAssignee = '',
   onDraftAssigneeChange,
+  subject = 'reminder',
 }: ReminderSharingProps) {
   useTranslation()
   const { user } = useAuth()
@@ -127,11 +133,15 @@ export function ReminderSharing({
         }}
       >
         <DialogTitle>
-          {reminderId ? tr('Share reminder') : tr('Share or assign reminder')}
+          {subject === 'note'
+            ? tr('Share note')
+            : reminderId
+              ? tr('Share reminder')
+              : tr('Share or assign reminder')}
         </DialogTitle>
         <DialogContent sx={{ minWidth: 0, flex: 'none', overflow: 'visible' }}>
           <Stack spacing={1.5}>
-            {!reminderId && (
+            {!reminderId && subject === 'reminder' && (
               <Stack direction="row" spacing={1}>
                 <Button
                   variant={assigning ? 'outlined' : 'solid'}
@@ -222,22 +232,30 @@ export function ReminderSharing({
                         >
                           {share.displayName || share.email}
                           {share.recipientId === user?.id ? tr(' (you)') : ''}
-                          {share.pending ? tr(' (invited)') : ''}
+                          {share.awaitingResponse
+                            ? tr(' (awaiting response)')
+                            : share.pending
+                              ? tr(' (invited)')
+                              : ''}
                         </Typography>
-                        {share.pending && share.canRemove && (
-                          <Button
-                            size="sm"
-                            variant="plain"
-                            loading={resend.isPending}
-                            onClick={() =>
-                              resend.mutate(share.email, {
-                                onSuccess: () => toast(tr('Invitation sent')),
-                              })
-                            }
-                          >
-                            {tr('Resend')}
-                          </Button>
-                        )}
+                        {/* Only an email invitation can be resent. A request to an
+                            existing account was already delivered in the app. */}
+                        {share.pending &&
+                          !share.awaitingResponse &&
+                          share.canRemove && (
+                            <Button
+                              size="sm"
+                              variant="plain"
+                              loading={resend.isPending}
+                              onClick={() =>
+                                resend.mutate(share.email, {
+                                  onSuccess: () => toast(tr('Invitation sent')),
+                                })
+                              }
+                            >
+                              {tr('Resend')}
+                            </Button>
+                          )}
                         {share.canRemove && (
                           <Button
                             size="sm"

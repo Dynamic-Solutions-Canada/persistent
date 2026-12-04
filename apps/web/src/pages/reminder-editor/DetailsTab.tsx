@@ -10,7 +10,8 @@ import {
  * `toInput`, which saves no separate details for a TODO), while medication keeps
  * the textarea and adds its dose rows beneath.
  *
- * The picker offers every reminder type, including medications.
+ * The picker offers every reminder type, including medications; a note offers
+ * only text and a checklist.
  *
  * Only a *new* reminder focuses the title (`autoFocusTitle`): there the empty
  * field is the next thing to do anyway. Opening an existing one is usually to
@@ -28,7 +29,10 @@ import Select from '@mui/joy/Select'
 import Option from '@mui/joy/Option'
 import { selectableReminderTypes, type ReminderType } from '@persistent/shared'
 import { TypeIcon } from '../../components/ReminderIcons.js'
-import { reminderTypeLabel } from '../../lib/format.js'
+import { noteTypeLabel, reminderTypeLabel } from '../../lib/format.js'
+
+/** A note holds text or a checklist; a medication schedule makes no sense as one. */
+const NOTE_TYPES: readonly ReminderType[] = ['NONE', 'TODO']
 import { MedicationFields } from './MedicationFields.js'
 import { TodoItemsField } from './TodoItemsField.js'
 import {
@@ -44,6 +48,7 @@ export function DetailsTab({
   todoCheckedItemIds,
   onToggleTodo,
   onTypeChange,
+  forNote = false,
   onMedicationChange,
   onAddMedication,
   onRemoveMedication,
@@ -61,6 +66,11 @@ export function DetailsTab({
   /** Tick one item on that firing — absent when there is no firing to tick. */
   onToggleTodo?: (itemId: string, checked: boolean) => void
   onTypeChange: (type: ReminderType) => void
+  /**
+   * Editing a note: offer only text and a checklist (a medication schedule makes
+   * no sense as a note), with a plain note labelled "Text" and shown as a note.
+   */
+  forNote?: boolean
   onMedicationChange: (
     index: number,
     key: keyof MedicationRow,
@@ -74,6 +84,14 @@ export function DetailsTab({
   onRemoveTodo: (index: number) => void
 }) {
   useTranslation()
+  // A note offers text and a checklist, plus its own type when it is something
+  // else: notes made before notes had their own editor can be medications.
+  const types = forNote
+    ? NOTE_TYPES.includes(form.type)
+      ? NOTE_TYPES
+      : [...NOTE_TYPES, form.type]
+    : selectableReminderTypes
+  const typeLabel = forNote ? noteTypeLabel : reminderTypeLabel
   return (
     <Stack spacing={2}>
       <FormControl required>
@@ -97,12 +115,12 @@ export function DetailsTab({
         <Select
           value={form.type}
           onChange={(_e, value) => value && onTypeChange(value)}
-          startDecorator={<TypeIcon type={form.type} />}
+          startDecorator={<TypeIcon type={form.type} note={forNote} />}
         >
-          {selectableReminderTypes.map((type) => (
-            <Option key={type} value={type} label={reminderTypeLabel(type)}>
-              <TypeIcon type={type} />
-              {reminderTypeLabel(type)}
+          {types.map((type) => (
+            <Option key={type} value={type} label={typeLabel(type)}>
+              <TypeIcon type={type} note={forNote} />
+              {typeLabel(type)}
             </Option>
           ))}
         </Select>

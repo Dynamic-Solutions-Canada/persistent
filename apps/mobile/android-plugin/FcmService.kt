@@ -19,7 +19,8 @@ import com.google.firebase.messaging.RemoteMessage
  * the native action and the JS resync are idempotent, so the overlap is harmless.
  *
  * Handles the server's native-device push contract: dismiss clears the
- * notification; fire/escalate shows it; silence downgrades a ringing escalation.
+ * notification; fire/escalate shows it; silence downgrades a ringing escalation;
+ * request shows a share or assignment request (RequestNotifier).
  * Fidelity note: the push payload carries no sound/prominence, but the chosen tones
  * are mirrored into native storage (AlarmStore.setSyncConfig) so a pushed ring
  * plays the user's sound; shade prominence falls back to INHERIT (device default).
@@ -64,6 +65,9 @@ class FcmService : MessagingService() {
             // seconds instead of waiting for the next ~15-min periodic cycle. super()
             // also forwarded to JS, which resyncs too when the bridge happens to be up.
             "sync" -> runCatching { SyncWorker.syncNow(context) }
+            // Someone offered a share or an assignment: an ordinary notification
+            // that opens the app, where the request is answered. Never an alarm.
+            "request" -> runCatching { RequestNotifier.show(context, data) }
         }
     }
 

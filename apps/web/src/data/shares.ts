@@ -54,7 +54,9 @@ export function useRemoveReminderShare(reminderId: string) {
   return useMutation({
     mutationFn: (share: ReminderShare) =>
       apiFetch<{ ok: true }>(
-        share.pending
+        // An email invitation is keyed by address; a member or a request awaiting
+        // an answer by account, and removing the request withdraws it.
+        share.pending && !share.awaitingResponse
           ? `/api/shares/${reminderId}/invitations/${encodeURIComponent(share.email)}`
           : `/api/shares/${reminderId}/${share.recipientId}`,
         { method: 'DELETE' },

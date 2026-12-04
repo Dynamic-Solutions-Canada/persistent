@@ -33,11 +33,11 @@ export function publishBottomNavHeight(
   return publishSize(BOTTOM_NAV_HEIGHT_VAR, 'height', root)
 }
 
-/** The custom property `NewReminderFab` writes its width to while it is on screen. */
+/** The custom property `CreateFab` writes its width to while it is on screen. */
 const NEW_REMINDER_FAB_WIDTH_VAR = '--new-reminder-fab-width'
 
 /** A ref callback for the New reminder button that publishes its width. */
-export function publishNewReminderFabWidth(
+export function publishCreateFabWidth(
   root?: HTMLElement,
 ): (element: HTMLElement | null) => void {
   return publishSize(NEW_REMINDER_FAB_WIDTH_VAR, 'width', root)
@@ -50,6 +50,6 @@ export function publishNewReminderFabWidth(
  * width is free. Pair it with `minWidth: 'min-content'`, so a word wider than what is
  * left still never breaks.
  */
-export function besideNewReminderFab(): string {
+export function besideCreateFab(): string {
   return `calc(100% - var(${NEW_REMINDER_FAB_WIDTH_VAR}, 0px) - 8px)`
 }
