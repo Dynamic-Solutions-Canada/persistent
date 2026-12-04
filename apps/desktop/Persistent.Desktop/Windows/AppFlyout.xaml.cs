@@ -56,6 +56,17 @@ public sealed partial class AppFlyout : Window
     /// <summary>The page is suspended while hidden; see <see cref="SetWebViewIdle"/>.</summary>
     private bool _suspended;
 
+    /// <summary>Hides an open until the waking page has replaced its stale image.</summary>
+    private readonly CloakUntilPainted _openingCloak;
+
+    /// <summary>
+    /// The WebView was put to sleep by <see cref="SetWebViewIdle"/>, so it holds the
+    /// image from before the flyout hid and a live page will draw over it on wake.
+    /// Not set when <see cref="ShowError"/> collapsed it: no page would ever report
+    /// a fresh frame, and every open would wait out the cloak's fallback.
+    /// </summary>
+    private bool _sleptWhileHidden;
+
     /// <summary>
     /// Set when the page announces itself (`pageReady`), meaning its host-message
     /// listener is attached and a posted message will be acted on. Distinct from
@@ -350,6 +361,9 @@ public sealed partial class AppFlyout : Window
 
         _hwnd = WindowNative.GetWindowHandle(this);
         _appWindow = AppWindow.GetFromWindowId(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_hwnd));
+        // The settle window behind light dismiss and the early-close guard starts when
+        // the user can first see the flyout, not when it was shown cloaked.
+        _openingCloak = new CloakUntilPainted(_hwnd, DispatcherQueue, () => _shownAtTicks = Environment.TickCount64);
         ApplyWindowMode();
         _appWindow.Closing += (_, args) =>
         {
@@ -565,6 +579,12 @@ public sealed partial class AppFlyout : Window
                     });
                     break;
 
+                // The page has presented a frame since it became visible again, so the
+                // image left from before the flyout hid is gone; see CloakUntilPainted.
+                case "foregroundPainted":
+                    DispatcherQueue.TryEnqueue(() => _openingCloak.Reveal());
+                    break;
+
                 case "widgetSnapshot":
                     if (!root.TryGetProperty("snapshot", out var widgetSnapshot)) break;
                     var snapshot = widgetSnapshot.Clone();
@@ -689,6 +709,7 @@ public sealed partial class AppFlyout : Window
         ErrorDetail.Text = detail;
         ErrorPanel.Visibility = Visibility.Visible;
         WebView.Visibility = Visibility.Collapsed;
+        _sleptWhileHidden = false;
     }
 
     private void HideError()
@@ -706,6 +727,10 @@ public sealed partial class AppFlyout : Window
         if (!MainWindow.TryGetTrayIconCenter(out var anchor)) GetCursorPos(out anchor);
         var destination = OpeningRect(anchor);
         StopOpeningAnimation();
+        // A WebView that slept while hidden still holds the image from before it hid,
+        // so keep the window cloaked until the page has drawn over it. The first open
+        // after launch has no such image and shows straight away.
+        if (_webViewReady && _sleptWhileHidden) _openingCloak.Begin();
         bool animate = _signedIn && new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
         int offset = _anchorBottom ? 20 : -20;
         _appWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(
@@ -995,6 +1020,7 @@ public sealed partial class AppFlyout : Window
     private void HideFlyout(string reason)
     {
         StopOpeningAnimation();
+        _openingCloak.Cancel();
         _visible = false;
         _hiddenAtTicks = Environment.TickCount64;
         _appWindow.Hide();
@@ -1023,6 +1049,7 @@ public sealed partial class AppFlyout : Window
         {
             if (!idle)
             {
+                _sleptWhileHidden = false;
                 WebView.Visibility = Visibility.Visible;
                 if (_webViewReady && _suspended)
                 {
@@ -1034,6 +1061,7 @@ public sealed partial class AppFlyout : Window
             }
 
             WebView.Visibility = Visibility.Collapsed;
+            _sleptWhileHidden = ErrorPanel.Visibility != Visibility.Visible;
             if (!_webViewReady || _suspended) return;
             _ = SuspendWebViewAsync();
         }

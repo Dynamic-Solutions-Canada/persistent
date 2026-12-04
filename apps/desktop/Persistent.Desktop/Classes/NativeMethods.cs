@@ -265,6 +265,9 @@ internal static partial class NativeMethods
     public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
     public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
     public const int DWMWCP_ROUND = 2;
+    /// <summary>Hides a shown window from the screen without hiding it from the app;
+    /// see <see cref="CloakUntilPainted"/>.</summary>
+    public const int DWMWA_CLOAK = 13;
 
     // DWMWA_BORDER_COLOR (34) and DWMWA_CAPTION_COLOR (35) are deliberately absent.
     // They colour a window frame, and the surfaces here are frameless by design;

@@ -109,6 +109,8 @@ could be done was stop rendering; removing the badge is what made real suspensio
 possible. The socket drops while suspended and the web client reconnects on
 resume — the same path it already handles after a laptop sleeps.
 
+**An open stays cloaked until the waking page has drawn.** A suspended WebView keeps the last image it presented, the list as it was when the flyout closed, and Windows draws that image before anything else in the window, including the native title bar. Without a gate every open flashed that old list, then the page's loading screen, then the fresh list (60 fps capture, 2026-12-03). So when `ShowNearTray` opens a WebView that slept, `CloakUntilPainted` cloaks the window with DWM (`DWMWA_CLOAK`) before showing it. A cloaked window still counts as shown, so the page wakes and draws; it posts `foregroundPainted` two animation frames after it becomes visible, and the window is uncloaked then. The first open after launch has no stale image and is not cloaked. A page that never posts it (an older build, or a browser process that has just exited) is revealed after 300 ms. The light-dismiss settle window (`_shownAtTicks`) restarts at the reveal, since that is when the user first sees the flyout.
+
 The one thing suspension breaks is **staying current**. The page's service worker
 is `autoUpdate`, but the browser only looks for a new one on a navigation and on a
 ~24h timer — and this WebView navigates once, at startup, then spends its life

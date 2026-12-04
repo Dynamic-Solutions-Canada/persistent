@@ -306,6 +306,38 @@ export function announcePageReady(): void {
 }
 
 /**
+ * Tell the host each time the page has presented a frame after becoming visible.
+ *
+ * The page sleeps while the Windows flyout is hidden, and the sleeping WebView keeps
+ * the last image it drew: the list as it was when the flyout closed. The host keeps
+ * the window invisible on open until it hears this, so that old image never flashes
+ * up before the loading screen (docs/host-bridge-contract.md). Two animation frames,
+ * because the first callback runs before its frame is drawn and the second only
+ * once that frame has been presented.
+ *
+ * Returns a function that stops reporting; a no-op outside a desktop host. A host
+ * that does not wait for it ignores the message.
+ */
+export function reportForegroundPaints(): () => void {
+  if (!isDesktopHost()) return () => {}
+  let pending = 0
+  const visible = () => {
+    if (document.visibilityState !== 'visible') return
+    cancelAnimationFrame(pending)
+    pending = requestAnimationFrame(() => {
+      pending = requestAnimationFrame(() => {
+        postToHost({ type: 'foregroundPainted' })
+      })
+    })
+  }
+  document.addEventListener('visibilitychange', visible)
+  return () => {
+    cancelAnimationFrame(pending)
+    document.removeEventListener('visibilitychange', visible)
+  }
+}
+
+/**
  * Give the native widget a small, already-formatted view of Upcoming. The host
  * validates and stores it locally; it never receives authentication material or
  * enough domain state to reproduce reminder scheduling.

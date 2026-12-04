@@ -7,7 +7,11 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { notifyHostSignedIn, parseHostSettings } from './desktopBridge.js'
+import {
+  notifyHostSignedIn,
+  parseHostSettings,
+  reportForegroundPaints,
+} from './desktopBridge.js'
 
 const complete = {
   notifications: true,
@@ -224,5 +228,63 @@ test('online session confirmation reaches Windows and Linux desktop hosts', () =
   } finally {
     if (previous) Object.defineProperty(globalThis, 'window', previous)
     else Reflect.deleteProperty(globalThis, 'window')
+  }
+})
+
+// The Windows flyout stays invisible on open until this arrives, so it must follow a
+// presented frame (two animation frames) and only ever a return to visible.
+test('foreground paints are reported two frames after the page becomes visible', () => {
+  const saved = [
+    'window',
+    'document',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+  ].map(
+    (name) =>
+      [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
+  )
+  const define = (name: string, value: unknown) =>
+    Object.defineProperty(globalThis, name, { value, configurable: true })
+  try {
+    const messages: unknown[] = []
+    define('window', {
+      chrome: { webview: { postMessage: (m: unknown) => messages.push(m) } },
+    })
+    const listeners: (() => void)[] = []
+    const doc = {
+      visibilityState: 'hidden',
+      addEventListener: (_: string, listener: () => void) =>
+        listeners.push(listener),
+      removeEventListener: () => {},
+    }
+    define('document', doc)
+    let frames: (() => void)[] = []
+    define('requestAnimationFrame', (callback: () => void) =>
+      frames.push(callback),
+    )
+    define('cancelAnimationFrame', () => {})
+    const runFrame = () => {
+      const due = frames
+      frames = []
+      for (const callback of due) callback()
+    }
+
+    const stop = reportForegroundPaints()
+    listeners.forEach((listener) => listener())
+    runFrame()
+    assert.deepEqual(messages, [], 'hiding reports nothing')
+
+    doc.visibilityState = 'visible'
+    listeners.forEach((listener) => listener())
+    runFrame()
+    assert.deepEqual(messages, [], 'not before the frame is presented')
+    runFrame()
+    assert.deepEqual(messages, [{ type: 'foregroundPainted' }])
+    stop()
+  } finally {
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor)
+      else Reflect.deleteProperty(globalThis, name)
+    }
   }
 })

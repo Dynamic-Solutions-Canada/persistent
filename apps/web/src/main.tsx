@@ -21,6 +21,7 @@ import { App } from './App.js'
 import { initializeSessionNetwork } from './auth/sessionNetwork.js'
 import { startAnalytics } from './lib/analytics.js'
 import { isNative } from './native/alarmBridge.js'
+import { reportForegroundPaints } from './native/desktopBridge.js'
 
 // Auto-apply SW updates, and keep *looking* for them: a page that is opened once
 // and left running for days never navigates, so it would otherwise never notice a
@@ -29,6 +30,10 @@ startServiceWorker()
 
 // Browser-only visit counting, when the server has it configured; never in a native host.
 void startAnalytics(isNative())
+
+// Lets the Windows flyout stay invisible on open until the waking page has drawn
+// over the image it held while asleep, so an out-of-date list never flashes up.
+reportForegroundPaints()
 
 // Mutation defaults must exist before any persisted offline mutation resumes.
 initializeSessionNetwork()
