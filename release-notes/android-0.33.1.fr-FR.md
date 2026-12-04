@@ -1,0 +1,3 @@
+- Quand quelqu’un vous partage ou vous attribue un rappel, vous recevez désormais une notification et pouvez l’accepter ou le refuser avant qu’il n’apparaisse ou ne vous notifie.
+- Quand des dizaines de rappels attendent en même temps, l’app ne se fige plus : les plus récents restent dans vos notifications, et une notification indique combien d’autres sont dans l’app.
+- Également nouveau : recherche dans tout, tri et regroupement des listes, et les notes ont leur propre onglet et éditeur.

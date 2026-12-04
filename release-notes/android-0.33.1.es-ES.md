@@ -1,0 +1,3 @@
+- Cuando alguien comparte o te asigna un recordatorio, ahora recibes una notificación y puedes aceptarlo o rechazarlo antes de que aparezca o te avise.
+- Si hay decenas de recordatorios pendientes a la vez, la app ya no se bloquea: los más recientes siguen en tus notificaciones y una notificación indica cuántos más hay en la app.
+- También es nuevo: busca en todo, ordena y agrupa tus listas, y las notas tienen su propia pestaña y editor.

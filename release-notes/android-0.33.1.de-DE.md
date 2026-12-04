@@ -1,0 +1,3 @@
+- Wenn jemand eine Erinnerung mit dir teilt oder dir zuweist, bekommst du jetzt eine Benachrichtigung und kannst sie annehmen oder ablehnen, bevor sie erscheint oder dich benachrichtigt.
+- Wenn Dutzende Erinnerungen gleichzeitig warten, friert die App nicht mehr ein: Die neuesten bleiben in deinen Benachrichtigungen, eine weitere zeigt, wie viele noch in der App sind.
+- Außerdem neu: alles durchsuchen, Listen sortieren und gruppieren, und Notizen haben einen eigenen Tab und Editor.

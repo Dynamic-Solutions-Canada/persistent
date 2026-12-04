@@ -1,0 +1,3 @@
+- When someone shares or assigns a reminder to you, you now get a notification and can accept or decline it before it appears or notifies you.
+- If dozens of reminders are waiting at once, the app no longer freezes: the newest ones stay in your notifications, and one notification says how many more are in the app.
+- Also new: search everything, sort and group your lists, and notes have their own tab and editor.

@@ -1,0 +1,3 @@
+- Quando alguém compartilha ou atribui um lembrete a você, agora você recebe uma notificação e pode aceitá-lo ou recusá-lo antes que ele apareça ou notifique você.
+- Se dezenas de lembretes estiverem esperando ao mesmo tempo, o app não trava mais: os mais recentes ficam nas suas notificações, e uma notificação mostra quantos outros estão no app.
+- Também é novo: pesquise em tudo, ordene e agrupe suas listas, e as notas têm sua própria aba e editor.
