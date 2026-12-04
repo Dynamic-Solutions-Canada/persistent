@@ -62,6 +62,11 @@ export interface ScheduledAlarm {
    * escalations/alarms, which always stay prominent.
    */
   shadeProminence: 'INHERIT' | 'NORMAL' | 'MINIMIZED'
+  /**
+   * The reminder has no schedule, so the host stacks this firing with the other
+   * unscheduled ones instead of showing it on its own (visual only).
+   */
+  unscheduled: boolean
 }
 
 export interface AlarmPluginPlugin {

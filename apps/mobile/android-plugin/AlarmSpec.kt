@@ -35,6 +35,9 @@ data class AlarmSpec(
     // Shade prominence (visual only): "INHERIT" (device default), "NORMAL", or
     // "MINIMIZED". Ignored for alarms/escalations, which always stay prominent.
     val shadeProminence: String = "INHERIT",
+    // The reminder has no schedule: its firing stacks with the other unscheduled ones
+    // rather than showing on its own (visual only; see AlarmService.groupFor).
+    val unscheduled: Boolean = false,
     // Optional display metadata from a newer server, never an inferred alarm rule.
     val bodyTemplate: String = "",
     val baseBody: String = ""
@@ -50,7 +53,8 @@ data class AlarmSpec(
         soundTitle = if (alarm) soundTitle else stored.soundTitle,
         nagSoundUri = stored.nagSoundUri,
         nagSoundTitle = stored.nagSoundTitle,
-        shadeProminence = if (alarm) shadeProminence else stored.shadeProminence
+        shadeProminence = if (alarm) shadeProminence else stored.shadeProminence,
+        unscheduled = stored.unscheduled
     )
 
     fun toJson(): JSONObject = JSONObject()
@@ -70,6 +74,7 @@ data class AlarmSpec(
         .put("reminderId", reminderId)
         .put("canSilence", canSilence)
         .put("shadeProminence", shadeProminence)
+        .put("unscheduled", unscheduled)
 
     companion object {
         fun fromJson(json: JSONObject?): AlarmSpec? {
@@ -92,7 +97,8 @@ data class AlarmSpec(
                 nagSoundTitle = json.optString("nagSoundTitle", ""),
                 reminderId = json.optString("reminderId", ""),
                 canSilence = json.optBoolean("canSilence", false),
-                shadeProminence = json.optString("shadeProminence", "INHERIT")
+                shadeProminence = json.optString("shadeProminence", "INHERIT"),
+                unscheduled = json.optBoolean("unscheduled", false)
             )
         }
     }

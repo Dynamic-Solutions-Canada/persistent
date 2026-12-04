@@ -41,6 +41,7 @@ import {
   shouldEscalateNow,
 } from './escalation.js'
 import { firingSounds } from './reminder-sounds.js'
+import { isUnscheduled } from './device-alarms.js'
 import { pruneExpiredEmailCodes } from './email-code-retention.js'
 import { toOccurrence, toCheckedItemIds } from './serializers.js'
 import { broadcast } from './realtime.js'
@@ -624,6 +625,7 @@ function buildPayload(
     alarm: rings,
     soundIntervalSeconds: reminder.soundIntervalSeconds,
     scheduledFor: occurrence.scheduledFor.toISOString(),
+    unscheduled: isUnscheduled(reminder),
     ...(sound ? { soundUri: sound.uri, soundTitle: sound.title } : {}),
     ...(nagSound
       ? { nagSoundUri: nagSound.uri, nagSoundTitle: nagSound.title }

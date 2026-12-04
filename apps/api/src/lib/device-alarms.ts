@@ -40,6 +40,14 @@ interface OccurrenceForAlarm {
 }
 
 /**
+ * Whether the reminder has no schedule (kind `none`). Read from the reminder as it is
+ * now, like the web's `isUnscheduledFiring`, so the shade and the app's own cards agree.
+ */
+export function isUnscheduled(reminder: Pick<Reminder, 'schedule'>): boolean {
+  return (reminder.schedule as { kind?: string } | null)?.kind === 'none'
+}
+
+/**
  * @param escalateAt the occurrence's escalation instant (already computed and
  *   snooze-/silence-gated by the caller), or null when no future escalation applies.
  */
@@ -108,6 +116,7 @@ export function buildDeviceAlarms(
     soundKind: alarm ? 'alarm' : 'notification',
     reminderId: occurrence.reminderId,
     shadeProminence: reminder.shadeProminence,
+    unscheduled: isUnscheduled(reminder),
     ...firingSounds(reminder.sounds, alarm),
   }
   const alarms: DeviceAlarm[] = [main]

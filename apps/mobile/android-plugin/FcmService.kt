@@ -130,7 +130,8 @@ class FcmService : MessagingService() {
             nagSoundTitle = data["nagSoundTitle"] ?: "",
             reminderId = data["reminderId"] ?: "",
             canSilence = type == "escalate",
-            shadeProminence = "INHERIT"
+            shadeProminence = "INHERIT",
+            unscheduled = data["unscheduled"] == "true"
         )
         // Persist so a reboot / resync keeps it, then show it now.
         AlarmStore.put(context, spec)
@@ -151,6 +152,7 @@ class FcmService : MessagingService() {
             putExtra("reminderId", spec.reminderId)
             putExtra("canSilence", spec.canSilence)
             putExtra("shadeProminence", spec.shadeProminence)
+            putExtra("unscheduled", spec.unscheduled)
         }
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)

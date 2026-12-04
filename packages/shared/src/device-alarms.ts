@@ -57,6 +57,13 @@ export const deviceAlarmSchema = z.object({
   reminderId: z.string(),
   /** Shade placement (visual only); ignored for alarms/escalations. */
   shadeProminence: shadeProminenceSchema,
+  /**
+   * The reminder has no schedule (kind `none`), so this firing nags until done rather
+   * than marking a time arriving. Android stacks these together and shows scheduled
+   * firings one by one, so a reminder that just came due is not buried among them.
+   * Visual only; optional so a host tolerates an older server.
+   */
+  unscheduled: z.boolean().optional(),
 })
 
 export type DeviceAlarm = z.infer<typeof deviceAlarmSchema>

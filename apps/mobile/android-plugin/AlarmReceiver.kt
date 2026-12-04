@@ -37,6 +37,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     putExtra("reminderId", spec.reminderId)
                     putExtra("canSilence", spec.canSilence)
                     putExtra("shadeProminence", spec.shadeProminence)
+                    putExtra("unscheduled", spec.unscheduled)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     context.startForegroundService(serviceIntent)

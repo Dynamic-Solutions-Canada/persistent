@@ -233,7 +233,8 @@ class AlarmService : Service() {
                         nagSoundTitle = intent.getStringExtra("nagSoundTitle") ?: "",
                         reminderId = intent.getStringExtra("reminderId") ?: "",
                         canSilence = intent.getBooleanExtra("canSilence", false),
-                        shadeProminence = intent.getStringExtra("shadeProminence") ?: "INHERIT"
+                        shadeProminence = intent.getStringExtra("shadeProminence") ?: "INHERIT",
+                        unscheduled = intent.getBooleanExtra("unscheduled", false)
                     )
                 )
             }
@@ -368,7 +369,9 @@ class AlarmService : Service() {
                 posted[sbn.id] = PostedNag(
                     title = e?.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() ?: "",
                     body = e?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString() ?: "",
-                    channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) sbn.notification.channelId else null
+                    channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) sbn.notification.channelId else null,
+                    group = postedGroup(sbn.notification.group),
+                    groupKnown = true
                 )
             }
         } else {
@@ -416,24 +419,49 @@ class AlarmService : Service() {
             // shade can still report their old channel for a moment after it.
             val wrongChannel = spec.occurrenceId !in active &&
                 shown?.channelId != null && shown.channelId != softChannelFor(spec)
-            if (shown != null && !drifted && !wrongChannel) continue
+            // ...OR it sits in the wrong stack: posted by an older version that stacked
+            // every reminder together (an app update leaves those notifications up), or
+            // before the reminder gained or lost its schedule. Same limit as above.
+            val wrongGroup = spec.occurrenceId !in active &&
+                shown != null && shown.groupKnown && shown.group != groupFor(spec)
+            if (shown != null && !drifted && !wrongChannel && !wrongGroup) continue
             android.util.Log.i(
                 "PersistAlarm",
-                "ensureNags repost occ=${spec.occurrenceId} missing=${shown == null} drifted=$drifted wrongChannel=$wrongChannel"
+                "ensureNags repost occ=${spec.occurrenceId} missing=${shown == null} drifted=$drifted " +
+                    "wrongChannel=$wrongChannel wrongGroup=$wrongGroup"
             )
             // An in-place update cannot move a notification's channel, so cancel it
             // first and mark the re-post quiet here: Android applies the cancel
             // asynchronously, so startAlarm may still see it posted. startAlarm keeps
-            // the mark unless this phone never showed it (then it alerts as new).
-            if (wrongChannel) {
+            // the mark unless this phone never showed it (then it alerts as new). A
+            // group move takes the same route, so it never depends on an in-place
+            // update carrying the notification out of its old stack.
+            if (wrongChannel || wrongGroup) {
                 cancelForRepost(spec.occurrenceId)
                 quietPosted.add(spec.occurrenceId)
             }
             startAlarm(spec, silent = true)
+            posted.remove(notifId(spec.occurrenceId))
         }
+        retireLegacySummary(posted)
         // Guarantee the foreground-start contract (we're started via
         // startForegroundService).
         bindForegroundOrStop()
+    }
+
+    /**
+     * Cancel the summary an older version posted for its single shared stack, once
+     * nothing is left in that stack. [remaining] is what the shade showed minus what
+     * this pass just re-posted elsewhere. Cancelling a summary also cancels every
+     * child still in its group (see [updateSummary]), so while anything else (an alarm
+     * from before the update) still sits there, the summary stays for a later pass.
+     */
+    private fun retireLegacySummary(remaining: Map<Int, PostedNag>) {
+        val summary = remaining[LEGACY_SUMMARY_ID] ?: return
+        if (!summary.groupKnown) return
+        val children = remaining.filterKeys { it != LEGACY_SUMMARY_ID }.values
+        if (children.any { it.group == LEGACY_GROUP_KEY }) return
+        nm.cancel(LEGACY_SUMMARY_ID)
     }
 
     /**
@@ -556,6 +584,10 @@ class AlarmService : Service() {
 
     private fun startAlarm(spec: AlarmSpec, silent: Boolean = false) {
         ensureChannels()
+        // An escalation of an unscheduled reminder leaves the Unscheduled stack (alarms
+        // are never stacked). Read the old placement before `active` forgets it.
+        val previous = active[spec.occurrenceId]
+        val movesStack = previous != null && groupFor(previous) != groupFor(spec)
         active[spec.occurrenceId] = spec
         nagLoops.update(spec.occurrenceId, if (spec.alarm) 0 else spec.soundIntervalSeconds)
         // Stamp the post time on first fire and keep it across incidental re-posts
@@ -596,6 +628,13 @@ class AlarmService : Service() {
         } else if (!silent || !shownBefore) {
             // A genuine fire, or this phone's first showing of it: it should alert.
             quietPosted.remove(spec.occurrenceId)
+        }
+        // A stack move is a cancel + re-post rather than an in-place update, as in
+        // refreshActive: otherwise the notification could stay in its old group, and
+        // cancelling that group's emptied summary would take it down with it.
+        if (movesStack && isPosted(spec.occurrenceId)) {
+            cancelForRepost(spec.occurrenceId)
+            if (silent) quietPosted.add(spec.occurrenceId)
         }
         val notif = buildNotification(spec)
         if (foregroundId == null) {
@@ -802,9 +841,17 @@ class AlarmService : Service() {
         alarmIds.remove(occurrenceId)
         silenceableIds.remove(occurrenceId)
         ringingSpecs.remove(occurrenceId)
-        val notif = buildNotification(downgraded)
-        if (foregroundId == occurrenceId) startForegroundOrPost(notifId(occurrenceId), notif)
-        else nm.notify(notifId(occurrenceId), notif)
+        if (groupFor(downgraded) != groupFor(spec)) {
+            // Back to a soft nag, an unscheduled reminder rejoins its stack. Moving it
+            // is a quiet cancel + re-post (see startAlarm), and nothing new happened
+            // to it, so it must not pop a banner.
+            quietPosted.add(occurrenceId)
+            repostOnChannel(occurrenceId, downgraded, null)
+        } else {
+            val notif = buildNotification(downgraded)
+            if (foregroundId == occurrenceId) startForegroundOrPost(notifId(occurrenceId), notif)
+            else nm.notify(notifId(occurrenceId), notif)
+        }
         nagLoops.update(occurrenceId, downgraded.soundIntervalSeconds)
         // Hand the ring to the newest alarm still going, exactly as `clear` does. This
         // was missed when that one was fixed, and the hole is the same shape: silencing
@@ -894,8 +941,8 @@ class AlarmService : Service() {
      * After a resync, bring live notifications in line with the server: pick up an
      * edited reminder's title/body (e.g. a rename) and any per-reminder shade-
      * prominence change. Title/body update in place (same channel); a prominence
-     * change that moves the channel needs a cancel + re-post (an in-place notify()
-     * won't move a notification's channel). Prominence applies to soft notifications
+     * change that moves the channel, or a schedule change that moves the stack, needs
+     * a cancel + re-post (an in-place notify() won't move a notification's channel). Prominence applies to soft notifications
      * only — alarms/escalations stay pinned to the alarm channel — but text updates
      * for everything. `postedAt` is retained so positions hold and no sound replays
      * (audio is separate). Notification tones and nag intervals update too; local
@@ -907,7 +954,11 @@ class AlarmService : Service() {
             val current = active[id] ?: continue
             val stored = AlarmStore.find(this, id) ?: continue
             val updated = current.refreshNotificationFrom(stored)
-            val channelChanged = channelFor(updated) != channelFor(current)
+            // A move between stacks (the reminder gained or lost its schedule) takes the
+            // same cancel + re-post as a channel move, rather than relying on an
+            // in-place update to carry it out of its old group.
+            val channelChanged = channelFor(updated) != channelFor(current) ||
+                groupFor(updated) != groupFor(current)
             active[id] = updated
             // Interval-only edits still replace the timer, without sounding on save.
             nagLoops.update(id, if (updated.alarm) 0 else updated.soundIntervalSeconds)
@@ -1032,10 +1083,11 @@ class AlarmService : Service() {
      */
     private fun updateGroupSummary() {
         updateSummary(
-            id = GROUP_SUMMARY_ID,
-            group = GROUP_KEY,
+            id = UNSCHEDULED_SUMMARY_ID,
+            group = GROUP_KEY_UNSCHEDULED,
             channel = CHANNEL_NORMAL,
-            count = active.values.count { groupFor(it) == GROUP_KEY },
+            count = active.values.count { groupFor(it) == GROUP_KEY_UNSCHEDULED },
+            title = "Unscheduled",
             text = "{{count}} active reminders",
         )
         updateSummary(
@@ -1043,13 +1095,15 @@ class AlarmService : Service() {
             group = GROUP_KEY_MINIMIZED,
             channel = CHANNEL_MINIMIZED,
             count = minimizedNags().size,
+            title = "Reminders",
             text = "{{count}} minimized reminders",
         )
     }
 
     /**
      * Post or cancel one group's summary. [count] is how many live notifications
-     * are posted in [group]; [text] is a catalog key taking a `count` parameter.
+     * are posted in [group]; [title] is a catalog key and [text] is one taking a
+     * `count` parameter.
      * The channel decides which shade section the collapsed stack sits in.
      *
      * Android only needs a summary once two or more notifications share the group,
@@ -1060,7 +1114,7 @@ class AlarmService : Service() {
      * reminder down with it. A summary left with one child is hidden by the shade,
      * which shows the child on its own.
      */
-    private fun updateSummary(id: Int, group: String, channel: String, count: Int, text: String) {
+    private fun updateSummary(id: Int, group: String, channel: String, count: Int, title: String, text: String) {
         if (count == 0) {
             nm.cancel(id)
             return
@@ -1068,7 +1122,7 @@ class AlarmService : Service() {
         if (count < 2) return
         ensureChannels()
         val summary = NotificationCompat.Builder(this, channel)
-            .setContentTitle(NativeText.text(this, "Reminders"))
+            .setContentTitle(NativeText.text(this, title))
             .setContentText(NativeText.text(this, text, mapOf("count" to count)))
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(AlarmAppearance.palette(this).accent)
@@ -1105,8 +1159,18 @@ class AlarmService : Service() {
         return nm.activeNotifications.any { it.id == id }
     }
 
-    /** What [ensureNags] reads back from the shade for one posted notification. */
-    private data class PostedNag(val title: String, val body: String, val channelId: String?)
+    /**
+     * What [ensureNags] reads back from the shade for one posted notification.
+     * [groupKnown] is false where the OS cannot be asked (before Android 6), so
+     * [group] says nothing there.
+     */
+    private data class PostedNag(
+        val title: String,
+        val body: String,
+        val channelId: String?,
+        val group: String? = null,
+        val groupKnown: Boolean = false
+    )
 
     /** The channel a soft nag belongs on right now: the quiet call channel during a call. */
     private fun softChannelFor(spec: AlarmSpec): String =
@@ -1133,16 +1197,22 @@ class AlarmService : Service() {
      * The notification group a firing is posted in, or null for none. The single
      * source for both [buildNotification] and the summary counts: a summary whose
      * count disagreed with its real children would linger as an empty row, or be
-     * cancelled under a live child (see [updateSummary]).
-     *
-     * Minimized soft nags share their own group, because one group cannot span the
-     * main and silent sections. During a call every firing moves to the
-     * call-deferred channel, which sits with the prominent group.
+     * cancelled under a live child (see [updateSummary]). The rule itself lives in
+     * [NotificationStack].
      */
-    private fun groupFor(spec: AlarmSpec): String {
-        if (isCallDeferred(spec)) return GROUP_KEY
-        return if (channelFor(spec) == CHANNEL_MINIMIZED) GROUP_KEY_MINIMIZED else GROUP_KEY
-    }
+    private fun groupFor(spec: AlarmSpec): String? = NotificationStack.groupFor(
+        alarm = spec.alarm,
+        minimized = channelFor(spec) == CHANNEL_MINIMIZED,
+        callDeferred = isCallDeferred(spec),
+        unscheduled = spec.unscheduled
+    )
+
+    /**
+     * The group a posted notification reports, with the compat library's own marker
+     * folded into "none": `setSilent` puts an otherwise ungrouped notification in a
+     * `"silent"` group so SystemUI can suppress its alert, and that is not a stack.
+     */
+    private fun postedGroup(group: String?): String? = group?.takeUnless { it == COMPAT_SILENT_GROUP }
 
     /** Cosmetic updates retain notification ids, posted times, and the existing sound loop. */
     private fun refreshAppearanceNotifications() {
@@ -1352,11 +1422,8 @@ class AlarmService : Service() {
         if (spec.ongoing) {
             builder.setDeleteIntent(reshowPending)
         }
-        // Bundle reminders under a group + summary so the shade collapses them into one
-        // stack instead of a row per reminder. Prominent and minimized reminders get
-        // separate groups, because one group cannot sit in both the main and the
-        // silent section. Minimized ones used to stay ungrouped, which left a long
-        // run of separate rows in the silent section.
+        // Stack unscheduled and minimized reminders under a group + summary; scheduled
+        // firings and alarms stay on their own rows (see groupFor for why).
         // GROUP_ALERT_CHILDREN keeps the (silent) summary from ever stealing a child's
         // heads-up / full-screen alert.
         builder.setGroup(groupFor(spec)).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
@@ -1615,8 +1682,9 @@ class AlarmService : Service() {
         silenceableIds.clear()
         ringingSpecs.clear()
         foregroundId = null
-        nm.cancel(GROUP_SUMMARY_ID)
+        nm.cancel(UNSCHEDULED_SUMMARY_ID)
         nm.cancel(MINIMIZED_SUMMARY_ID)
+        nm.cancel(LEGACY_SUMMARY_ID)
         dismissAlarmSurface(null)
         CarListRefresh.notifyChanged(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -1758,13 +1826,20 @@ class AlarmService : Service() {
         // that starts the process while already projecting can beat the flag by a moment.
         private const val CONNECT_GRACE_MS = 60_000L
         private const val SENTINEL_ID = 4201
-        // Group key + summary id that bundle the non-minimized reminders into one
-        // status-bar icon (see updateGroupSummary / buildNotification).
-        private const val GROUP_KEY = "ca.persistent.app.reminders"
-        private const val GROUP_SUMMARY_ID = 4202
+        // Older versions stacked every prominent reminder in this group and summary. A
+        // notification can outlive the process that posted it (an app update), so
+        // ensureNags moves any left in it and then retires the old summary.
+        private const val LEGACY_GROUP_KEY = "ca.persistent.app.reminders"
+        private const val LEGACY_SUMMARY_ID = 4202
+        // Group key + summary id that stack the unscheduled reminders (see groupFor).
+        private const val GROUP_KEY_UNSCHEDULED = NotificationStack.UNSCHEDULED
+        private const val UNSCHEDULED_SUMMARY_ID = 4204
+        // androidx NotificationCompat.Builder.setSilent's group for an otherwise
+        // ungrouped notification (NotificationCompat.GROUP_KEY_SILENT).
+        private const val COMPAT_SILENT_GROUP = "silent"
         // The same for the minimized reminders, which collapse into one stack in the
         // silent section of the shade.
-        private const val GROUP_KEY_MINIMIZED = "ca.persistent.app.reminders.minimized"
+        private const val GROUP_KEY_MINIMIZED = NotificationStack.MINIMIZED
         private const val MINIMIZED_SUMMARY_ID = 4203
         private const val VIBRATE_KEY = "__vibrate__"
 

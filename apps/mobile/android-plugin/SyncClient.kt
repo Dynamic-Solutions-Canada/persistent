@@ -104,7 +104,8 @@ object SyncClient {
             nagSoundTitle = nagSound?.optString("title") ?: "",
             reminderId = json.optString("reminderId", ""),
             canSilence = json.optBoolean("canSilence", false),
-            shadeProminence = json.optString("shadeProminence", "INHERIT")
+            shadeProminence = json.optString("shadeProminence", "INHERIT"),
+            unscheduled = json.optBoolean("unscheduled", false)
         )
     }
 

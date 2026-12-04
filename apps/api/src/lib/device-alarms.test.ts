@@ -275,3 +275,22 @@ test('device locale changes only escalation presentation, preserving identities,
   assert.notEqual(japaneseBody, englishBody)
   assert.deepEqual(japaneseSemantics, englishSemantics)
 })
+
+test('an unscheduled reminder marks its alarms, including the ::esc twin, for the unscheduled stack', () => {
+  const alarms = buildDeviceAlarms(
+    occurrence({ reminder: reminder({ schedule: { kind: 'none' } }) }),
+    new Date(scheduledFor.getTime() + 60_000),
+  )
+  assert.equal(alarms.length, 2)
+  assert.ok(alarms.every((alarm) => alarm.unscheduled === true))
+})
+
+test('a scheduled reminder is not marked unscheduled', () => {
+  const [main] = buildDeviceAlarms(
+    occurrence({
+      reminder: reminder({ schedule: { kind: 'daily', times: ['09:00'] } }),
+    }),
+    null,
+  )
+  assert.equal(main!.unscheduled, false)
+})

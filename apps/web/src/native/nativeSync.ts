@@ -103,6 +103,7 @@ function toScheduledAlarm(alarm: DeviceAlarm): ScheduledAlarm {
     reminderId: alarm.reminderId,
     canSilence: alarm.canSilence,
     shadeProminence: alarm.shadeProminence,
+    unscheduled: alarm.unscheduled ?? false,
   }
 }
 

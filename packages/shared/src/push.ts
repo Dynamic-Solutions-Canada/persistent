@@ -57,6 +57,11 @@ export const pushPayloadSchema = z.object({
   alarm: z.boolean().optional(),
   soundIntervalSeconds: z.number().int().nullable().optional(),
   scheduledFor: z.iso.datetime().optional(),
+  // The reminder has no schedule (`deviceAlarmSchema.unscheduled`). Unlike
+  // `shadeProminence` it travels: an unscheduled firing is minted the moment the
+  // reminder is saved, which is exactly when a phone that has not synced yet learns
+  // of it from this push, and it would otherwise land outside its stack.
+  unscheduled: z.boolean().optional(),
   // The reminder's own tone for whichever kind this push is (`soundChoiceSchema`,
   // flattened to two scalars because FCM data values are strings — an object would
   // arrive as "[object Object]"). Omitted when the reminder overrides nothing, so
