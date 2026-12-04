@@ -97,6 +97,17 @@ class AlarmService : Service() {
     )
     // The occurrence whose notification the foreground service is bound to.
     private var foregroundId: String? = null
+    // Overdue soft nags kept off the shade by [ShadeBudget]: not posted, not nagging,
+    // and not in [active], so every path that re-posts from [active] leaves them alone.
+    // They stay in [AlarmStore], so [ensureNags] and [fillFreedSlot] can bring them back,
+    // and the overflow summary counts them. Rebuilt by every [ensureNags] pass.
+    private val heldBack = LinkedHashSet<String>()
+    // The soft nags holding a slot in the shade budget, with when each came due. Not
+    // the same as the soft nags in [active]: a fresh process tracks only what it
+    // posted itself, while nags an earlier process posted are still on screen.
+    private val shadeShown = LinkedHashMap<String, Long>()
+    // Whether [shadeShown] and [heldBack] have been worked out in this process.
+    private var budgetKnown = false
 
     private val nm get() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -378,7 +389,7 @@ class AlarmService : Service() {
             for (id in active.keys) active[id]?.let { posted[notifId(id)] = PostedNag(it.title, it.body, null) }
         }
         val due = AlarmStore.all(this).filter {
-            !it.alarm && it.fireAtMs <= now && !it.occurrenceId.endsWith(AlarmReceiver.ESC_SUFFIX) &&
+            isDueSoftNag(it, now) &&
                 // ...and NOT something that is ringing as an escalation right now.
                 //
                 // An escalation fires as a separate `::esc` alarm but upgrades the BASE
@@ -405,7 +416,13 @@ class AlarmService : Service() {
                 // there: nothing is ringing in it, and no sound is playing either.
                 active[it.occurrenceId]?.alarm != true
         }
+        // Keep the shade inside Android's per-app limit (see ShadeBudget): decide once,
+        // for the whole pass, which soft nags are shown, and take the rest down first.
+        // Posting past the limit is refused, and a refused nag looked missing to the
+        // next pass, which posted it again: that loop is what froze the app.
+        val shownIds = applyShadeBudget(due, posted)
         for (spec in due) {
+            if (spec.occurrenceId !in shownIds) continue
             val shown = posted[notifId(spec.occurrenceId)]
             // Re-post if it's missing entirely, OR its title/body drifted from the
             // store (a web edit the worker just pulled). alertOnce keeps the update
@@ -447,6 +464,242 @@ class AlarmService : Service() {
         // Guarantee the foreground-start contract (we're started via
         // startForegroundService).
         bindForegroundOrStop()
+    }
+
+    /**
+     * Start tracking a soft nag that an earlier process posted and this one does not
+     * know, so a button on it works: after the process dies, its notifications stay in
+     * the shade while [active] starts empty, and Done's first tap (the confirm prompt)
+     * used to do nothing at all. Re-asserted quietly from [AlarmStore], as [ensureNags]
+     * would. Returns the live spec, or null when it is not a stored, posted soft nag.
+     */
+    private fun adoptPosted(occurrenceId: String): AlarmSpec? {
+        val stored = AlarmStore.find(this, occurrenceId) ?: return null
+        if (!isDueSoftNag(stored, System.currentTimeMillis()) || !isPosted(occurrenceId)) return null
+        android.util.Log.i("PersistAlarm", "adopting a nag posted by an earlier process occ=$occurrenceId")
+        // It is on screen and the user is acting on it: it keeps its slot even if the
+        // budget would rank it out. The next ensureNags pass settles the count.
+        ensureBudgetKnown()
+        shadeShown[occurrenceId] = dueAtOf(stored)
+        if (heldBack.remove(occurrenceId)) updateOverflowSummary()
+        startAlarm(stored, silent = true)
+        return active[occurrenceId]
+    }
+
+    /** Whether [spec] is an overdue soft nag (not an alarm, not an escalation timer). */
+    private fun isDueSoftNag(spec: AlarmSpec, now: Long): Boolean =
+        !spec.alarm && spec.fireAtMs <= now && !spec.occurrenceId.endsWith(AlarmReceiver.ESC_SUFFIX)
+
+    /**
+     * When [spec] came due, for ranking it against the shade budget: its stored fire
+     * time, so a nag's follow-ups (which re-stamp [postedAt]) do not make it look newer
+     * than one that came due later. A spec from a push carries no fire time (0): it is
+     * ranked by when it was posted, or as arriving now.
+     */
+    private fun dueAtOf(spec: AlarmSpec): Long =
+        spec.fireAtMs.takeIf { it > 0 } ?: postedAt[spec.occurrenceId] ?: System.currentTimeMillis()
+
+    /** The overdue soft nags in [AlarmStore] that compete for the shade budget. */
+    private fun dueSoftNags(): List<AlarmSpec> {
+        val now = System.currentTimeMillis()
+        // An escalation ringing now is an alarm, whatever its stored base entry says
+        // (see ensureNags).
+        return AlarmStore.all(this).filter { isDueSoftNag(it, now) && active[it.occurrenceId]?.alarm != true }
+    }
+
+    /**
+     * Decide, without posting anything, which soft nags hold a slot in the shade
+     * ([shadeShown]) and which are held back ([heldBack]), from the overdue [due] specs
+     * and the live soft nags.
+     *
+     * @return the ids that hold a slot.
+     */
+    private fun decideShadeBudget(due: List<AlarmSpec>): Set<String> {
+        val candidates = LinkedHashMap<String, ShadeBudget.Candidate>()
+        for (spec in due) candidates[spec.occurrenceId] = ShadeBudget.Candidate(spec.occurrenceId, dueAtOf(spec))
+        for (spec in active.values) {
+            if (spec.alarm) continue
+            candidates[spec.occurrenceId] = ShadeBudget.Candidate(spec.occurrenceId, dueAtOf(spec))
+        }
+        val limit = ShadeBudget.softLimit(active.values.count { it.alarm })
+        val shown = ShadeBudget.visible(candidates.values, limit).toSet()
+
+        shadeShown.clear()
+        heldBack.clear()
+        for ((id, candidate) in candidates) {
+            if (id in shown) shadeShown[id] = candidate.dueAtMs else heldBack.add(id)
+        }
+        budgetKnown = true
+        return shown
+    }
+
+    /**
+     * Make sure [shadeShown] and [heldBack] describe the shade. A fresh process knows
+     * neither until its first [ensureNags] pass; deciding from the store is enough for
+     * counting, and the next pass corrects what is actually posted.
+     */
+    private fun ensureBudgetKnown() {
+        if (!budgetKnown) decideShadeBudget(dueSoftNags())
+    }
+
+    /**
+     * Settle which soft nags this [ensureNags] pass shows, and take every other one
+     * down: a live one leaves [active], and one only the shade still shows (posted by
+     * an earlier process) is cancelled and dropped from [posted]. Rebuilds the overflow
+     * summary.
+     *
+     * @return the ids of the soft nags to show.
+     */
+    private fun applyShadeBudget(due: List<AlarmSpec>, posted: MutableMap<Int, PostedNag>): Set<String> {
+        val shown = decideShadeBudget(due)
+        var heldLive = false
+        for (id in heldBack.toList()) {
+            if (id in active) heldLive = true
+            // Only what is live or on screen needs taking down; for the rest, being
+            // in [heldBack] is enough, and hundreds of no-op cancels are not free.
+            val onScreen = posted.remove(notifId(id)) != null
+            if (id in active || onScreen) holdBack(id)
+        }
+        // The overflow summary stands for them, so they return quietly (see holdBack).
+        AlarmStore.markShownAll(this, heldBack)
+        if (heldBack.isNotEmpty()) {
+            android.util.Log.i("PersistAlarm", "shade budget: showing ${shown.size}, holding back ${heldBack.size}")
+        }
+        // Only when a live nag left a stack: in a fresh process `active` is empty, and
+        // recounting from it would cancel the stacks' summaries, which takes their
+        // children down too (see updateSummary).
+        if (heldLive) updateGroupSummary()
+        updateOverflowSummary()
+        return shown
+    }
+
+    /**
+     * Whether [spec] may be shown, run before [startAlarm] tracks it. Alarms and nags
+     * that already hold a slot always may. A new soft nag fits while the budget has
+     * room; a genuine fire also makes room by holding back the oldest shown nag (the
+     * newest belongs on screen), while a quiet restore that does not fit is held back
+     * itself.
+     */
+    private fun admitToShade(spec: AlarmSpec, silent: Boolean): Boolean {
+        val id = spec.occurrenceId
+        if (spec.alarm) {
+            // An alarm is never capped, and does not use a soft slot while it rings.
+            shadeShown.remove(id)
+            if (heldBack.remove(id)) updateOverflowSummary()
+            return true
+        }
+        if (id in active) return true
+        ensureBudgetKnown()
+        if (id in shadeShown) return true
+
+        val limit = ShadeBudget.softLimit(active.values.count { it.alarm })
+        val evict = ShadeBudget.evictFor(shadeShown.map { ShadeBudget.Candidate(it.key, it.value) }, limit)
+        if (evict == null || !silent) {
+            if (evict != null) holdBack(evict)
+            shadeShown[id] = dueAtOf(spec)
+            heldBack.remove(id)
+            updateOverflowSummary()
+            return true
+        }
+        holdBack(id)
+        updateOverflowSummary()
+        return false
+    }
+
+    /**
+     * Take a soft nag off the shade to stay within the budget, keeping it in
+     * [AlarmStore] (and its escalation timer armed) so it can return. Unlike [clear],
+     * nothing about the reminder itself changes: it is only not shown for now. It is
+     * marked shown, since the overflow summary stands for it, so it returns quietly.
+     */
+    private fun holdBack(occurrenceId: String) {
+        if (active.remove(occurrenceId) != null) {
+            confirming.remove(occurrenceId)
+            postedAt.remove(occurrenceId)
+            alertedAt.remove(occurrenceId)
+            heldByCall.remove(occurrenceId)
+            quietPosted.remove(occurrenceId)
+            activeIds.remove(occurrenceId)
+            android.util.Log.i("PersistAlarm", "shade budget: held back occ=$occurrenceId")
+        }
+        nagLoops.remove(occurrenceId)
+        cancelForRepost(occurrenceId)
+        shadeShown.remove(occurrenceId)
+        heldBack.add(occurrenceId)
+        AlarmStore.markShown(this, occurrenceId)
+        // The foreground service lost its notification if it was this one.
+        if (foregroundId == null) active.values.lastOrNull()?.let { bindForeground(it) }
+    }
+
+    /**
+     * Fill a slot that [clear] just freed: show the newest held-back nag, quietly,
+     * since it is not new, only newly visible. In a fresh process the slot owners are
+     * only known from the store, so every one of them not posted yet is shown.
+     */
+    private fun fillFreedSlot() {
+        val now = System.currentTimeMillis()
+        if (!budgetKnown) {
+            ensureBudgetKnown()
+            AlarmStore.markShownAll(this, heldBack)
+            val postedIds = postedNotificationIds()
+            val stored = AlarmStore.all(this).associateBy { it.occurrenceId }
+            for (id in shadeShown.keys.toList()) {
+                if (id in active || notifId(id) in postedIds) continue
+                stored[id]?.takeIf { isDueSoftNag(it, now) }?.let { startAlarm(it, silent = true) }
+            }
+            return
+        }
+        if (heldBack.isEmpty()) return
+        // One read of the store: a Done tap runs this on the main thread.
+        val stored = AlarmStore.all(this).associateBy { it.occurrenceId }
+        val waiting = heldBack.mapNotNull { id -> stored[id]?.takeIf { isDueSoftNag(it, now) } }
+        // Forget ones gone from the store (done elsewhere, or a resync dropped them).
+        heldBack.retainAll(waiting.map { it.occurrenceId }.toSet())
+        val newest = ShadeBudget.visible(waiting.map { ShadeBudget.Candidate(it.occurrenceId, dueAtOf(it)) }, 1)
+            .firstOrNull() ?: return
+        startAlarm(waiting.first { it.occurrenceId == newest }, silent = true)
+    }
+
+    /** The ids the OS reports posted for this app; empty where it cannot be asked (before Android 6). */
+    private fun postedNotificationIds(): Set<Int> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) nm.activeNotifications.map { it.id }.toSet()
+        else active.keys.map { notifId(it) }.toSet()
+
+    /**
+     * Post or cancel the one summary counting the nags held back by the shade budget.
+     * Ungrouped and quiet: it says the list is longer than the shade, it is not a
+     * reminder. Tapping it opens the app, whose Current list shows every one.
+     */
+    private fun updateOverflowSummary() {
+        val count = heldBack.size
+        if (count == 0) {
+            nm.cancel(OVERFLOW_SUMMARY_ID)
+            return
+        }
+        ensureChannels()
+        val open = PendingIntent.getActivity(
+            this,
+            OVERFLOW_SUMMARY_ID,
+            Intent(this, MainActivity::class.java)
+                .setAction(Intent.ACTION_MAIN)
+                .putExtra(RequestNotifier.EXTRA_OPEN_PATH, "/")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val summary = NotificationCompat.Builder(this, CHANNEL_NORMAL)
+            .setContentTitle(NativeText.text(this, "More reminders are waiting"))
+            .setContentText(NativeText.text(this, "Not shown here: {{count}}. Open the app to see them all.", mapOf("count" to count)))
+            .setSmallIcon(R.drawable.ic_stat)
+            .setColor(AlarmAppearance.palette(this).accent)
+            .setContentIntent(open)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            // Below every reminder: the shade orders by sort key within a section.
+            .setSortKey("~")
+            .setOngoing(true)
+            .build()
+        nm.notify(OVERFLOW_SUMMARY_ID, summary)
     }
 
     /**
@@ -556,6 +809,11 @@ class AlarmService : Service() {
         // schedule; then deliver the follow-up that was due.
         startAlarm(spec, silent = true)
         bindForegroundOrStop()
+        // Held back by the shade budget: it is not shown, so it does not nag either.
+        if (occurrenceId !in active) {
+            NagWakeups.cancel(this, occurrenceId)
+            return
+        }
         reNotify(occurrenceId)
     }
 
@@ -584,6 +842,7 @@ class AlarmService : Service() {
 
     private fun startAlarm(spec: AlarmSpec, silent: Boolean = false) {
         ensureChannels()
+        if (!admitToShade(spec, silent)) return
         // An escalation of an unscheduled reminder leaves the Unscheduled stack (alarms
         // are never stacked). Read the old placement before `active` forgets it.
         val previous = active[spec.occurrenceId]
@@ -776,7 +1035,7 @@ class AlarmService : Service() {
      * nagging while the user is asked to confirm.
      */
     private fun setConfirming(occurrenceId: String, confirm: Boolean) {
-        val spec = active[occurrenceId] ?: return
+        val spec = active[occurrenceId] ?: adoptPosted(occurrenceId) ?: return
         if (confirm) confirming.add(occurrenceId) else confirming.remove(occurrenceId)
         val notif = buildNotification(spec)
         if (foregroundId == occurrenceId) startForegroundOrPost(notifId(occurrenceId), notif)
@@ -1637,6 +1896,12 @@ class AlarmService : Service() {
         AlarmPlugin.cancelAlarm(this, escId)
         AlarmStore.remove(this, escId)
 
+        // A slot opened: the newest held-back nag takes it.
+        shadeShown.remove(occurrenceId)
+        heldBack.remove(occurrenceId)
+        fillFreedSlot()
+        updateOverflowSummary()
+
         if (active.isEmpty()) {
             clearAll()
             return
@@ -1682,8 +1947,12 @@ class AlarmService : Service() {
         silenceableIds.clear()
         ringingSpecs.clear()
         foregroundId = null
+        heldBack.clear()
+        shadeShown.clear()
+        budgetKnown = false
         nm.cancel(UNSCHEDULED_SUMMARY_ID)
         nm.cancel(MINIMIZED_SUMMARY_ID)
+        nm.cancel(OVERFLOW_SUMMARY_ID)
         nm.cancel(LEGACY_SUMMARY_ID)
         dismissAlarmSurface(null)
         CarListRefresh.notifyChanged(this)
@@ -1841,6 +2110,8 @@ class AlarmService : Service() {
         // silent section of the shade.
         private const val GROUP_KEY_MINIMIZED = NotificationStack.MINIMIZED
         private const val MINIMIZED_SUMMARY_ID = 4203
+        // The one summary counting the soft nags [ShadeBudget] holds back.
+        private const val OVERFLOW_SUMMARY_ID = 4205
         private const val VIBRATE_KEY = "__vibrate__"
 
         // What's currently showing (and which of those are ringing as an alarm), so

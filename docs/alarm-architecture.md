@@ -628,6 +628,12 @@ hold and no sound replays):
   the interval cancels follow-ups while leaving the notification present. Local
   escalation and silence state survive this refresh.
 
+### The shade budget
+
+Android refuses an app's notifications past about 50 (`Package has already posted or enqueued 51 notifications`), and a refused post is silent to the app. `ensureNags` judges "missing" against what the OS reports, so before this budget it re-posted every refused nag on each pass, and a backlog of a few hundred overdue firings flooded the main thread until the app stopped responding.
+
+`ShadeBudget` (pure, unit tested in `android-tests/`) caps the soft nags shown: alarms are never capped, and soft nags get 40 less the live alarms (minimum 10), newest first, which leaves room for the placeholder, the three summaries and share-request notifications. The service keeps the rest in `heldBack`, outside `active`, so no path that re-posts from `active` (refresh, restyle, car mirror, nag loops) can show them. Each `ensureNags` pass decides the visible set once, holds back and cancels everything outside it before posting, and rebuilds the overflow summary (`OVERFLOW_SUMMARY_ID`). A genuine fire past the cap holds back the oldest shown nag instead; a quiet restore that does not fit is held back itself. Clearing a shown nag promotes the newest held-back one, quietly (held-back firings are marked shown). Held-back firings stay in `AlarmStore`, so their escalation timers still fire, and an escalation is admitted as an alarm. A fresh process works the budget out from the store before its first pass, so a Done in it still promotes the right nag, and a button on a nag an earlier process posted adopts it from the store (`adoptPosted`) instead of doing nothing. See [notification behavior §4c](notification-behavior.md#4c-a-backlog-larger-than-the-android-shade).
+
 ## Android Auto
 
 A fired reminder is invisible while the user is driving with Android Auto (AA), so

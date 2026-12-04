@@ -108,6 +108,13 @@ object AlarmStore {
         prefs(context).edit().putStringSet(KEY_SHOWN, shown + occurrenceId).apply()
     }
 
+    /** [markShown] for many occurrences in one write (the shade budget holds back hundreds at once). */
+    fun markShownAll(context: Context, occurrenceIds: Collection<String>) {
+        val shown = shownIds(context)
+        if (shown.containsAll(occurrenceIds)) return
+        prefs(context).edit().putStringSet(KEY_SHOWN, shown + occurrenceIds).apply()
+    }
+
     /** Whether this phone has already shown this occurrence's notification. */
     fun wasShown(context: Context, occurrenceId: String): Boolean = occurrenceId in shownIds(context)
 

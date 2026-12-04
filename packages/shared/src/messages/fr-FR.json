@@ -1037,5 +1037,7 @@
   "empty.firings.description": "Chaque déclenchement et le moment où il a été traité apparaissent ici.",
   "empty.shared-with-me.title": "Rien n’est partagé avec vous",
   "empty.other-apps.title": "Aucune autre application",
-  "about.open-logs-folder": "Ouvrir le dossier des journaux"
+  "about.open-logs-folder": "Ouvrir le dossier des journaux",
+  "More reminders are waiting": "D’autres rappels vous attendent",
+  "Not shown here: {{count}}. Open the app to see them all.": "Non affichés ici : {{count}}. Ouvrez l’app pour les voir tous."
 }

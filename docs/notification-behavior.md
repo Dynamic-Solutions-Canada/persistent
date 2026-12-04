@@ -343,6 +343,20 @@ The one exception is an **escalation**, which outranks recency: it is ringing an
 alarm right now. It is also the only firing that gets a loud card
 (`firingTone.ts`), so urgency is graded the same way in both places.
 
+### 4c. A backlog larger than the Android shade
+
+Android refuses an app's notifications past about 50 at a time. On Android, every
+alarm is always shown, and the newest soft nags fill what is left (40 less the alarms
+ringing, never fewer than 10; `ShadeBudget.kt`). The older ones are held back: not posted
+and not nagging, and counted on one quiet "More reminders are waiting" notification that
+opens the app. They are still unconfirmed: the in-app Current list shows every one,
+escalation still applies to them, and confirming a shown nag brings the newest held-back
+one into the shade, quietly, since nothing new happened to it.
+
+Before this, a refused post looked to the next keep-alive pass like a nag that had
+vanished, so it was posted again; a backlog of a few hundred overdue reminders turned
+that into a loop that froze the app.
+
 ### 4b. Several alarms ringing at once are a queue you can move through
 
 Independent occurrences mean several can be **ringing** at the same time — an

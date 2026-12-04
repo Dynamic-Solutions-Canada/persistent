@@ -1037,5 +1037,7 @@
   "empty.firings.description": "Hier erscheint jede Auslösung und wann sie erledigt wurde.",
   "empty.shared-with-me.title": "Nichts mit dir geteilt",
   "empty.other-apps.title": "Keine weiteren Apps",
-  "about.open-logs-folder": "Protokollordner öffnen"
+  "about.open-logs-folder": "Protokollordner öffnen",
+  "More reminders are waiting": "Weitere Erinnerungen warten",
+  "Not shown here: {{count}}. Open the app to see them all.": "Hier nicht angezeigt: {{count}}. Öffne die App, um alle zu sehen."
 }

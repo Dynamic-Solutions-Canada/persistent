@@ -1037,5 +1037,7 @@
   "empty.firings.description": "Each firing and when it was handled show here.",
   "empty.shared-with-me.title": "Nothing shared with you",
   "empty.other-apps.title": "No other apps",
-  "about.open-logs-folder": "Open logs folder"
+  "about.open-logs-folder": "Open logs folder",
+  "More reminders are waiting": "More reminders are waiting",
+  "Not shown here: {{count}}. Open the app to see them all.": "Not shown here: {{count}}. Open the app to see them all."
 }

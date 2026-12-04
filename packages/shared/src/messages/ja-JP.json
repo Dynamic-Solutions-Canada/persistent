@@ -1037,5 +1037,7 @@
   "empty.firings.description": "各通知と対応した日時がここに表示されます。",
   "empty.shared-with-me.title": "共有されたものはありません",
   "empty.other-apps.title": "ほかのアプリはありません",
-  "about.open-logs-folder": "ログ フォルダーを開く"
+  "about.open-logs-folder": "ログ フォルダーを開く",
+  "More reminders are waiting": "ほかにもリマインダーがあります",
+  "Not shown here: {{count}}. Open the app to see them all.": "ここに表示されていないもの：{{count}} 件。アプリを開くとすべて確認できます。"
 }

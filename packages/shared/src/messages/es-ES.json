@@ -1037,5 +1037,7 @@
   "empty.firings.description": "Aquí aparecerá cada activación y cuándo se atendió.",
   "empty.shared-with-me.title": "No hay nada compartido contigo",
   "empty.other-apps.title": "No hay otras aplicaciones",
-  "about.open-logs-folder": "Abrir carpeta de registros"
+  "about.open-logs-folder": "Abrir carpeta de registros",
+  "More reminders are waiting": "Hay más recordatorios pendientes",
+  "Not shown here: {{count}}. Open the app to see them all.": "No se muestran aquí: {{count}}. Abre la app para verlos todos."
 }

@@ -1037,5 +1037,7 @@
   "empty.firings.description": "每次触发及其处理时间会显示在这里。",
   "empty.shared-with-me.title": "没有与你共享的内容",
   "empty.other-apps.title": "没有其他应用",
-  "about.open-logs-folder": "打开日志文件夹"
+  "about.open-logs-folder": "打开日志文件夹",
+  "More reminders are waiting": "还有更多提醒在等待",
+  "Not shown here: {{count}}. Open the app to see them all.": "此处未显示：{{count}} 个。打开应用查看全部。"
 }
