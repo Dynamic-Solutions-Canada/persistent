@@ -1,0 +1,1 @@
+- Reminders without a schedule now sit together in their own group in the notification shade, so a reminder that has just come due is easier to notice.

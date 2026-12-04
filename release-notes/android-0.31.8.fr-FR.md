@@ -1,0 +1,1 @@
+- Les rappels sans programmation sont désormais regroupés à part dans le volet des notifications, pour mieux repérer un rappel qui vient d’arriver à échéance.

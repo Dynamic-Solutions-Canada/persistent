@@ -1,0 +1,1 @@
+- Los recordatorios sin horario ahora se agrupan aparte en el panel de notificaciones, así es más fácil ver un recordatorio que acaba de vencer.

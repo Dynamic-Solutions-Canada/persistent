@@ -1,0 +1,1 @@
+- Erinnerungen ohne Zeitplan stehen jetzt in einer eigenen Gruppe im Benachrichtigungsbereich, damit Sie eine gerade fällige Erinnerung leichter bemerken.

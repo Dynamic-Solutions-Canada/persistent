@@ -1,0 +1,1 @@
+- Lembretes sem programação agora ficam agrupados à parte no painel de notificações, para que um lembrete que acabou de vencer chame mais atenção.
