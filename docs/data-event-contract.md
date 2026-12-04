@@ -110,6 +110,15 @@ carries a denormalized copy of its reminder — whereas active ("what is nagging
 and upcoming ("what is next") are small by construction and still return whole
 with `nextCursor: null`.
 
+Search filters History through `POST /api/occurrences/history/search` with
+`{ q, cursor? }` (`historySearchSchema`, at most 200 characters): a POST so the
+term stays out of the URL that the server's access log records. The server
+matches the reminders the person can see with the same rule the web uses for its
+in-memory lists (`reminderMatchesSearch` in `packages/shared/src/search.ts`:
+every word, case- and accent-insensitive, in the title, details, checklist items
+or medication names) and pages only their firings. The API does not log the term,
+and the web keeps search results out of the persisted offline cache.
+
 The occurrence's reminder projection includes `hideCheckedItems`. History cards
 use it with that occurrence's checked ids so they draw the same collapsed
 checklist preview as Current and Upcoming.

@@ -46,6 +46,7 @@ export const PERMISSION_GUIDE_OFFERED_KEY =
 /** The direct-build-to-Play notice was seen (`native/DirectBuildMigrationNotice.tsx`). */
 export const PLAY_MIGRATION_NOTICE_SEEN_KEY =
   'persistent-play-migration-notice-seen'
+export const LIST_VIEW_KEY = 'persistent.lists.view'
 
 /** Every key, with its kind. A key missing here is a bug: reset could not see it. */
 export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
@@ -69,6 +70,11 @@ export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
     key: PLAY_MIGRATION_NOTICE_SEEN_KEY,
     kind: 'preference',
     holds: 'notice seen',
+  },
+  {
+    key: LIST_VIEW_KEY,
+    kind: 'preference',
+    holds: 'each list’s sort, grouping and filters',
   },
   { key: OFFLINE_SESSION_KEY, kind: 'session', holds: 'offline identity' },
   { key: QUERY_CACHE_KEY, kind: 'cache', holds: 'offline data' },

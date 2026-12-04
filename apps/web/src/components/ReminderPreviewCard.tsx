@@ -121,7 +121,10 @@ export function ReminderPreviewCard({
       )}
       {afterWhen}
       {secondary && (
-        <Typography level="body-xs" sx={{ color: 'text.tertiary' }}>
+        <Typography
+          level="body-xs"
+          sx={{ color: 'neutral.500', fontWeight: 400 }}
+        >
           {secondary}
         </Typography>
       )}

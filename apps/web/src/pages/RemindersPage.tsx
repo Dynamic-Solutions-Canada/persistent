@@ -23,16 +23,17 @@ import { tr } from '../localization/i18n.js'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import { SectionHeading } from '../components/SectionHeading.js'
+import { useAttentionList } from '../data/lists.js'
+import { useListView } from '../lib/listView.js'
+import { arrangeList } from '../lib/listArrange.js'
+import { ListViewControl } from '../components/ListViewControl.js'
+import { GroupedList } from '../components/GroupedList.js'
 import { IncomingRequests } from '../components/IncomingRequests.js'
 import { CreateFab } from '../components/CreateFab.js'
 import { besideCreateFab } from '../lib/fixedControlSizes.js'
-import { useReminders } from '../data/reminders.js'
-import { useActiveOccurrences } from '../data/occurrences.js'
-import { compareFirings } from '../lib/firingOrder.js'
 import { useSettings } from '../settings/useSettings.js'
 import { AttentionReminderCard } from '../components/AttentionReminderCard.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
-import { useReceivedShares } from '../data/shares.js'
 import { useAuth } from '../auth/useAuth.js'
 import { useSentAssignments } from '../data/assignments.js'
 import Button from '@mui/joy/Button'
@@ -42,34 +43,15 @@ import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded'
 
 export function RemindersPage() {
   useTranslation()
-  const reminders = useReminders()
-  const active = useActiveOccurrences()
-  const received = useReceivedShares()
+  const attention = useAttentionList()
+  const [view, setView] = useListView('current')
+  const arranged = arrangeList('current', attention.items, view)
   const sentAssignments = useSentAssignments()
   const { user } = useAuth()
   const { timeFormat } = useSettings()
 
-  // Every active occurrence is its own attention card — a reminder with several
-  // times of day can have more than one pending at once, each acked separately.
-  const reminderById = new Map((reminders.data ?? []).map((r) => [r.id, r]))
-  for (const share of received.data ?? []) {
-    if (share.editableReminder)
-      reminderById.set(share.id, share.editableReminder)
-  }
-  const attention = (active.data ?? [])
-    .flatMap((occurrence) => {
-      const reminder = reminderById.get(occurrence.reminderId)
-      return reminder ? [{ reminder, occurrence }] : []
-    })
-    // Escalations first, then whatever fired most recently (see firingOrder.ts).
-    .sort((a, b) => compareFirings(a.occurrence, b.occurrence))
-
   return (
-    <PullToRefresh
-      onRefresh={() =>
-        Promise.all([reminders.refetch(), active.refetch(), received.refetch()])
-      }
-    >
+    <PullToRefresh onRefresh={() => attention.refetch().then(() => undefined)}>
       <Stack spacing={3}>
         {/* Requests come first: answering them is the one thing here that can
             add to the list below, and a request's push opens this screen. */}
@@ -78,15 +60,24 @@ export function RemindersPage() {
           <SectionHeading
             title={tr('Current')}
             subtitle={tr('Reminders still waiting to be confirmed.')}
+            action={
+              attention.items.length > 0 ? (
+                <ListViewControl
+                  list="current"
+                  view={view}
+                  onChange={setView}
+                />
+              ) : undefined
+            }
           />
 
-          {(reminders.isLoading || received.isLoading) && (
+          {attention.isLoading && (
             <Typography level="body-sm">{tr('Loading…')}</Typography>
           )}
           {/* An empty Current is the *good* state — everything is confirmed — so it
               says so and points at the tab that has something to show, rather than
               reading like an error or an empty app. */}
-          {reminders.data && received.data && attention.length === 0 && (
+          {attention.ready && attention.items.length === 0 && (
             <EmptyState
               icon={<DoneAllRoundedIcon />}
               title={tr('empty.current.title')}
@@ -96,24 +87,19 @@ export function RemindersPage() {
             />
           )}
 
-          <Stack spacing={1.5}>
-            {attention.map(({ reminder, occurrence }) => (
+          <GroupedList
+            groups={arranged.groups}
+            renderItem={({ reminder, occurrence, received }) => (
               <AttentionReminderCard
                 key={occurrence.id}
                 reminder={reminder}
                 occurrence={occurrence}
-                received={received.data?.some(
-                  (share) => share.id === reminder.id,
-                )}
+                received={received}
                 timeFormat={timeFormat}
-                timeZone={
-                  received.data?.some((share) => share.id === reminder.id)
-                    ? user?.timeZone
-                    : undefined
-                }
+                timeZone={received ? user?.timeZone : undefined}
               />
-            ))}
-          </Stack>
+            )}
+          />
         </Stack>
 
         {sentAssignments.data && sentAssignments.data.length > 0 && (

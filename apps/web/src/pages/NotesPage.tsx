@@ -25,40 +25,34 @@ import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { CreateFab } from '../components/CreateFab.js'
+import { useNotesList } from '../data/lists.js'
+import { useListView, withoutFilters } from '../lib/listView.js'
+import { arrangeList } from '../lib/listArrange.js'
+import {
+  ListViewControl,
+  ListViewHiddenNotice,
+} from '../components/ListViewControl.js'
 import { NotesSection } from '../components/NotesSection.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
-import { useReminders } from '../data/reminders.js'
-import { isNote } from '../lib/notes.js'
-import { useReceivedShares } from '../data/shares.js'
-import {
-  receivedReminderIds,
-  receivedReminders,
-} from '../lib/receivedReminders.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
 import StickyNote2RoundedIcon from '@mui/icons-material/StickyNote2Rounded'
 
 export function NotesPage() {
   useTranslation()
-  const reminders = useReminders()
-  const received = useReceivedShares()
-  const allReminders = [
-    ...(reminders.data ?? []),
-    ...receivedReminders(received.data ?? []),
-  ]
-  const notes = allReminders.filter(isNote)
+  const notes = useNotesList()
+  const [view, setView] = useListView('notes')
+  const arranged = arrangeList('notes', notes.items, view)
 
   return (
-    <PullToRefresh
-      onRefresh={() => Promise.all([reminders.refetch(), received.refetch()])}
-    >
+    <PullToRefresh onRefresh={() => notes.refetch().then(() => undefined)}>
       <Stack spacing={3}>
         <Stack spacing={1.5}>
-          {(reminders.isLoading || received.isLoading) && (
+          {notes.isLoading && (
             <Typography level="body-sm">{tr('Loading…')}</Typography>
           )}
           {/* The tab is always shown, so an empty Notes explains itself and points
               at the New note button rather than showing a bare heading. */}
-          {reminders.data && received.data && notes.length === 0 && (
+          {notes.ready && notes.items.length === 0 && (
             <>
               <SectionHeading
                 title={tr('Notes')}
@@ -78,8 +72,17 @@ export function NotesPage() {
 
           {/* Carries its own heading, so this page adds none above it. */}
           <NotesSection
-            reminders={allReminders}
-            receivedIds={receivedReminderIds(received.data ?? [])}
+            notes={notes.items}
+            groups={arranged.groups}
+            action={
+              <ListViewControl list="notes" view={view} onChange={setView} />
+            }
+            notice={
+              <ListViewHiddenNotice
+                hidden={arranged.hidden}
+                onShowAll={() => setView(withoutFilters(view))}
+              />
+            }
           />
         </Stack>
 

@@ -19,6 +19,7 @@ import { SignInPage } from './pages/SignInPage.js'
 import { RemindersPage } from './pages/RemindersPage.js'
 import { UpcomingPage } from './pages/UpcomingPage.js'
 import { NotesPage } from './pages/NotesPage.js'
+import { SearchPage } from './pages/SearchPage.js'
 import { ReminderDialogLink } from './components/ReminderDialogLink.js'
 import { AssignmentsPage } from './pages/AssignmentsPage.js'
 import { HistoryPage } from './pages/HistoryPage.js'
@@ -104,6 +105,7 @@ export function App() {
             {/* Routed unconditionally even though its tab is hidden without notes: a saved
               note lands here, and a link to it must not fall through to Current. */}
             <Route path="/notes" element={<NotesPage />} />
+            <Route path="/search" element={<SearchPage />} />
             <Route
               path="/reminders/new"
               element={<ReminderDialogLink kind="new" />}

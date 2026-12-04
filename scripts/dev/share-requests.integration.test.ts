@@ -406,6 +406,22 @@ test('share and assignment requests grant nothing until accepted', async () => {
       }),
       0,
     )
+
+    // History search (POST, term in the body) finds only what each person can
+    // see: the owner finds their acknowledged reminder, a stranger finds nothing.
+    await prisma.reminderOccurrence.updateMany({
+      where: { reminderId: reminder.id },
+      data: { status: 'ACKNOWLEDGED', acknowledgedAt: new Date() },
+    })
+    const search = async (cookie: string, q: string) =>
+      (
+        (await (
+          await call('POST', '/api/occurrences/history/search', cookie, { q })
+        ).json()) as { occurrences: Array<{ reminderId: string }> }
+      ).occurrences.map((occurrence) => occurrence.reminderId)
+    assert.ok((await search(owner.cookie, 'chm ORDERS')).includes(reminder.id))
+    assert.deepEqual(await search(stranger.cookie, 'chm'), [])
+    assert.deepEqual(await search(owner.cookie, 'no such words'), [])
   } finally {
     await prisma.user.deleteMany()
     server.close()

@@ -23,6 +23,7 @@ import Sheet from '@mui/joy/Sheet'
 import Typography from '@mui/joy/Typography'
 import IconButton from '@mui/joy/IconButton'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline'
+import SearchIcon from '@mui/icons-material/Search'
 import { BottomNav } from './BottomNav.js'
 import { BrandMark } from './BrandMark.js'
 import { GetTheAppButton, NativeAppsPromoBanner } from './GetTheApp.js'
@@ -77,6 +78,20 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </Box>
         <Box sx={{ flex: 1 }} />
         <GetTheAppButton />
+        {/* Search covers every list, so it lives in the bar every screen shares.
+            Plain like Help: it only navigates, so it must not outrank Done. */}
+        <IconButton
+          component={RouterLink}
+          to="/search"
+          variant="plain"
+          color="neutral"
+          size="sm"
+          aria-label={tr('Search')}
+          title={tr('Search')}
+          sx={{ ml: 0.5 }}
+        >
+          <SearchIcon />
+        </IconButton>
         <IconButton
           component={RouterLink}
           to="/help"

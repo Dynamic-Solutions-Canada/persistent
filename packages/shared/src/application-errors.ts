@@ -107,6 +107,7 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
   'Invitation not found.': 'error.invitation-not-found',
   'Share not found.': 'error.share-not-found',
   'Request not found.': 'error.request-not-found',
+  'Invalid search.': 'error.invalid-search',
   'Invalid or duplicate Linux artifact':
     'error.invalid-or-duplicate-linux-artifact',
   'Pick at least one time of day.': 'error.pick-at-least-one-time-of-day',
@@ -234,6 +235,7 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
   'error.invitation-not-found': 'Invitation not found.',
   'error.share-not-found': 'Share not found.',
   'error.request-not-found': 'Request not found.',
+  'error.invalid-search': 'Invalid search.',
   'error.invalid-or-duplicate-linux-artifact':
     'Invalid or duplicate Linux artifact',
   'error.pick-at-least-one-time-of-day': 'Pick at least one time of day.',

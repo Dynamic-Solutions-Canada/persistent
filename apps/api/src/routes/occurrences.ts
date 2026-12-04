@@ -16,6 +16,10 @@ import {
   MAX_SNOOZE_MINUTES,
   snoozeInputSchema,
   todoItems,
+  historySearchSchema,
+  reminderMatchesSearch,
+  searchTerms,
+  type Occurrence,
   type OccurrenceStatus,
   type TypeData,
 } from '@persistent/shared'
@@ -79,40 +83,7 @@ occurrencesRouter.get('/', async (request, response) => {
         ? request.query.cursor
         : undefined
 
-    const rows = await prisma.reminderOccurrence.findMany({
-      where: {
-        OR: [
-          { userId },
-          { reminder: { shares: { some: { recipientId: userId } } } },
-        ],
-        status: { in: HISTORY_STATUSES },
-      },
-      include: {
-        reminder: true,
-        recipientAlerts: { where: { recipientId: userId } },
-      },
-      // A *total* ordering, deliberately. One reminder can't have two firings at
-      // the same instant (@@unique([reminderId, scheduledFor])), but *different*
-      // reminders routinely share one — every reminder set to 09:00 fires
-      // together — and history spans all of them. A cursor into a partially
-      // ordered set silently skips or repeats the rows sharing the boundary
-      // value, so the id tiebreak is what makes each page exact.
-      orderBy: [{ scheduledFor: 'desc' }, { id: 'desc' }],
-      // One extra row answers "is there another page?" without a second count
-      // query; it is sliced off before serializing.
-      take: HISTORY_PAGE_SIZE + 1,
-      // `skip: 1` steps past the cursor row itself — the client already has it.
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    })
-
-    const hasMore = rows.length > HISTORY_PAGE_SIZE
-    const page = hasMore ? rows.slice(0, HISTORY_PAGE_SIZE) : rows
-    response.json({
-      occurrences: page.map((row) =>
-        toOccurrence(occurrenceForActor(row, userId, row.recipientAlerts[0])),
-      ),
-      nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
-    })
+    response.json(await historyPage(userId, cursor, null))
     return
   }
 
@@ -613,4 +584,103 @@ async function silenceEverywhere(
     ),
     alarm: false,
   })
+}
+
+/**
+ * POST /api/occurrences/history/search, body `{ q, cursor? }`: History filtered
+ * by a search, paged like History. A POST so the term travels in the body: the
+ * server's access log records request URLs, and a search can be as personal as a
+ * medication name. The term is never logged.
+ */
+occurrencesRouter.post('/history/search', async (request, response) => {
+  const userId = requireUserId(request)
+  const parsed = historySearchSchema.safeParse(request.body ?? {})
+  if (!parsed.success) throw badRequest('Invalid search.')
+  const terms = searchTerms(parsed.data.q)
+  if (terms.length === 0) {
+    response.json({ occurrences: [], nextCursor: null })
+    return
+  }
+  const matchingIds = await matchingReminderIds(userId, terms)
+  response.json(
+    await historyPage(userId, parsed.data.cursor || undefined, matchingIds),
+  )
+})
+
+/**
+ * One page of History for this person, newest first, optionally limited to the
+ * given reminders (a search). Owned firings and firings of reminders shared with
+ * them, each with their own alert state.
+ */
+async function historyPage(
+  userId: string,
+  cursor: string | undefined,
+  reminderIds: string[] | null,
+): Promise<{ occurrences: Occurrence[]; nextCursor: string | null }> {
+  const rows = await prisma.reminderOccurrence.findMany({
+    where: {
+      OR: [
+        { userId },
+        { reminder: { shares: { some: { recipientId: userId } } } },
+      ],
+      status: { in: HISTORY_STATUSES },
+      ...(reminderIds ? { reminderId: { in: reminderIds } } : {}),
+    },
+    include: {
+      reminder: true,
+      recipientAlerts: { where: { recipientId: userId } },
+    },
+    // A *total* ordering, deliberately. One reminder can't have two firings at
+    // the same instant (@@unique([reminderId, scheduledFor])), but *different*
+    // reminders routinely share one — every reminder set to 09:00 fires
+    // together — and history spans all of them. A cursor into a partially
+    // ordered set silently skips or repeats the rows sharing the boundary
+    // value, so the id tiebreak is what makes each page exact.
+    orderBy: [{ scheduledFor: 'desc' }, { id: 'desc' }],
+    // One extra row answers "is there another page?" without a second count
+    // query; it is sliced off before serializing.
+    take: HISTORY_PAGE_SIZE + 1,
+    // `skip: 1` steps past the cursor row itself — the client already has it.
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+  })
+
+  const hasMore = rows.length > HISTORY_PAGE_SIZE
+  const page = hasMore ? rows.slice(0, HISTORY_PAGE_SIZE) : rows
+  return {
+    occurrences: page.map((row) =>
+      toOccurrence(occurrenceForActor(row, userId, row.recipientAlerts[0])),
+    ),
+    nextCursor: hasMore ? (page[page.length - 1]?.id ?? null) : null,
+  }
+}
+
+/**
+ * Ids of the reminders this person can see (owned or shared with them) that
+ * match every search term. Matching runs here rather than in SQL so History
+ * finds exactly what the web's in-memory search finds (`reminderMatchesSearch`).
+ */
+async function matchingReminderIds(
+  userId: string,
+  terms: readonly string[],
+): Promise<string[]> {
+  const reminders = await prisma.reminder.findMany({
+    where: {
+      OR: [{ userId }, { shares: { some: { recipientId: userId } } }],
+    },
+    select: {
+      id: true,
+      title: true,
+      details: true,
+      type: true,
+      typeData: true,
+    },
+  })
+  return reminders
+    .filter((reminder) =>
+      reminderMatchesSearch(
+        { ...reminder, typeData: reminder.typeData as TypeData },
+        terms,
+      ),
+    )
+    .map((reminder) => reminder.id)
 }

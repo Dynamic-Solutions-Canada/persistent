@@ -15,41 +15,21 @@ import { tr } from '../localization/i18n.js'
 import Button from '@mui/joy/Button'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
-import { todoItems, todoProgress } from '@persistent/shared'
-import type { Occurrence } from '@persistent/shared'
 import { usePastOccurrences } from '../data/occurrences.js'
-import { formatWhen } from '../lib/datetime.js'
 import { useSettings } from '../settings/useSettings.js'
-import { ReminderPreviewCard } from '../components/ReminderPreviewCard.js'
-import { StatusChip } from '../components/ReminderIcons.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { CreateFab } from '../components/CreateFab.js'
+import { HistoryOccurrenceCard } from '../components/HistoryOccurrenceCard.js'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { useAuth } from '../auth/useAuth.js'
-import { useReminderDialogs } from '../components/reminderDialogContext.js'
 import { useReminders } from '../data/reminders.js'
 import { useReceivedShares } from '../data/shares.js'
 import { sharingState } from '../components/sharingState.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded'
 
-/**
- * "2 of 3 checked" for a past checklist firing — how much of it was actually
- * ticked off. Done confirms a firing whether or not every item was ticked, so
- * this is the only place that record survives.
- */
-function checklistProgress(occurrence: Occurrence): string | undefined {
-  if (occurrence.reminder.type !== 'TODO') return undefined
-  const { done, total } = todoProgress(
-    todoItems(occurrence.reminder.typeData),
-    occurrence.checkedItemIds,
-  )
-  return total > 0 ? `${done} of ${total} checked` : undefined
-}
-
 export function HistoryPage() {
   useTranslation()
-  const dialogs = useReminderDialogs()
   const past = usePastOccurrences()
   const reminders = useReminders()
   const received = useReceivedShares()
@@ -96,9 +76,9 @@ export function HistoryPage() {
 
           <Stack spacing={1.5}>
             {occurrences.map((occurrence) => (
-              <ReminderPreviewCard
+              <HistoryOccurrenceCard
                 key={occurrence.id}
-                reminder={occurrence.reminder}
+                occurrence={occurrence}
                 sharing={
                   receivedIds.has(occurrence.reminderId)
                     ? 'shared'
@@ -109,15 +89,8 @@ export function HistoryPage() {
                         },
                       )
                 }
-                onOpen={() => dialogs.view(occurrence.reminderId, occurrence)}
-                status={<StatusChip status={occurrence.status} />}
-                checkedItemIds={occurrence.checkedItemIds}
-                when={formatWhen(
-                  occurrence.scheduledFor,
-                  timeFormat,
-                  user?.timeZone,
-                )}
-                secondary={checklistProgress(occurrence)}
+                timeFormat={timeFormat}
+                timeZone={user?.timeZone}
               />
             ))}
             {past.hasNextPage && (

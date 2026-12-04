@@ -61,6 +61,32 @@ export function usePastOccurrences() {
   })
 }
 
+/**
+ * History filtered by a search, paged like History itself. The server applies
+ * the same matching rule the web uses for its in-memory lists
+ * (`reminderMatchesSearch`). Disabled until there is something to search for.
+ */
+export function useHistorySearch(query: string) {
+  const q = query.trim()
+  return useInfiniteQuery({
+    // Kept out of the offline cache (`lib/persistQuery.ts`): past searches
+    // should not stay readable on the device.
+    queryKey: [...queryKeys.occurrencesHistory, 'search', q],
+    // POST so the term is in the body, not the URL the server's access log
+    // records.
+    queryFn: async ({ pageParam }) =>
+      apiFetch<OccurrenceList>('/api/occurrences/history/search', {
+        method: 'POST',
+        body: JSON.stringify({ q, cursor: pageParam || undefined }),
+      }),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: q.length > 0,
+    // Each pause in typing is a new search; drop old ones soon after.
+    gcTime: 60_000,
+  })
+}
+
 export function useAckOccurrence() {
   return useMutation<unknown, Error, { id: string; arg: void }>({
     mutationKey: mutationKeys.ackOccurrence,

@@ -19,72 +19,57 @@ import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
-import Chip from '@mui/joy/Chip'
 import { SectionHeading } from '../components/SectionHeading.js'
-import { CreateFab } from '../components/CreateFab.js'
-import { useReminders } from '../data/reminders.js'
-import { useActiveOccurrences } from '../data/occurrences.js'
-import { scheduleSummary } from '../lib/scheduleSummary.js'
-import { formatWhen } from '../lib/datetime.js'
-import { selectUpcomingReminders } from '../lib/upcomingReminders.js'
-import { useSettings } from '../settings/useSettings.js'
-import { ReminderPreviewCard } from '../components/ReminderPreviewCard.js'
-import { sharingState } from '../components/sharingState.js'
-import { useReceivedShares } from '../data/shares.js'
+import { useUpcomingList } from '../data/lists.js'
+import { useListView, withoutFilters } from '../lib/listView.js'
+import { arrangeList } from '../lib/listArrange.js'
 import {
-  receivedReminderIds,
-  receivedReminders,
-} from '../lib/receivedReminders.js'
+  ListViewControl,
+  ListViewHiddenNotice,
+} from '../components/ListViewControl.js'
+import { GroupedList } from '../components/GroupedList.js'
+import { UpcomingReminderCard } from '../components/UpcomingReminderCard.js'
+import { CreateFab } from '../components/CreateFab.js'
+import { useSettings } from '../settings/useSettings.js'
 import { useAuth } from '../auth/useAuth.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
-import { useReminderDialogs } from '../components/reminderDialogContext.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
 
 export function UpcomingPage() {
   useTranslation()
-  const dialogs = useReminderDialogs()
-  const reminders = useReminders()
-  const active = useActiveOccurrences()
-  const received = useReceivedShares()
+  const upcoming = useUpcomingList()
+  const [view, setView] = useListView('upcoming')
+  const arranged = arrangeList('upcoming', upcoming.items, view)
   const { user } = useAuth()
   const { timeFormat } = useSettings()
 
-  const shares = received.data ?? []
-  const receivedIds = receivedReminderIds(shares)
-  const nextById = new Map(
-    shares.map(
-      (share) =>
-        [
-          share.id,
-          share.nextScheduledFor ? new Date(share.nextScheduledFor) : null,
-        ] as const,
-    ),
-  )
-  const idle = selectUpcomingReminders(
-    [...(reminders.data ?? []), ...receivedReminders(shares)],
-    active.data ?? [],
-    new Date(),
-    nextById,
-  )
-
   return (
-    <PullToRefresh
-      onRefresh={() =>
-        Promise.all([reminders.refetch(), active.refetch(), received.refetch()])
-      }
-    >
+    <PullToRefresh onRefresh={() => upcoming.refetch().then(() => undefined)}>
       <Stack spacing={3}>
         <Stack spacing={1.5}>
           <SectionHeading
             title={tr('Upcoming')}
-            subtitle={tr('Everything coming up, soonest first.')}
+            subtitle={tr('Everything coming up.')}
+            action={
+              upcoming.items.length > 0 ? (
+                <ListViewControl
+                  list="upcoming"
+                  view={view}
+                  onChange={setView}
+                />
+              ) : undefined
+            }
+          />
+          <ListViewHiddenNotice
+            hidden={arranged.hidden}
+            onShowAll={() => setView(withoutFilters(view))}
           />
 
-          {(reminders.isLoading || received.isLoading) && (
+          {upcoming.isLoading && (
             <Typography level="body-sm">{tr('Loading…')}</Typography>
           )}
-          {reminders.data && received.data && idle.length === 0 && (
+          {upcoming.ready && upcoming.items.length === 0 && (
             <EmptyState
               icon={<ScheduleRoundedIcon />}
               title={tr('empty.upcoming.title')}
@@ -95,45 +80,17 @@ export function UpcomingPage() {
           )}
 
           <Stack spacing={1.5}>
-            {/* No status chip on these rows: `lastOccurrence` is always a *past*
-                firing here, in practice always ACKNOWLEDGED, so the chip was a
-                constant reading "Done" beside a subtitle giving the *next* fire
-                time. The row is about what is coming; the last firing is what
-                History is for. */}
-            {idle.map(({ reminder, next }) => {
-              const isReceived = receivedIds.has(reminder.id)
-              const isRepeating = reminder.schedule.kind !== 'once'
-              const when = next
-                ? formatWhen(
-                    next,
-                    timeFormat,
-                    isReceived ? user?.timeZone : undefined,
-                  )
-                : reminder.active
-                  ? tr('No upcoming notification')
-                  : undefined
-              return (
-                <ReminderPreviewCard
-                  key={reminder.id}
-                  reminder={reminder}
-                  sharing={isReceived ? 'shared' : sharingState(reminder)}
-                  onOpen={() => dialogs.view(reminder.id)}
-                  when={when}
-                  secondary={
-                    isRepeating && !isReceived
-                      ? scheduleSummary(reminder.schedule, timeFormat)
-                      : undefined
-                  }
-                  status={
-                    !reminder.active ? (
-                      <Chip size="sm" color="neutral" variant="outlined">
-                        {tr('paused')}
-                      </Chip>
-                    ) : undefined
-                  }
+            <GroupedList
+              groups={arranged.groups}
+              renderItem={(item) => (
+                <UpcomingReminderCard
+                  key={item.reminder.id}
+                  item={item}
+                  timeFormat={timeFormat}
+                  accountTimeZone={user?.timeZone}
                 />
-              )
-            })}
+              )}
+            />
           </Stack>
         </Stack>
 

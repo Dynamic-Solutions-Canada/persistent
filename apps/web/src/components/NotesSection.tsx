@@ -3,23 +3,33 @@ import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import Stack from '@mui/joy/Stack'
 import Chip from '@mui/joy/Chip'
-import type { Reminder } from '@persistent/shared'
-import { isNote } from '../lib/notes.js'
+import type { ReactNode } from 'react'
+import type { NoteItem } from '../data/lists.js'
+import type { ItemGroup } from '../lib/listArrange.js'
+import { GroupedList } from './GroupedList.js'
 import { SectionHeading } from './SectionHeading.js'
 import { useReminderDialogs } from './reminderDialogContext.js'
 import { ReminderPreviewCard } from './ReminderPreviewCard.js'
 import { sharingState } from './sharingState.js'
 
+/**
+ * The Notes heading and its note cards. Search passes plain `notes`; the Notes
+ * screen passes the arranged `groups`, its Sort & filter `action` and the
+ * filters' `notice`.
+ */
 export function NotesSection({
-  reminders,
-  receivedIds = new Set<string>(),
+  notes,
+  groups,
+  action,
+  notice,
 }: {
-  reminders: readonly Reminder[]
-  receivedIds?: ReadonlySet<string>
+  notes: readonly NoteItem[]
+  groups?: readonly ItemGroup<NoteItem>[]
+  action?: ReactNode
+  notice?: ReactNode
 }) {
   useTranslation()
   const dialogs = useReminderDialogs()
-  const notes = reminders.filter(isNote)
   if (notes.length === 0) return null
 
   return (
@@ -27,18 +37,19 @@ export function NotesSection({
       <SectionHeading
         title={tr('Notes')}
         subtitle={tr('Things to keep and read. Notes never notify you.')}
+        action={action}
       />
-      <Stack spacing={1.5}>
-        {notes.map((reminder) => (
+      {notice}
+      <GroupedList
+        groups={groups ?? [{ key: 'all', label: null, items: [...notes] }]}
+        renderItem={({ reminder, received }) => (
           <ReminderPreviewCard
             key={reminder.id}
             reminder={reminder}
             note
             onOpen={() => dialogs.view(reminder.id)}
             checkedItemIds={reminder.checkedItemIds}
-            sharing={
-              receivedIds.has(reminder.id) ? 'shared' : sharingState(reminder)
-            }
+            sharing={received ? 'shared' : sharingState(reminder)}
             status={
               !reminder.active ? (
                 <Chip size="sm" color="neutral" variant="outlined">
@@ -47,8 +58,8 @@ export function NotesSection({
               ) : undefined
             }
           />
-        ))}
-      </Stack>
+        )}
+      />
     </Stack>
   )
 }

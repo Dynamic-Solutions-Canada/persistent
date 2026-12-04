@@ -68,6 +68,9 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
       query.state.status === 'success' &&
-      !EXCLUDED_PREFIXES.includes(String(query.queryKey[0])),
+      !EXCLUDED_PREFIXES.includes(String(query.queryKey[0])) &&
+      // Search results carry the search term; past searches must not stay
+      // readable on the device.
+      !query.queryKey.includes('search'),
   },
 }
