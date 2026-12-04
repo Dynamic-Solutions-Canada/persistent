@@ -1,0 +1,1 @@
+A janela do Persistent não mostra mais por um instante uma lista antiga dos seus lembretes ao abrir. Agora ela exibe rapidamente um indicador de carregamento e, em seguida, seus lembretes mais recentes.
