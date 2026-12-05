@@ -78,3 +78,29 @@ test('bottomNavHeight falls back to the one-line bar plus the gesture-bar inset'
     /^var\(--bottom-nav-height, calc\(57px \+ max\(env\(safe-area-inset-bottom/,
   )
 })
+
+test('publishSize watches the border box, so padding that arrives late counts', () => {
+  // The tab bar's gesture-bar inset is padding that Android supplies after the bar
+  // appears. A content-box observer never saw it, which left the New reminder
+  // button sitting on the tabs.
+  const { document } = new JSDOM('<!doctype html><html></html>').window
+  const observed: unknown[] = []
+  const original = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class {
+    observe(_target: Element, options?: ResizeObserverOptions) {
+      observed.push(options)
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver
+  try {
+    publishSize(
+      '--thing-height',
+      'height',
+      document.documentElement,
+    )(sizedElement(document, { width: 400, height: 57 }))
+    assert.deepEqual(observed, [{ box: 'border-box' }])
+  } finally {
+    globalThis.ResizeObserver = original
+  }
+})

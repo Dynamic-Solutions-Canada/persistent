@@ -42,10 +42,17 @@ export function publishSize(
     }
     publish()
 
+    // Watch the border box, not the default content box: the bottom tab bar's
+    // gesture-bar inset is padding, and Android supplies it a moment after the bar
+    // appears (at start-up, and when the bar returns after the keyboard closes).
+    // A content-box observer never saw that padding arrive, so the published height
+    // stayed short and the New reminder button sat on the tabs until something else
+    // resized the bar (a rotation). WebViews too old for the option ignore it and
+    // fall back to the content box.
     // Environments without ResizeObserver (old WebViews, tests) keep the first value.
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(publish)
-      observer.observe(element)
+      observer.observe(element, { box: 'border-box' })
     }
   }
 }
