@@ -41,6 +41,7 @@ import FormLabel from '@mui/joy/FormLabel'
 import Input from '@mui/joy/Input'
 import Checkbox from '@mui/joy/Checkbox'
 import { checklistCheckboxSx } from '../../components/checklistCheckboxSx.js'
+import { dragHandleColorSx } from '../../components/dragHandleSx.js'
 import IconButton from '@mui/joy/IconButton'
 import CloseIcon from '@mui/icons-material/Close'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
@@ -153,11 +154,10 @@ export function TodoItemsField({
                   transition: 'opacity 150ms ease',
                   display: 'flex',
                   alignItems: 'center',
-                  color: 'text.tertiary',
+                  ...dragHandleColorSx,
                   borderRadius: 'sm',
                   py: 0.5,
                   '&:active': { cursor: 'grabbing' },
-                  '&:hover': { color: 'text.secondary' },
                 }}
               >
                 <DragIndicatorIcon fontSize="small" />

@@ -42,6 +42,7 @@ import Button from '@mui/joy/Button'
 import IconButton from '@mui/joy/IconButton'
 import Checkbox from '@mui/joy/Checkbox'
 import { checklistCheckboxSx } from './checklistCheckboxSx.js'
+import { dragHandleColorSx } from './dragHandleSx.js'
 import Typography from '@mui/joy/Typography'
 import LinearProgress from '@mui/joy/LinearProgress'
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator'
@@ -299,10 +300,9 @@ export function TodoChecklist({
                     alignSelf: 'stretch',
                     justifyContent: 'center',
                     width: HANDLE_WIDTH,
-                    color: 'text.tertiary',
+                    ...dragHandleColorSx,
                     borderRadius: 'sm',
                     '&:active': { cursor: 'grabbing' },
-                    '&:hover': { color: 'text.secondary' },
                   }}
                 >
                   <DragIndicatorIcon fontSize="small" />
