@@ -68,6 +68,13 @@ const CHECKBOX_PAD = 6
 const ADD_BUTTON_PAD = 8
 /** Width of the trailing remove button (Joy IconButton `sm`). */
 const REMOVE_WIDTH = 32
+/**
+ * How much less the controls hang on phones. A phone's container has only a
+ * narrow margin, so hanging them all the way put the drag handles and remove
+ * buttons against its edge; they keep this much of it, and the list moves in by
+ * the same amount.
+ */
+const PHONE_HANG_RESERVE = 12
 
 export function TodoChecklist({
   items,
@@ -136,7 +143,8 @@ export function TodoChecklist({
    * into the surrounding padding, so the checkboxes, items, "Add item" and the
    * progress line sit exactly on the container's content edges. For a container
    * that has room around its content (the reading dialog); elsewhere the list
-   * keeps those controls inside its own width.
+   * keeps those controls inside its own width. On phones they hang
+   * `PHONE_HANG_RESERVE` less, so they stay clear of the screen edge.
    */
   hangControls?: boolean
 }) {
@@ -226,7 +234,16 @@ export function TodoChecklist({
     <Box
       sx={
         hangControls
-          ? { ml: `${-contentInset}px`, mr: `${-trailingInset}px` }
+          ? {
+              ml: {
+                xs: `${-Math.max(0, contentInset - PHONE_HANG_RESERVE)}px`,
+                sm: `${-contentInset}px`,
+              },
+              mr: {
+                xs: `${-Math.max(0, trailingInset - PHONE_HANG_RESERVE)}px`,
+                sm: `${-trailingInset}px`,
+              },
+            }
           : undefined
       }
     >
