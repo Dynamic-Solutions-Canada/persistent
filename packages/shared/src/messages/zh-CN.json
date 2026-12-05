@@ -1039,5 +1039,13 @@
   "empty.other-apps.title": "没有其他应用",
   "about.open-logs-folder": "打开日志文件夹",
   "More reminders are waiting": "还有更多提醒在等待",
-  "Not shown here: {{count}}. Open the app to see them all.": "此处未显示：{{count}} 个。打开应用查看全部。"
+  "Not shown here: {{count}}. Open the app to see them all.": "此处未显示：{{count}} 个。打开应用查看全部。",
+  "Every day": "每天",
+  "Weekdays": "工作日",
+  "Every {{days}}": "每{{days}}",
+  "Monthly on {{days}}": "每月 {{days}}",
+  "schedule.repeat-interval_one": "每天",
+  "schedule.repeat-interval_other": "每 {{count}} 天",
+  "schedule.repeat-interval-weekdays_one": "工作日",
+  "schedule.repeat-interval-weekdays_other": "每 {{count}} 天（工作日）"
 }

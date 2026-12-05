@@ -1039,5 +1039,13 @@
   "empty.other-apps.title": "Aucune autre application",
   "about.open-logs-folder": "Ouvrir le dossier des journaux",
   "More reminders are waiting": "D’autres rappels vous attendent",
-  "Not shown here: {{count}}. Open the app to see them all.": "Non affichés ici : {{count}}. Ouvrez l’app pour les voir tous."
+  "Not shown here: {{count}}. Open the app to see them all.": "Non affichés ici : {{count}}. Ouvrez l’app pour les voir tous.",
+  "Every day": "Tous les jours",
+  "Weekdays": "En semaine",
+  "Every {{days}}": "Chaque {{days}}",
+  "Monthly on {{days}}": "Chaque mois, {{days}}",
+  "schedule.repeat-interval_one": "Tous les jours",
+  "schedule.repeat-interval_other": "Tous les {{count}} jours",
+  "schedule.repeat-interval-weekdays_one": "En semaine",
+  "schedule.repeat-interval-weekdays_other": "Tous les {{count}} jours (en semaine)"
 }

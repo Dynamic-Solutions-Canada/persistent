@@ -1039,5 +1039,13 @@
   "empty.other-apps.title": "ほかのアプリはありません",
   "about.open-logs-folder": "ログ フォルダーを開く",
   "More reminders are waiting": "ほかにもリマインダーがあります",
-  "Not shown here: {{count}}. Open the app to see them all.": "ここに表示されていないもの：{{count}} 件。アプリを開くとすべて確認できます。"
+  "Not shown here: {{count}}. Open the app to see them all.": "ここに表示されていないもの：{{count}} 件。アプリを開くとすべて確認できます。",
+  "Every day": "毎日",
+  "Weekdays": "平日",
+  "Every {{days}}": "毎週{{days}}",
+  "Monthly on {{days}}": "毎月 {{days}}",
+  "schedule.repeat-interval_one": "毎日",
+  "schedule.repeat-interval_other": "{{count}} 日ごと",
+  "schedule.repeat-interval-weekdays_one": "平日",
+  "schedule.repeat-interval-weekdays_other": "{{count}} 日ごと（平日）"
 }

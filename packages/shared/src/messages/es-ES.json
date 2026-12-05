@@ -1039,5 +1039,13 @@
   "empty.other-apps.title": "No hay otras aplicaciones",
   "about.open-logs-folder": "Abrir carpeta de registros",
   "More reminders are waiting": "Hay más recordatorios pendientes",
-  "Not shown here: {{count}}. Open the app to see them all.": "No se muestran aquí: {{count}}. Abre la app para verlos todos."
+  "Not shown here: {{count}}. Open the app to see them all.": "No se muestran aquí: {{count}}. Abre la app para verlos todos.",
+  "Every day": "Cada día",
+  "Weekdays": "Entre semana",
+  "Every {{days}}": "Cada {{days}}",
+  "Monthly on {{days}}": "Cada mes, {{days}}",
+  "schedule.repeat-interval_one": "Cada día",
+  "schedule.repeat-interval_other": "Cada {{count}} días",
+  "schedule.repeat-interval-weekdays_one": "Entre semana",
+  "schedule.repeat-interval-weekdays_other": "Cada {{count}} días (entre semana)"
 }

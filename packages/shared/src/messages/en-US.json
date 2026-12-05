@@ -1039,5 +1039,13 @@
   "empty.other-apps.title": "No other apps",
   "about.open-logs-folder": "Open logs folder",
   "More reminders are waiting": "More reminders are waiting",
-  "Not shown here: {{count}}. Open the app to see them all.": "Not shown here: {{count}}. Open the app to see them all."
+  "Not shown here: {{count}}. Open the app to see them all.": "Not shown here: {{count}}. Open the app to see them all.",
+  "Every day": "Every day",
+  "Weekdays": "Weekdays",
+  "Every {{days}}": "Every {{days}}",
+  "Monthly on {{days}}": "Monthly on {{days}}",
+  "schedule.repeat-interval_one": "Every day",
+  "schedule.repeat-interval_other": "Every {{count}} days",
+  "schedule.repeat-interval-weekdays_one": "Weekdays",
+  "schedule.repeat-interval-weekdays_other": "Every {{count}} days (weekdays)"
 }

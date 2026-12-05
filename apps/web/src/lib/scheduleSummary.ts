@@ -69,6 +69,47 @@ export function scheduleSummary(
 }
 
 /**
+ * How a schedule repeats, without its time of day, for a line that already shows
+ * the next firing's time ("Dec 6, 9:00 PM · Every Sun"). A schedule with several
+ * times a day keeps them, since the next firing shows only one. Null for a
+ * schedule that does not repeat (once, never, none).
+ */
+export function repeatRule(
+  schedule: Schedule,
+  timeFormat: TimeFormat,
+): string | null {
+  if (schedule.timesOfDay.length > 1) {
+    return schedule.kind === 'once' ||
+      schedule.kind === 'never' ||
+      schedule.kind === 'none'
+      ? null
+      : scheduleSummary(schedule, timeFormat)
+  }
+  switch (schedule.kind) {
+    case 'daily':
+      return tr(schedule.skipWeekends ? 'Weekdays' : 'Every day')
+    case 'weekly':
+    case 'custom': {
+      const days = (schedule.daysOfWeek ?? [])
+        .map((d) => tr(DAY_NAMES[d] ?? ''))
+        .join(', ')
+      return days ? tr('Every {{days}}', { days }) : null
+    }
+    case 'monthly':
+      return tr('Monthly on {{days}}', { days: monthlyDaysText(schedule) })
+    case 'interval':
+      return tr(
+        schedule.skipWeekends
+          ? 'schedule.repeat-interval-weekdays'
+          : 'schedule.repeat-interval',
+        { count: schedule.everyNDays ?? 1 },
+      )
+    default:
+      return null
+  }
+}
+
+/**
  * Reading-view schedule line. A one-time schedule needs its calendar date, which
  * the generic recurrence summary cannot supply from Schedule alone. Interpret
  * startDate as a calendar date, not as an instant in the browser's time zone.
