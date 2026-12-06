@@ -1052,5 +1052,10 @@
   "Clear the old notification?": "Clear the old notification?",
   "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.",
   "Keep it": "Keep it",
-  "Clear it": "Clear it"
+  "Clear it": "Clear it",
+  "Details in lists": "Details in lists",
+  "Show in full": "Show in full",
+  "First 3 lines": "First 3 lines",
+  "Hide": "Hide",
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "How much of each reminder's details its card shows. Opening a reminder always shows everything."
 }

@@ -1052,5 +1052,10 @@
   "Clear the old notification?": "要清除旧通知吗？",
   "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "此提醒仍在等待你确认旧日程中的“完成”。现在清除它，或保留到你点按“完成”为止。两种情况下都会使用新日程。",
   "Keep it": "保留",
-  "Clear it": "清除"
+  "Clear it": "清除",
+  "Details in lists": "列表中的详细信息",
+  "Show in full": "全部显示",
+  "First 3 lines": "前 3 行",
+  "Hide": "隐藏",
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "每个提醒的卡片显示多少详细信息。打开提醒时始终显示全部内容。"
 }

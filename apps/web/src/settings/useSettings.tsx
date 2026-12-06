@@ -47,6 +47,14 @@ export type { SoundChoice }
 /** Device default for where reminders sit in the Android shade (visual only). */
 export type ShadeDefault = 'NORMAL' | 'MINIMIZED'
 
+/**
+ * How much of a reminder's details its list card shows (GitHub issue #41): all of
+ * it, the first few lines, or none. The reading view always shows everything.
+ */
+export type CardDetails = 'full' | 'short' | 'hidden'
+
+const CARD_DETAILS: readonly CardDetails[] = ['full', 'short', 'hidden']
+
 interface Settings extends LocalePreferences {
   timeFormat: TimeFormat
   themeId: ThemeId
@@ -64,6 +72,7 @@ interface Settings extends LocalePreferences {
    */
   nagSound: SoundChoice
   shadeProminence: ShadeDefault
+  cardDetails: CardDetails
 }
 
 /**
@@ -93,6 +102,7 @@ interface SettingsContextValue extends Settings {
   setNotificationSound: (sound: SoundChoice) => void
   setNagSound: (sound: SoundChoice) => void
   setShadeProminence: (prominence: ShadeDefault) => void
+  setCardDetails: (cardDetails: CardDetails) => void
 }
 
 const DEFAULT_SOUND: SoundChoice = { uri: '', title: 'Default' }
@@ -143,6 +153,7 @@ function loadSettings(): StoredState {
     notificationSound: DEFAULT_SOUND,
     nagSound: DEFAULT_SOUND,
     shadeProminence: 'NORMAL',
+    cardDetails: 'full',
   }
   try {
     const raw = localStorage.getItem(SETTINGS_KEY)
@@ -184,6 +195,9 @@ function loadSettings(): StoredState {
         nagSound: toSound(parsed.nagSound),
         shadeProminence:
           parsed.shadeProminence === 'MINIMIZED' ? 'MINIMIZED' : 'NORMAL',
+        cardDetails: CARD_DETAILS.includes(parsed.cardDetails as CardDetails)
+          ? (parsed.cardDetails as CardDetails)
+          : defaults.cardDetails,
       }
       if (parsed.themeDefaultMigrated !== true) saveSettings(settings)
       return settings
@@ -298,6 +312,7 @@ export function SettingsProvider({
     setNotificationSound: (notificationSound) => update({ notificationSound }),
     setNagSound: (nagSound) => update({ nagSound }),
     setShadeProminence: (shadeProminence) => update({ shadeProminence }),
+    setCardDetails: (cardDetails) => update({ cardDetails }),
   }
 
   return (

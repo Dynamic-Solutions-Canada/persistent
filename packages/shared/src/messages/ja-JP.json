@@ -1052,5 +1052,10 @@
   "Clear the old notification?": "以前の通知を削除しますか？",
   "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "このリマインダーは以前のスケジュールの「完了」をまだ待っています。今すぐ削除するか、「完了」をタップするまで残してください。どちらの場合も新しいスケジュールが適用されます。",
   "Keep it": "残す",
-  "Clear it": "削除"
+  "Clear it": "削除",
+  "Details in lists": "一覧での詳細",
+  "Show in full": "すべて表示",
+  "First 3 lines": "最初の3行",
+  "Hide": "非表示",
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "各リマインダーのカードに詳細をどれだけ表示するか。リマインダーを開くと常にすべて表示されます。"
 }

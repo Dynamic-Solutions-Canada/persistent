@@ -20,6 +20,7 @@ import { reminderCardHover } from './reminderCardHover.js'
 import { SharingChip } from './SharingChip.js'
 import type { SharingState } from './sharingState.js'
 import { userTextSx } from './userTextSx.js'
+import { useSettings, type CardDetails } from '../settings/useSettings.js'
 
 /** The card is one button; its status and checklist rows are visual content. */
 export function ReminderPreviewCard({
@@ -54,7 +55,9 @@ export function ReminderPreviewCard({
   color?: ComponentProps<typeof Card>['color']
   variant?: ComponentProps<typeof Card>['variant']
 }) {
-  const body = reminderPreviewBody(reminder)
+  const { cardDetails } = useSettings()
+  // The person may show a card's details in full, cut short, or not at all (#41).
+  const body = cardDetails === 'hidden' ? '' : reminderPreviewBody(reminder)
 
   return (
     <Card
@@ -111,6 +114,7 @@ export function ReminderPreviewCard({
             level="body-sm"
             sx={{
               ...userTextSx,
+              ...detailsLengthSx(cardDetails),
               color: 'text.secondary',
             }}
           >
@@ -152,4 +156,17 @@ export function ReminderPreviewCard({
       )}
     </Card>
   )
+}
+
+/** How many lines of details a card shows: all, or the first [SHORT_DETAILS_LINES]. */
+const SHORT_DETAILS_LINES = 3
+
+function detailsLengthSx(cardDetails: CardDetails) {
+  if (cardDetails !== 'short') return {}
+  return {
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: SHORT_DETAILS_LINES,
+    overflow: 'hidden',
+  } as const
 }

@@ -170,3 +170,19 @@ test('older hosts and invalid device clocks retain locale fallback', async (cont
   await app.send({ type: 'back' })
   assert.equal(app.current().timeFormat, '24h')
 })
+
+test('card details remember the choice and fall back to full for anything unknown', async (context) => {
+  const saved = await mountSettings(context, { cardDetails: 'short' })
+  assert.equal(saved.current().cardDetails, 'short')
+  await act(async () => saved.current().setCardDetails('hidden'))
+  assert.equal(saved.current().cardDetails, 'hidden')
+  assert.match(
+    saved.storage.getItem('persistent-settings') ?? '',
+    /"cardDetails":"hidden"/,
+  )
+})
+
+test('an unknown stored card-details value shows details in full', async (context) => {
+  const app = await mountSettings(context, { cardDetails: 'tiny' })
+  assert.equal(app.current().cardDetails, 'full')
+})

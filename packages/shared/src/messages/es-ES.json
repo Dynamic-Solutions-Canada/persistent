@@ -1052,5 +1052,10 @@
   "Clear the old notification?": "¿Borrar la notificación anterior?",
   "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "Este recordatorio sigue esperando que pulses Hecho por su horario anterior. Bórralo ahora o mantenlo hasta que pulses Hecho. El nuevo horario se aplica en ambos casos.",
   "Keep it": "Mantener",
-  "Clear it": "Borrar"
+  "Clear it": "Borrar",
+  "Details in lists": "Detalles en las listas",
+  "Show in full": "Mostrar completos",
+  "First 3 lines": "Primeras 3 líneas",
+  "Hide": "Ocultar",
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Cuánto de los detalles de cada recordatorio muestra su tarjeta. Al abrir un recordatorio siempre se muestra todo."
 }

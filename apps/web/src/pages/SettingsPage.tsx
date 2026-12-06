@@ -23,7 +23,11 @@ import FormControl from '@mui/joy/FormControl'
 import FormLabel from '@mui/joy/FormLabel'
 import { useAuth } from '../auth/useAuth.js'
 import { LanguageSettingsCard } from '../localization/LanguageSettingsCard.js'
-import { useSettings, type SoundChoice } from '../settings/useSettings.js'
+import {
+  useSettings,
+  type CardDetails,
+  type SoundChoice,
+} from '../settings/useSettings.js'
 import {
   doodleColorOptions,
   type DoodleColorId,
@@ -47,6 +51,8 @@ export function SettingsPage() {
     setThemeId,
     doodles,
     setDoodles,
+    cardDetails,
+    setCardDetails,
     doodleColor,
     setDoodleColor,
     alarmSound,
@@ -168,6 +174,22 @@ export function SettingsPage() {
         <Typography level="body-xs">
           {tr(
             'Choose the doodle line color. Light themes use pale colors; darker themes use dark colors.',
+          )}
+        </Typography>
+        <FormControl>
+          <FormLabel>{tr('Details in lists')}</FormLabel>
+          <Select<CardDetails>
+            value={cardDetails}
+            onChange={(_event, value) => value && setCardDetails(value)}
+          >
+            <Option value="full">{tr('Show in full')}</Option>
+            <Option value="short">{tr('First 3 lines')}</Option>
+            <Option value="hidden">{tr('Hide')}</Option>
+          </Select>
+        </FormControl>
+        <Typography level="body-xs">
+          {tr(
+            "How much of each reminder's details its card shows. Opening a reminder always shows everything.",
           )}
         </Typography>
       </Card>
