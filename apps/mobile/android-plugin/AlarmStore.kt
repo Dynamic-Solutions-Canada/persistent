@@ -23,6 +23,11 @@ object AlarmStore {
     // after process death come back quietly, while a reminder the phone never showed
     // still gets its banner on first appearance. Pruned to the stored set.
     private const val KEY_SHOWN = "shown_ids"
+    // Occurrences that have started nagging: their first timed follow-up went off while
+    // still unconfirmed. Nagging is an escalation, so it lasts until Done or a snooze
+    // clears the firing, and has to survive process death or a restored notification
+    // would drop back into its old stack. Pruned to the stored set, like KEY_SHOWN.
+    private const val KEY_NAGGING = "nagging_ids"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -94,40 +99,64 @@ object AlarmStore {
         // Keep "already shown" only for occurrences that still exist. An escalation's
         // `::esc` entry stands for its base occurrence, which owns the notification.
         val kept = alarms.map { it.occurrenceId.removeSuffix(AlarmReceiver.ESC_SUFFIX) }.toSet()
-        val shown = shownIds(context).filter { it in kept }.toSet()
+        // "Nagging" is kept only while the firing is still due. A firing snoozed on
+        // another device comes back from a sync with a future fire time; its dismiss push
+        // normally clears the mark, and this catches it when that push never arrived.
+        val now = System.currentTimeMillis()
+        val due = alarms.filter { it.fireAtMs <= now }.map { it.occurrenceId }.toSet()
         prefs(context).edit()
             .putString(KEY, array.toString())
-            .putStringSet(KEY_SHOWN, shown)
+            .putStringSet(KEY_SHOWN, idSet(context, KEY_SHOWN).filter { it in kept }.toSet())
+            .putStringSet(KEY_NAGGING, idSet(context, KEY_NAGGING).filter { it in due }.toSet())
             .apply()
     }
 
     /** Record that this occurrence's notification has been shown on this phone. */
-    fun markShown(context: Context, occurrenceId: String) {
-        val shown = shownIds(context)
-        if (occurrenceId in shown) return
-        prefs(context).edit().putStringSet(KEY_SHOWN, shown + occurrenceId).apply()
-    }
+    fun markShown(context: Context, occurrenceId: String) = addIds(context, KEY_SHOWN, listOf(occurrenceId))
 
     /** [markShown] for many occurrences in one write (the shade budget holds back hundreds at once). */
-    fun markShownAll(context: Context, occurrenceIds: Collection<String>) {
-        val shown = shownIds(context)
-        if (shown.containsAll(occurrenceIds)) return
-        prefs(context).edit().putStringSet(KEY_SHOWN, shown + occurrenceIds).apply()
-    }
+    fun markShownAll(context: Context, occurrenceIds: Collection<String>) = addIds(context, KEY_SHOWN, occurrenceIds)
 
     /** Whether this phone has already shown this occurrence's notification. */
-    fun wasShown(context: Context, occurrenceId: String): Boolean = occurrenceId in shownIds(context)
+    fun wasShown(context: Context, occurrenceId: String): Boolean = hasId(context, KEY_SHOWN, occurrenceId)
 
     /** Forget that an occurrence was shown, so its next appearance alerts again. */
-    fun forgetShown(context: Context, occurrenceId: String) {
-        val shown = shownIds(context)
-        if (occurrenceId !in shown) return
-        prefs(context).edit().putStringSet(KEY_SHOWN, shown - occurrenceId).apply()
+    fun forgetShown(context: Context, occurrenceId: String) = removeId(context, KEY_SHOWN, occurrenceId)
+
+    /** Record that this occurrence has started nagging (see KEY_NAGGING). */
+    fun markNagging(context: Context, occurrenceId: String) = addIds(context, KEY_NAGGING, listOf(occurrenceId))
+
+    /** Whether this occurrence has started nagging on this phone. */
+    fun hasStartedNagging(context: Context, occurrenceId: String): Boolean = hasId(context, KEY_NAGGING, occurrenceId)
+
+    /** Forget that an occurrence was nagging, so a snooze re-fire starts out as a normal reminder. */
+    fun forgetNagging(context: Context, occurrenceId: String) = removeId(context, KEY_NAGGING, occurrenceId)
+
+    // --- Occurrence id sets ---------------------------------------------------
+    // KEY_SHOWN and KEY_NAGGING are both plain sets of occurrence ids kept in step with
+    // the stored alarms (see replaceAll); these do the reads and writes for either.
+
+    /** A copy of one id set: SharedPreferences forbids mutating the set it returns. */
+    private fun idSet(context: Context, key: String): Set<String> =
+        prefs(context).getStringSet(key, emptySet())?.toSet() ?: emptySet()
+
+    /** Membership without copying, since the stack rule asks this on every summary count. */
+    private fun hasId(context: Context, key: String, occurrenceId: String): Boolean =
+        prefs(context).getStringSet(key, emptySet())?.contains(occurrenceId) == true
+
+    /** Add ids to a set, skipping the write when they are all there already. */
+    private fun addIds(context: Context, key: String, occurrenceIds: Collection<String>) {
+        val current = idSet(context, key)
+        if (current.containsAll(occurrenceIds)) return
+        prefs(context).edit().putStringSet(key, current + occurrenceIds).apply()
     }
 
-    // A copy: SharedPreferences forbids mutating the set it returns.
-    private fun shownIds(context: Context): Set<String> =
-        prefs(context).getStringSet(KEY_SHOWN, emptySet())?.toSet() ?: emptySet()
+    /** Remove one id from a set, skipping the write when it is absent. */
+    private fun removeId(context: Context, key: String, occurrenceId: String) {
+        val current = idSet(context, key)
+        if (occurrenceId !in current) return
+        prefs(context).edit().putStringSet(key, current - occurrenceId).apply()
+    }
 
     fun put(context: Context, alarm: AlarmSpec) {
         val next = all(context).filter { it.occurrenceId != alarm.occurrenceId } + alarm

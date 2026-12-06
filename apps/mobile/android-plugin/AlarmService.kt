@@ -251,7 +251,13 @@ class AlarmService : Service() {
             }
             ACTION_STOP -> {
                 val occurrenceId = intent.getStringExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID)
-                if (occurrenceId != null) clear(occurrenceId) else clearAll()
+                if (occurrenceId != null) {
+                    clear(occurrenceId)
+                } else {
+                    // Only stopAll (sign-out or an account change) stops without an id.
+                    cancelOrphanedReminderRows()
+                    clearAll()
+                }
             }
             ACTION_PROMPT_CONFIRM -> {
                 val occurrenceId = intent.getStringExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID) ?: return START_STICKY
@@ -1094,6 +1100,9 @@ class AlarmService : Service() {
             nagSoundUri = soft?.nagSoundUri ?: spec.nagSoundUri,
             nagSoundTitle = soft?.nagSoundTitle ?: spec.nagSoundTitle
         )
+        // An escalation is past the nagging step, so a firing silenced back to a soft
+        // notification is nagging even when it escalated before its first follow-up.
+        if (downgraded.soundIntervalSeconds > 0) AlarmStore.markNagging(this, occurrenceId)
         deferredAlarms.remove(occurrenceId)
         DeferredAlarmStore.remove(this, occurrenceId)
         active[occurrenceId] = downgraded
@@ -1221,7 +1230,16 @@ class AlarmService : Service() {
             active[id] = updated
             // Interval-only edits still replace the timer, without sounding on save.
             nagLoops.update(id, if (updated.alarm) 0 else updated.soundIntervalSeconds)
-            if (updated.title == current.title && updated.body == current.body && !channelChanged) continue
+            // A nagging firing names its interval ("Nagging every 5 min"), so an interval
+            // edit redraws it in place rather than waiting for the next follow-up.
+            // Removing the interval ends nagging, which takes the icon and label away too;
+            // a firing whose stack does not change would otherwise keep them.
+            val labelChanged = isNagging(updated) != isNagging(current) ||
+                (isNagging(updated) && updated.soundIntervalSeconds != current.soundIntervalSeconds)
+            // Ending it is final: interval added back later starts the firing as a normal
+            // reminder again, until it misses a follow-up.
+            if (updated.soundIntervalSeconds == 0) AlarmStore.forgetNagging(this, id)
+            if (updated.title == current.title && updated.body == current.body && !channelChanged && !labelChanged) continue
             if (id in deferredAlarms) deferredAlarms.defer(updated)
             // A channel move cancels first, so that post is new to Android and must be
             // explicitly quiet; an in-place text update is already covered by alertOnce.
@@ -1463,8 +1481,19 @@ class AlarmService : Service() {
         alarm = spec.alarm,
         minimized = channelFor(spec) == CHANNEL_MINIMIZED,
         callDeferred = isCallDeferred(spec),
+        nagging = isNagging(spec),
         unscheduled = spec.unscheduled
     )
+
+    /**
+     * Whether a soft firing is in its nagging escalation: its first timed follow-up went
+     * off unconfirmed ([reNotify] records it), and it still has an interval to nag on.
+     * The record lasts until Done or a snooze ([clear]); removing the interval ends the
+     * state with it, since a firing that no longer nags has nothing to stand apart for.
+     * An alarm is past this step and reads false, so it keeps the alarm's own look.
+     */
+    private fun isNagging(spec: AlarmSpec): Boolean =
+        !spec.alarm && spec.soundIntervalSeconds > 0 && AlarmStore.hasStartedNagging(this, spec.occurrenceId)
 
     /**
      * The group a posted notification reports, with the compat library's own marker
@@ -1614,10 +1643,12 @@ class AlarmService : Service() {
         // reNotify so the nag rises back to the top. sortKey is inverted, so
         // the largest `when` sorts first.
         val posted = postedAt[spec.occurrenceId] ?: System.currentTimeMillis()
+        val nagging = isNagging(spec)
         val builder = NotificationCompat.Builder(this, channel)
             .setContentTitle(spec.title)
             .setContentText(if (awaitingConfirm) NativeText.text(this, "Tap \"Confirm done\" to mark complete") else NativeText.body(this, spec))
-            .setSmallIcon(R.drawable.ic_stat)
+            // A nagging firing wears the nag icon, which also marks it in the status bar.
+            .setSmallIcon(if (nagging) R.drawable.ic_stat_nag else R.drawable.ic_stat)
             .setColor(AlarmAppearance.palette(this).accent)
             .setCategory(if (spec.alarm) NotificationCompat.CATEGORY_ALARM else NotificationCompat.CATEGORY_REMINDER)
             .setPriority(
@@ -1681,8 +1712,11 @@ class AlarmService : Service() {
         if (spec.ongoing) {
             builder.setDeleteIntent(reshowPending)
         }
+        // The header line says why a nagging firing looks different ("Nagging every
+        // 5 min"); it is otherwise unused, so nothing else is displaced.
+        if (nagging) builder.setSubText(NativeText.nagging(this, spec.soundIntervalSeconds))
         // Stack unscheduled and minimized reminders under a group + summary; scheduled
-        // firings and alarms stay on their own rows (see groupFor for why).
+        // firings, nagging firings and alarms stay on their own rows (see groupFor for why).
         // GROUP_ALERT_CHILDREN keeps the (silent) summary from ever stealing a child's
         // heads-up / full-screen alert.
         builder.setGroup(groupFor(spec)).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
@@ -1839,7 +1873,24 @@ class AlarmService : Service() {
         alertedAt[occurrenceId] = now
         holdIfCallBusy(current)
         quietPosted.remove(occurrenceId)
-        nm.notify(notifId(occurrenceId), buildNotification(current, renotify = true))
+        // The first follow-up is where the deadline has been missed: the firing starts
+        // nagging and steps out of its usual stack (see NotificationStack). The move rides
+        // on this post, which alerts anyway, so it costs no extra banner.
+        val groupBefore = groupFor(current)
+        AlarmStore.markNagging(this, occurrenceId)
+        if (groupFor(current) != groupBefore && isPosted(occurrenceId)) {
+            // A stack move is a cancel + re-post, as in startAlarm; the foreground-bound
+            // notification has to be re-bound or the service would lose it.
+            cancelForRepost(occurrenceId)
+        }
+        val notif = buildNotification(current, renotify = true)
+        if (foregroundId == null) {
+            foregroundId = occurrenceId
+            startForegroundOrPost(notifId(occurrenceId), notif)
+        } else {
+            nm.notify(notifId(occurrenceId), notif)
+        }
+        updateGroupSummary()
         if (current.nagSoundUri.isNotEmpty()) {
             playNotificationSound(current.nagSoundUri, current.nagSoundTitle, "nag")
         } else {
@@ -1889,8 +1940,10 @@ class AlarmService : Service() {
         // Reset the sound-debounce so a future fire (or a snooze re-fire, which routes
         // through here via stopFor) sounds again.
         AlarmStore.clearSounded(this, occurrenceId)
-        // Its next appearance (a snooze re-fire) is new again and must alert.
+        // Its next appearance (a snooze re-fire) is new again and must alert, and it
+        // starts as a normal reminder until it misses its next follow-up.
         AlarmStore.forgetShown(this, occurrenceId)
+        AlarmStore.forgetNagging(this, occurrenceId)
         // Also drop any pending escalation timer for this occurrence.
         val escId = occurrenceId + AlarmReceiver.ESC_SUFFIX
         AlarmPlugin.cancelAlarm(this, escId)
@@ -1929,6 +1982,22 @@ class AlarmService : Service() {
         }
     }
 
+    /**
+     * Take every reminder row out of the shade on sign-out, including ones this service
+     * never knew: a service started cold to handle [stopAll] has an empty [active] map
+     * while rows from the dead process are still showing, so the shade itself is asked
+     * for anything on a reminder channel. Share requests have their own channel and stay.
+     *
+     * Only for [stopAll]. Other paths that end in [clearAll] from a cold start must leave
+     * those rows alone, since they are live reminders that [ensureNags] adopts again.
+     */
+    private fun cancelOrphanedReminderRows() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        for (posted in nm.activeNotifications) {
+            if (posted.notification.channelId in REMINDER_CHANNELS) nm.cancel(posted.tag, posted.id)
+        }
+    }
+
     private fun clearAll() {
         deferredAlarms.clear()
         DeferredAlarmStore.replace(this, emptyList())
@@ -1936,6 +2005,11 @@ class AlarmService : Service() {
         for (r in loops.values) handler.removeCallbacks(r)
         loops.clear()
         nagLoops.clear()
+        // Take every live row down before forgetting it. Cancelling a stack's summary
+        // removes its children, but a row on its own (a scheduled or nagging firing, or a
+        // lone minimized one) would otherwise stay in the shade with dead buttons. The row
+        // holding the foreground goes with stopForeground below.
+        for (occurrenceId in active.keys) nm.cancel(notifId(occurrenceId))
         active.clear()
         confirming.clear()
         postedAt.clear()
@@ -2088,6 +2162,10 @@ class AlarmService : Service() {
         private const val CHANNEL_ALARM_NO_PEEK = "reminders_alarm_no_peek"
         private const val CHANNEL_NORMAL = "reminders_normal"
         private const val CHANNEL_MINIMIZED = "reminders_minimized"
+        /** Every channel a reminder row or stack summary is posted on (see [cancelOrphanedReminderRows]). */
+        private val REMINDER_CHANNELS = setOf(
+            CHANNEL_CALL_DEFERRED, CHANNEL_ALARM, CHANNEL_ALARM_NO_PEEK, CHANNEL_NORMAL, CHANNEL_MINIMIZED
+        )
         // Retired channel, kept only so ensureChannels can delete it from existing installs.
         private const val LEGACY_CHANNEL_PEEK = "reminders_peek"
         // How far before the Android Auto connect instant a genuine alert still counts as

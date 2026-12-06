@@ -343,6 +343,8 @@ The one exception is an **escalation**, which outranks recency: it is ringing an
 alarm right now. It is also the only firing that gets a loud card
 (`firingTone.ts`), so urgency is graded the same way in both places.
 
+On Android, nagging is the step before that. A firing whose first timed follow-up goes off unconfirmed has missed its deadline. From then on it sits on its own row, outside the Unscheduled stack, with a "Nagging every 5 min" label and a nag icon in the status bar, until Done or a snooze; silencing an escalated alarm with a nag interval leaves it in this state. This does not change what nags or how often: it only makes a nagging reminder distinguishable from ones that are simply still waiting. See `alarm-architecture.md` (Notification stacks).
+
 ### 4c. A backlog larger than the Android shade
 
 Android refuses an app's notifications past about 50 at a time. On Android, every

@@ -613,6 +613,7 @@
   "15 minutes": "15 minutes",
   "{{count}} active reminders": "{{count}} rappels actifs",
   "{{count}} minimized reminders": "{{count}} rappels réduits",
+  "Nagging every {{interval}}": "Relance toutes les {{interval}}",
   "Reminders during calls": "Rappels pendant les appels",
   "Alarms & escalations": "Alarmes et alertes intensifiées",
   "Marked done": "Marqué comme terminé",

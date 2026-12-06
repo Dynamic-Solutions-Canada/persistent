@@ -613,6 +613,7 @@
   "15 minutes": "15 分钟",
   "{{count}} active reminders": "{{count}} 个进行中的提醒",
   "{{count}} minimized reminders": "{{count}} 个已最小化的提醒",
+  "Nagging every {{interval}}": "每{{interval}}反复提醒",
   "Reminders during calls": "通话期间的提醒",
   "Alarms & escalations": "闹钟和升级提醒",
   "Marked done": "已标记为完成",

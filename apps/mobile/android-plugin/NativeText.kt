@@ -127,6 +127,28 @@ internal object NativeText {
         }
     }
 
+    /**
+     * The label a nagging notification carries, such as "Nagging every 5 min". The unit
+     * words come from ICU in the app's language rather than the catalogs, which have no
+     * plural forms; the catalog owns only the sentence around them.
+     *
+     * @param seconds the reminder's nag interval; must be positive.
+     */
+    fun nagging(context: Context, seconds: Int): String {
+        val parts = NagInterval.split(seconds)
+        val measures = listOfNotNull(
+            parts.days.takeIf { it > 0 }?.let { android.icu.util.Measure(it, android.icu.util.MeasureUnit.DAY) },
+            parts.hours.takeIf { it > 0 }?.let { android.icu.util.Measure(it, android.icu.util.MeasureUnit.HOUR) },
+            parts.minutes.takeIf { it > 0 }?.let { android.icu.util.Measure(it, android.icu.util.MeasureUnit.MINUTE) },
+        )
+        val format = android.icu.text.MeasureFormat.getInstance(
+            Locale.forLanguageTag(locale(context)),
+            android.icu.text.MeasureFormat.FormatWidth.SHORT
+        )
+        val interval = format.formatMeasures(*measures.toTypedArray())
+        return text(context, "Nagging every {{interval}}", mapOf("interval" to interval))
+    }
+
     fun bindBody(view: TextView, spec: AlarmSpec): TextView {
         bodyBindings[view] = spec
         view.text = body(view.context, spec)

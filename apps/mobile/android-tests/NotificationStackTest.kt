@@ -4,10 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The shade-stack rule: scheduled firings and alarms apart, unscheduled ones together. */
+/**
+ * The shade-stack rule: scheduled firings, nagging firings and alarms apart, unscheduled
+ * ones together, minimized ones in their own section.
+ */
 class NotificationStackTest {
-    private fun group(alarm: Boolean = false, minimized: Boolean = false, call: Boolean = false, unscheduled: Boolean = false) =
-        NotificationStack.groupFor(alarm, minimized, call, unscheduled)
+    private fun group(
+        alarm: Boolean = false,
+        minimized: Boolean = false,
+        call: Boolean = false,
+        nagging: Boolean = false,
+        unscheduled: Boolean = false
+    ) = NotificationStack.groupFor(alarm, minimized, call, nagging, unscheduled)
 
     @Test fun scheduledFiringShowsOnItsOwn() = assertNull(group())
 
@@ -26,4 +34,16 @@ class NotificationStackTest {
         assertNull(group(minimized = true, call = true))
         assertEquals(NotificationStack.UNSCHEDULED, group(minimized = true, call = true, unscheduled = true))
     }
+
+    @Test fun aNaggingUnscheduledFiringLeavesTheUnscheduledStack() =
+        assertNull(group(nagging = true, unscheduled = true))
+
+    @Test fun aNaggingScheduledFiringStaysOnItsOwn() = assertNull(group(nagging = true))
+
+    @Test fun aMinimizedNaggingFiringStaysInTheMinimizedSection() =
+        // One group cannot span the main and silent sections, so minimized still wins.
+        assertEquals(NotificationStack.MINIMIZED, group(minimized = true, nagging = true, unscheduled = true))
+
+    @Test fun aNaggingFiringStaysApartDuringACall() =
+        assertNull(group(minimized = true, call = true, nagging = true, unscheduled = true))
 }

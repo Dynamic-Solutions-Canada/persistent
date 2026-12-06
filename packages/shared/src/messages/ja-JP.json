@@ -613,6 +613,7 @@
   "15 minutes": "15 分",
   "{{count}} active reminders": "対応中のリマインダー {{count}} 件",
   "{{count}} minimized reminders": "最小化したリマインダー {{count}} 件",
+  "Nagging every {{interval}}": "{{interval}}ごとに催促中",
   "Reminders during calls": "通話中のリマインダー",
   "Alarms & escalations": "アラームと通知の強化",
   "Marked done": "完了にしました",
