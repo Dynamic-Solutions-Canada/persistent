@@ -13,14 +13,14 @@ import {
 } from './ReminderIcons.js'
 import { ChecklistPreview } from './ChecklistPreview.js'
 import {
-  reminderPreviewBody,
+  cardBodyBlocks,
   type ReminderPreviewSource,
 } from '../lib/reminderPreview.js'
 import { reminderCardHover } from './reminderCardHover.js'
 import { SharingChip } from './SharingChip.js'
 import type { SharingState } from './sharingState.js'
 import { userTextSx } from './userTextSx.js'
-import { useSettings, type CardDetails } from '../settings/useSettings.js'
+import { useSettings } from '../settings/useSettings.js'
 
 /** The card is one button; its status and checklist rows are visual content. */
 export function ReminderPreviewCard({
@@ -56,8 +56,8 @@ export function ReminderPreviewCard({
   variant?: ComponentProps<typeof Card>['variant']
 }) {
   const { cardDetails } = useSettings()
-  // The person may show a card's details in full, cut short, or not at all (#41).
-  const body = cardDetails === 'hidden' ? '' : reminderPreviewBody(reminder)
+  // What shows under the title follows the Details in lists setting (#41).
+  const bodyBlocks = cardBodyBlocks(reminder, cardDetails)
 
   return (
     <Card
@@ -109,18 +109,19 @@ export function ReminderPreviewCard({
           '&:empty': { display: 'none' },
         }}
       >
-        {body && (
+        {bodyBlocks.map((block, index) => (
           <Typography
+            key={index}
             level="body-sm"
             sx={{
               ...userTextSx,
-              ...detailsLengthSx(cardDetails),
+              ...(block.clamped ? shortDetailsSx : {}),
               color: 'text.secondary',
             }}
           >
-            {body}
+            {block.text}
           </Typography>
-        )}
+        ))}
         <ChecklistPreview reminder={reminder} checkedItemIds={checkedItemIds} />
       </Stack>
       {/* The time is metadata: dim, regular weight and marked with a clock, at
@@ -158,15 +159,13 @@ export function ReminderPreviewCard({
   )
 }
 
-/** How many lines of details a card shows: all, or the first [SHORT_DETAILS_LINES]. */
+/** How many lines of Details a card shows when the setting cuts them short. */
 const SHORT_DETAILS_LINES = 3
 
-function detailsLengthSx(cardDetails: CardDetails) {
-  if (cardDetails !== 'short') return {}
-  return {
-    display: '-webkit-box',
-    WebkitBoxOrient: 'vertical',
-    WebkitLineClamp: SHORT_DETAILS_LINES,
-    overflow: 'hidden',
-  } as const
-}
+/** Cuts a block of Details text to [SHORT_DETAILS_LINES], ending in an ellipsis. */
+const shortDetailsSx = {
+  display: '-webkit-box',
+  WebkitBoxOrient: 'vertical',
+  WebkitLineClamp: SHORT_DETAILS_LINES,
+  overflow: 'hidden',
+} as const
