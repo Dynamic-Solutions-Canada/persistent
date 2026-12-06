@@ -7,6 +7,8 @@ import { formatWhen, type TimeFormat } from '../lib/datetime.js'
 import { FiringStatusChip } from './FiringStatusChip.js'
 import { firingTone, firingWhenLabel } from '../lib/firingTone.js'
 import { isUnscheduledFiring } from '../lib/occurrenceSchedule.js'
+import { repeatRule } from '../lib/scheduleSummary.js'
+import { tr } from '../localization/i18n.js'
 import { useReminderDialogs } from './reminderDialogContext.js'
 import { ReminderPreviewCard } from './ReminderPreviewCard.js'
 import { sharingState } from './sharingState.js'
@@ -27,6 +29,10 @@ export function AttentionReminderCard({
   useTranslation()
   const dialogs = useReminderDialogs()
   const { color, variant } = firingTone(reminder, occurrence)
+  // A repeating reminder is marked so it reads apart from a one-off (issue #39). A
+  // shared one's rule is in its owner's time zone, so it gets the plain label.
+  const rule = repeatRule(reminder.schedule, timeFormat)
+  const repeats = rule ? (received ? tr('Repeat') : rule) : undefined
   return (
     <ReminderPreviewCard
       reminder={reminder}
@@ -46,6 +52,7 @@ export function AttentionReminderCard({
           timeZone,
         ) ?? undefined
       }
+      repeats={repeats}
       afterWhen={
         occurrence.status === 'SNOOZED' && occurrence.snoozedUntil ? (
           <Typography

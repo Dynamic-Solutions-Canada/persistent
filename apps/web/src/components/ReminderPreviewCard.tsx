@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import Card from '@mui/joy/Card'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
+import RepeatIcon from '@mui/icons-material/Repeat'
 import ScheduleIcon from '@mui/icons-material/Schedule'
 
 import {
@@ -28,6 +29,7 @@ export function ReminderPreviewCard({
   status,
   sharing,
   when,
+  repeats,
   afterWhen,
   secondary,
   checkedItemIds,
@@ -41,6 +43,11 @@ export function ReminderPreviewCard({
   status?: ReactNode
   sharing?: SharingState
   when?: string
+  /**
+   * The reminder repeats: a small repeat icon follows the time, labelled with this
+   * text (its rule, or a plain "Repeat" when the rule can't be shown).
+   */
+  repeats?: string
   afterWhen?: ReactNode
   secondary?: string
   checkedItemIds?: readonly string[]
@@ -120,6 +127,14 @@ export function ReminderPreviewCard({
           level="body-xs"
           startDecorator={
             <ScheduleIcon sx={{ fontSize: 14, color: 'inherit' }} />
+          }
+          endDecorator={
+            repeats ? (
+              <RepeatIcon
+                titleAccess={repeats}
+                sx={{ fontSize: 14, color: 'inherit' }}
+              />
+            ) : undefined
           }
           sx={{ color: 'neutral.500', fontWeight: 400 }}
         >
