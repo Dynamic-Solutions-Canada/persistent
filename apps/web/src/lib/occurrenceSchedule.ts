@@ -56,6 +56,8 @@ export function isOutsideReminderWindow(
  * "Due" claims a deadline the user never set. It still has to be confirmed like
  * any other firing; only the label and the urgency of the styling change.
  */
-export function isUnscheduledFiring(reminder: Reminder): boolean {
+export function isUnscheduledFiring(
+  reminder: Pick<Reminder, 'schedule'>,
+): boolean {
   return reminder.schedule.kind === 'none'
 }

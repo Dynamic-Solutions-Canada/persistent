@@ -8,7 +8,7 @@ import type { Occurrence, Reminder } from '@persistent/shared'
 import { useReminders } from './reminders.js'
 import { useActiveOccurrences } from './occurrences.js'
 import { useReceivedShares } from './shares.js'
-import { compareFirings } from '../lib/firingOrder.js'
+import { compareLastEdited, compareListFirings } from '../lib/firingOrder.js'
 import { isNote } from '../lib/notes.js'
 import { selectUpcomingReminders } from '../lib/upcomingReminders.js'
 import {
@@ -48,7 +48,8 @@ export interface ListState<T> {
 /**
  * Current: every active firing is its own item (a reminder with several times of
  * day can have more than one pending at once), escalations first, then whatever
- * fired most recently (`lib/firingOrder.ts`).
+ * fired most recently, with the last-edited reminder winning a tie
+ * (`lib/firingOrder.ts`).
  */
 export function useAttentionList(): ListState<AttentionItem> {
   const reminders = useReminders()
@@ -68,7 +69,7 @@ export function useAttentionList(): ListState<AttentionItem> {
         ? [{ reminder, occurrence, received: receivedIds.has(reminder.id) }]
         : []
     })
-    .sort((a, b) => compareFirings(a.occurrence, b.occurrence))
+    .sort(compareListFirings)
 
   return {
     items,
@@ -120,7 +121,11 @@ export function useUpcomingList(): ListState<UpcomingItem> {
   }
 }
 
-/** Notes: owned notes in server order (newest first), then received ones. */
+/**
+ * Notes: owned and received together, the most recently edited first. A note has
+ * no time of its own, so its last edit is what orders it, as Notes' date groups
+ * already do ("Date modified").
+ */
 export function useNotesList(): ListState<NoteItem> {
   const reminders = useReminders()
   const received = useReceivedShares()
@@ -131,6 +136,7 @@ export function useNotesList(): ListState<NoteItem> {
     ...receivedReminders(received.data ?? []),
   ]
     .filter(isNote)
+    .sort(compareLastEdited)
     .map((reminder) => ({ reminder, received: receivedIds.has(reminder.id) }))
 
   return {

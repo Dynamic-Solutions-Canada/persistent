@@ -117,6 +117,7 @@ export function buildDeviceAlarms(
     reminderId: occurrence.reminderId,
     shadeProminence: reminder.shadeProminence,
     unscheduled: isUnscheduled(reminder),
+    editedAtMs: reminder.updatedAt.getTime(),
     ...firingSounds(reminder.sounds, alarm),
   }
   const alarms: DeviceAlarm[] = [main]

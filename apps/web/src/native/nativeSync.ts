@@ -104,6 +104,7 @@ function toScheduledAlarm(alarm: DeviceAlarm): ScheduledAlarm {
     canSilence: alarm.canSilence,
     shadeProminence: alarm.shadeProminence,
     unscheduled: alarm.unscheduled ?? false,
+    editedAtMs: alarm.editedAtMs ?? 0,
   }
 }
 

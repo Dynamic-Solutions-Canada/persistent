@@ -626,6 +626,7 @@ function buildPayload(
     soundIntervalSeconds: reminder.soundIntervalSeconds,
     scheduledFor: occurrence.scheduledFor.toISOString(),
     unscheduled: isUnscheduled(reminder),
+    editedAtMs: reminder.updatedAt.getTime(),
     ...(sound ? { soundUri: sound.uri, soundTitle: sound.title } : {}),
     ...(nagSound
       ? { nagSoundUri: nagSound.uri, nagSoundTitle: nagSound.title }

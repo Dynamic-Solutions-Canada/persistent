@@ -105,7 +105,8 @@ object SyncClient {
             reminderId = json.optString("reminderId", ""),
             canSilence = json.optBoolean("canSilence", false),
             shadeProminence = json.optString("shadeProminence", "INHERIT"),
-            unscheduled = json.optBoolean("unscheduled", false)
+            unscheduled = json.optBoolean("unscheduled", false),
+            editedAtMs = json.optLong("editedAtMs", 0L)
         )
     }
 

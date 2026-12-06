@@ -16,6 +16,7 @@ function reminder(overrides: Partial<Reminder> = {}): Reminder {
     soundIntervalSeconds: 0,
     shadeProminence: 'INHERIT',
     sounds: {},
+    updatedAt: new Date('2026-06-30T08:00:00.000Z'),
     ...overrides,
   } as unknown as Reminder
 }
@@ -293,4 +294,14 @@ test('a scheduled reminder is not marked unscheduled', () => {
     null,
   )
   assert.equal(main!.unscheduled, false)
+})
+
+test("every alarm carries the reminder's last edit, which orders its shade stack", () => {
+  const edited = new Date('2026-06-30T21:15:00.000Z')
+  const alarms = buildDeviceAlarms(
+    occurrence({ reminder: reminder({ updatedAt: edited }) }),
+    new Date(scheduledFor.getTime() + 60_000),
+  )
+  assert.equal(alarms.length, 2)
+  assert.ok(alarms.every((alarm) => alarm.editedAtMs === edited.getTime()))
 })

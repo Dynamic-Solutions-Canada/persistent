@@ -67,6 +67,11 @@ export interface ScheduledAlarm {
    * unscheduled ones instead of showing it on its own (visual only).
    */
   unscheduled: boolean
+  /**
+   * When the reminder was last edited (epoch ms; 0 when the server did not say),
+   * which orders it within its shade stack (visual only).
+   */
+  editedAtMs: number
 }
 
 export interface AlarmPluginPlugin {

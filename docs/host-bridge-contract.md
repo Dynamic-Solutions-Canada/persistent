@@ -178,7 +178,7 @@ Desktop hosts can point at a self-hosted server whose page is older than the hos
 - Windows and Linux hosts keep working when the page never sends `signedIn`: the window simply stays in sign-in mode ([desktop architecture](desktop-architecture.md) notes that the hosted bridge must ship before the host that depends on it). Linux delivery stays paused until `signedIn` or a cookie change resumes it.
 - Hosts keep sending the required legacy `hostSettings` fields (Linux sends a fixed `snoozeMinutes` and one `snoozeChoices` entry for exactly this reason) so an older `parseHostSettings` still accepts the payload.
 - Android keeps `requestOverlayPermission`, `ensureFullScreenIntent` and `requestBatteryExemption` for older bundles that do not call `openPermissionSettings`.
-- `AlarmSpec.fromJson` defaults every field an older page might omit (`bodyTemplate`, `baseBody`, sound titles, `shadeProminence`, `unscheduled`). `setLocale` and `setAppearance` reject a payload whose `version` is not 1.
+- `AlarmSpec.fromJson` defaults every field an older page might omit (`bodyTemplate`, `baseBody`, sound titles, `shadeProminence`, `unscheduled`, `editedAtMs`). `setLocale` and `setAppearance` reject a payload whose `version` is not 1.
 - Server-side, `syncAlarms()` tolerates an older server without `agenda` (`data.agenda ?? []`), and `SyncClient.kt` tolerates a missing `agenda` array.
 
 ### What is not additive

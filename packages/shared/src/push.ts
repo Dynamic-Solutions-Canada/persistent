@@ -72,6 +72,9 @@ export const pushPayloadSchema = z.object({
   // reminder is saved, which is exactly when a phone that has not synced yet learns
   // of it from this push, and it would otherwise land outside its stack.
   unscheduled: z.boolean().optional(),
+  // When the reminder was last edited (`deviceAlarmSchema.editedAtMs`), so a firing
+  // learned from a push takes its place in its stack straight away.
+  editedAtMs: z.number().optional(),
   // The reminder's own tone for whichever kind this push is (`soundChoiceSchema`,
   // flattened to two scalars because FCM data values are strings — an object would
   // arrive as "[object Object]"). Omitted when the reminder overrides nothing, so

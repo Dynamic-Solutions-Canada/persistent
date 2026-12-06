@@ -245,7 +245,8 @@ class AlarmService : Service() {
                         reminderId = intent.getStringExtra("reminderId") ?: "",
                         canSilence = intent.getBooleanExtra("canSilence", false),
                         shadeProminence = intent.getStringExtra("shadeProminence") ?: "INHERIT",
-                        unscheduled = intent.getBooleanExtra("unscheduled", false)
+                        unscheduled = intent.getBooleanExtra("unscheduled", false),
+                        editedAtMs = intent.getLongExtra("editedAtMs", 0L)
                     )
                 )
             }
@@ -1212,8 +1213,9 @@ class AlarmService : Service() {
      * change that moves the channel, or a schedule change that moves the stack, needs
      * a cancel + re-post (an in-place notify() won't move a notification's channel). Prominence applies to soft notifications
      * only — alarms/escalations stay pinned to the alarm channel — but text updates
-     * for everything. `postedAt` is retained so positions hold and no sound replays
-     * (audio is separate). Notification tones and nag intervals update too; local
+     * for everything. `postedAt` is retained so no sound replays (audio is separate);
+     * a stacked firing whose reminder was edited may move within its stack
+     * ([ShadeOrder]), re-posted quietly. Notification tones and nag intervals update too; local
      * alarm/silence state is retained.
      */
     private fun refreshActive() {
@@ -1239,7 +1241,16 @@ class AlarmService : Service() {
             // Ending it is final: interval added back later starts the firing as a normal
             // reminder again, until it misses a follow-up.
             if (updated.soundIntervalSeconds == 0) AlarmStore.forgetNagging(this, id)
-            if (updated.title == current.title && updated.body == current.body && !channelChanged && !labelChanged) continue
+            // An edit can move a stacked firing within its stack (ShadeOrder) without
+            // changing anything the row shows. Only a stacked row whose key really moved
+            // is re-posted: Android ignores the key on a row of its own, and a ringing
+            // alarm (never stacked) must not be re-posted for an edit nobody can see.
+            // A firing stored before edit times existed (0) only learns its edit time
+            // here: skipping that first fill keeps the first sync after the update from
+            // re-posting every stacked row at once, a burst Android sheds updates from.
+            val orderChanged = current.editedAtMs != 0L && groupFor(updated) != null &&
+                sortKeyFor(updated) != sortKeyFor(current)
+            if (updated.title == current.title && updated.body == current.body && !channelChanged && !labelChanged && !orderChanged) continue
             if (id in deferredAlarms) deferredAlarms.defer(updated)
             // A channel move cancels first, so that post is new to Android and must be
             // explicitly quiet; an in-place text update is already covered by alertOnce.
@@ -1470,6 +1481,13 @@ class AlarmService : Service() {
     private fun isCallDeferred(spec: AlarmSpec): Boolean =
         CallAudioMonitor.isBusy(this) || spec.occurrenceId in deferredAlarms
 
+    /** Where a firing sits within its stack; see [ShadeOrder]. Reads the pinned post time. */
+    private fun sortKeyFor(spec: AlarmSpec): String = ShadeOrder.sortKey(
+        postedAt[spec.occurrenceId] ?: System.currentTimeMillis(),
+        spec.editedAtMs,
+        spec.unscheduled
+    )
+
     /**
      * The notification group a firing is posted in, or null for none. The single
      * source for both [buildNotification] and the summary counts: a summary whose
@@ -1640,8 +1658,8 @@ class AlarmService : Service() {
         val awaitingConfirm = confirming.contains(spec.occurrenceId)
         // Post time is pinned across incidental re-posts (keep-alive, re-bind, style
         // refresh) so those don't shuffle the shade, and re-stamped by a real nag in
-        // reNotify so the nag rises back to the top. sortKey is inverted, so
-        // the largest `when` sorts first.
+        // reNotify so the nag rises back to the top. The sort key also weighs the
+        // reminder's last edit (see ShadeOrder), which `when` does not show.
         val posted = postedAt[spec.occurrenceId] ?: System.currentTimeMillis()
         val nagging = isNagging(spec)
         val builder = NotificationCompat.Builder(this, channel)
@@ -1687,7 +1705,7 @@ class AlarmService : Service() {
             // Show full content on the lock screen so the user can see *which*
             // reminder is firing without unlocking — the alarm must be findable.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setSortKey((Long.MAX_VALUE - posted).toString().padStart(20, '0'))
+            .setSortKey(sortKeyFor(spec))
             // For an alarm, tapping the notification body brings up the full-screen
             // control surface (Done/Snooze) rather than opening the app, so once the
             // heads-up banner collapses the controls are still one tap away. Soft

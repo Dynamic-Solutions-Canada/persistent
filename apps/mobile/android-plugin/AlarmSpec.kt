@@ -38,6 +38,9 @@ data class AlarmSpec(
     // The reminder has no schedule: its firing stacks with the other unscheduled ones
     // rather than showing on its own (visual only; see AlarmService.groupFor).
     val unscheduled: Boolean = false,
+    // When the reminder was last edited (epoch ms, 0 = unknown): orders it within its
+    // shade stack (visual only; see ShadeOrder).
+    val editedAtMs: Long = 0L,
     // Optional display metadata from a newer server, never an inferred alarm rule.
     val bodyTemplate: String = "",
     val baseBody: String = ""
@@ -54,7 +57,8 @@ data class AlarmSpec(
         nagSoundUri = stored.nagSoundUri,
         nagSoundTitle = stored.nagSoundTitle,
         shadeProminence = if (alarm) shadeProminence else stored.shadeProminence,
-        unscheduled = stored.unscheduled
+        unscheduled = stored.unscheduled,
+        editedAtMs = stored.editedAtMs
     )
 
     fun toJson(): JSONObject = JSONObject()
@@ -75,6 +79,7 @@ data class AlarmSpec(
         .put("canSilence", canSilence)
         .put("shadeProminence", shadeProminence)
         .put("unscheduled", unscheduled)
+        .put("editedAtMs", editedAtMs)
 
     companion object {
         fun fromJson(json: JSONObject?): AlarmSpec? {
@@ -98,7 +103,8 @@ data class AlarmSpec(
                 reminderId = json.optString("reminderId", ""),
                 canSilence = json.optBoolean("canSilence", false),
                 shadeProminence = json.optString("shadeProminence", "INHERIT"),
-                unscheduled = json.optBoolean("unscheduled", false)
+                unscheduled = json.optBoolean("unscheduled", false),
+                editedAtMs = json.optLong("editedAtMs", 0L)
             )
         }
     }

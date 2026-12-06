@@ -102,3 +102,34 @@ test('received reminders use the server next firing and completed one-shots stay
     [['received', serverNext.toISOString()]],
   )
 })
+
+test('upcoming puts the last-edited first among reminders due at the same time', () => {
+  const edited = reminder('edited', { updatedAt: '2026-09-12T08:30:00.000Z' })
+  const untouched = reminder('untouched', {
+    updatedAt: '2026-09-10T08:00:00.000Z',
+  })
+  const ids = (list: Reminder[]) =>
+    selectUpcomingReminders(list, [], NOW).map((item) => item.reminder.id)
+
+  assert.deepEqual(ids([untouched, edited]), ['edited', 'untouched'])
+  assert.deepEqual(ids([edited, untouched]), ['edited', 'untouched'])
+})
+
+test('upcoming orders reminders with nothing ahead by last edit, after the rest', () => {
+  const dated = reminder('dated', { updatedAt: '2026-09-01T08:00:00.000Z' })
+  const pausedOld = reminder('paused-old', {
+    active: false,
+    updatedAt: '2026-09-02T08:00:00.000Z',
+  })
+  const pausedNew = reminder('paused-new', {
+    active: false,
+    updatedAt: '2026-09-11T08:00:00.000Z',
+  })
+
+  assert.deepEqual(
+    selectUpcomingReminders([pausedOld, dated, pausedNew], [], NOW).map(
+      (item) => item.reminder.id,
+    ),
+    ['dated', 'paused-new', 'paused-old'],
+  )
+})

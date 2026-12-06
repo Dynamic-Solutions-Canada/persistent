@@ -4,6 +4,7 @@
  * interpretation of notes, completed one-shots, or active occurrences.
  */
 import type { Occurrence, Reminder } from '@persistent/shared'
+import { compareLastEdited } from './firingOrder.js'
 import { isNote } from './notes.js'
 import { reminderNextFire } from './schedule-preview.js'
 
@@ -22,7 +23,8 @@ function isFinished(reminder: Reminder): boolean {
 
 /**
  * Select reminders shown by Upcoming, ordered by their next fire with paused or
- * exhausted schedules last. An active occurrence owns its reminder while it is
+ * exhausted schedules last, and the most recently edited first among reminders
+ * that fire at the same moment or not at all. An active occurrence owns its reminder while it is
  * on Current, so the reminder cannot appear on both surfaces at once.
  * `nextById` supplies server-calculated instants for received owner-zone schedules.
  */
@@ -53,7 +55,16 @@ export function selectUpcomingReminders(
     }))
     .sort(
       (left, right) =>
-        (left.next?.getTime() ?? Infinity) -
-        (right.next?.getTime() ?? Infinity),
+        nextTime(left) - nextTime(right) ||
+        compareLastEdited(left.reminder, right.reminder),
     )
+}
+
+/**
+ * When an Upcoming item next fires, for sorting: reminders with nothing ahead sort
+ * last. Two of those subtract to NaN, which is falsy, so the comparator falls
+ * through to the last-edited rule for them as it does for an exact tie.
+ */
+function nextTime(item: UpcomingReminder): number {
+  return item.next?.getTime() ?? Infinity
 }

@@ -64,6 +64,13 @@ export const deviceAlarmSchema = z.object({
    * Visual only; optional so a host tolerates an older server.
    */
   unscheduled: z.boolean().optional(),
+  /**
+   * When the reminder was last edited, epoch milliseconds. The shade orders a stack
+   * by it the way the app's lists do (`firingOrder.ts`): an edited reminder with no
+   * date rises to the top, and among firings from the same minute the last-edited
+   * one leads. Visual only; optional so a host tolerates an older server.
+   */
+  editedAtMs: z.number().optional(),
 })
 
 export type DeviceAlarm = z.infer<typeof deviceAlarmSchema>
