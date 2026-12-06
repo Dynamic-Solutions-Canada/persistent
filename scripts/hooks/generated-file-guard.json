@@ -4,6 +4,7 @@
     "assets/generated",
     "apps/api/src/generated",
     "apps/desktop/Persistent.Desktop/Resources",
-    "apps/desktop/Persistent.DesktopMSIX/Images"
+    "apps/desktop/Persistent.DesktopMSIX/Images",
+    "integrations/home-assistant/custom_components/persistent/brand"
   ]
 }

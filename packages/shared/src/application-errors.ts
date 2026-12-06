@@ -58,6 +58,9 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
   'Passkey not found.': 'error.passkey-not-found',
   'Invalid client identity.': 'error.invalid-client-identity',
   'Occurrence not found.': 'error.occurrence-not-found',
+  'Invalid authorization request.': 'error.invalid-authorization-request',
+  'Connected app not found.': 'error.connected-app-not-found',
+  'Reminder time is in the past.': 'error.reminder-time-is-in-the-past',
   'Invalid completion to undo.': 'error.invalid-completion-to-undo',
   'This completion has changed. Refresh History before trying again.':
     'error.this-completion-has-changed-refresh-history-before-trying-again',
@@ -186,6 +189,9 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
   'error.passkey-not-found': 'Passkey not found.',
   'error.invalid-client-identity': 'Invalid client identity.',
   'error.occurrence-not-found': 'Occurrence not found.',
+  'error.invalid-authorization-request': 'Invalid authorization request.',
+  'error.connected-app-not-found': 'Connected app not found.',
+  'error.reminder-time-is-in-the-past': 'Reminder time is in the past.',
   'error.invalid-completion-to-undo': 'Invalid completion to undo.',
   'error.this-completion-has-changed-refresh-history-before-trying-again':
     'This completion has changed. Refresh History before trying again.',

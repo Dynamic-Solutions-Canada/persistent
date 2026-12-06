@@ -183,6 +183,17 @@ an empty state.
 request; `requireUser` rejects anonymous callers; `requireUserId(request)`
 returns the id inside handlers.
 
+## Connected apps (OAuth)
+
+Persistent is also an OAuth 2.0 authorization server for one built-in public
+client, Home Assistant: authorization code with PKCE, a consent page at
+`/oauth/authorize`, rotating refresh tokens and per-approval grants the user can
+revoke under Settings > Account > Connected apps. A bearer token is accepted only
+under `/api/integration/v1` (mounted before `attachUser`, which ignores bearer
+tokens), and that surface ignores cookies, so neither credential reaches the
+other's routes. The full design is in
+[Home Assistant integration](home-assistant-integration.md).
+
 ## Offline reopening
 
 A previously signed-in account may reopen its saved personal data offline for up
@@ -278,7 +289,7 @@ enough. The web entry point is Settings > Account > Delete account, whose confir
 button stays disabled until the typed address matches.
 
 Everything the user owns goes with it. `Session`, `Passkey`, `Reminder`,
-`ReminderOccurrence`, `ReminderShare`, `ShareRequest`, `PushSubscription`, and `AnnouncementView` carry `onDelete: Cascade` on
+`ReminderOccurrence`, `ReminderShare`, `ShareRequest`, `PushSubscription`, `AnnouncementView`, `OAuthGrant` (with its `OAuthToken` rows) and `OAuthAuthorizationCode` carry `onDelete: Cascade` on
 their `User` relation, so deleting the `User` row removes them atomically.
 An assignment creator's progress rows cascade with their account. When an
 assignee deletes their account, the creator's progress row remains declined,
@@ -298,7 +309,7 @@ ahead of the auth gate so it resolves for a signed-out visitor.
 
 ## Account export
 
-`GET /api/auth/me/export` returns the signed-in account's data as a JSON attachment (`AccountExport` in `packages/shared/src/account-export.ts`, built by `apps/api/src/lib/account-export.ts`). Every query is scoped by the authenticated user id, through the same grants as the app: owned rows by `userId`, received shares by `recipientId`, assignments by `creatorId` or `recipientId`. A reminder shared with the user contributes only its title, its owner's address and the user's own alert state. Secrets are never selected: no session hash, passkey credential id or public key, push endpoint, sign-in code or admin flag.
+`GET /api/auth/me/export` returns the signed-in account's data as a JSON attachment (`AccountExport` in `packages/shared/src/account-export.ts`, built by `apps/api/src/lib/account-export.ts`). Every query is scoped by the authenticated user id, through the same grants as the app: owned rows by `userId`, received shares by `recipientId`, assignments by `creatorId` or `recipientId`. A reminder shared with the user contributes only its title, its owner's address and the user's own alert state. Secrets are never selected: no session hash, passkey credential id or public key, push endpoint, OAuth token, sign-in code or admin flag.
 
 A full copy of an account is the most valuable thing a stolen session can take, so the endpoint allows three exports per account per hour, far stricter than ordinary reads, and logs each one ("account exported", with the account id only). The response is `Cache-Control: no-store`.
 

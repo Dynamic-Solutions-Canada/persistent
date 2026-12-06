@@ -5,7 +5,14 @@
 import { useTranslation } from 'react-i18next'
 import { tr } from './localization/i18n.js'
 import { useEffect } from 'react'
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import {
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
+import Box from '@mui/joy/Box'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import Button from '@mui/joy/Button'
@@ -16,6 +23,11 @@ import { useAuth } from './auth/useAuth.js'
 import { AppLayout } from './components/AppLayout.js'
 import { ReminderDialogProvider } from './components/ReminderDialogs.js'
 import { SignInPage } from './pages/SignInPage.js'
+import { ACCOUNT_PAGE_PATH, AccountPage } from './pages/AccountPage.js'
+import {
+  OAUTH_AUTHORIZE_PATH,
+  OAuthAuthorizePage,
+} from './pages/OAuthAuthorizePage.js'
 import { RemindersPage } from './pages/RemindersPage.js'
 import { UpcomingPage } from './pages/UpcomingPage.js'
 import { NotesPage } from './pages/NotesPage.js'
@@ -44,6 +56,7 @@ export function App() {
   useTranslation()
   const { user, loading, error, refreshSession } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   // Let native code (notification taps) drive navigation.
   useEffect(() => registerNavHandler((path) => navigate(path)), [navigate])
@@ -90,6 +103,16 @@ export function App() {
     )
   }
 
+  // The OAuth consent page stands alone: a decision about another app, with no
+  // navigation, promotions or startup sync around it (pages/OAuthAuthorizePage.tsx).
+  if (location.pathname === OAUTH_AUTHORIZE_PATH) {
+    return (
+      <Box sx={{ maxWidth: 480, mx: 'auto', px: 2, py: 4 }}>
+        <OAuthAuthorizePage />
+      </Box>
+    )
+  }
+
   return (
     <StartupDataGate key={user.id}>
       <AppLayout>
@@ -129,6 +152,7 @@ export function App() {
             <Route path="/settings/apps" element={<PromotedAppsPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/settings/shared" element={<ReceivedSharesPage />} />
+            <Route path={ACCOUNT_PAGE_PATH} element={<AccountPage />} />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/delete-account" element={<DeleteAccountPage />} />

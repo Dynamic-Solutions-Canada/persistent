@@ -71,7 +71,8 @@ export function AccountExportSection() {
   const [error, setError] = useState<string | null>(null)
   const section = useRef<HTMLDivElement>(null)
 
-  // A native app's link opens Settings at #export; bring this section into view.
+  // A native app's link opens Settings at #export, which forwards to the Manage
+  // account page with the same anchor; bring this section into view.
   useEffect(() => {
     if (window.location.hash === `#${EXPORT_ANCHOR}`) {
       section.current?.scrollIntoView({ block: 'center' })

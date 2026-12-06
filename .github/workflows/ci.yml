@@ -103,6 +103,18 @@ jobs:
 
       - run: npm run test:desktop
 
+  home-assistant-tests:
+    name: Home Assistant integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # building the Python tooling image and running ruff and unittest take about 2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      # The check script runs in Docker (preinstalled on the runner); Node only launches it.
+      - run: npm run test:home-assistant
+
   android-tests:
     name: Android unit tests
     runs-on: ubuntu-latest

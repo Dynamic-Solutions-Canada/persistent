@@ -153,12 +153,13 @@ test('the header check can be turned off, and a missing config means defaults', 
   })
 })
 
-test("this repo's config protects the Capacitor Android project, the icon exports, the Prisma client and the Windows icons", () => {
+test("this repo's config protects the Capacitor Android project, the icon exports, the Prisma client, the Windows icons and the Home Assistant brand images", () => {
   assert.deepEqual(loadConfig().generatedDirectories, [
     'apps/mobile/android',
     'assets/generated',
     'apps/api/src/generated',
     'apps/desktop/Persistent.Desktop/Resources',
     'apps/desktop/Persistent.DesktopMSIX/Images',
+    'integrations/home-assistant/custom_components/persistent/brand',
   ])
 })

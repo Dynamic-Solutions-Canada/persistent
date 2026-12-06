@@ -1,0 +1,19 @@
+# Format and lint configuration for the Home Assistant integration (STYLE-9). Monorepo-only: the public
+# HACS repository ships the integration, not development tooling (D-015).
+# ruff is pinned in requirements-dev.txt; `npm run test:home-assistant` runs it in tooling.Dockerfile.
+
+[tool.ruff]
+# hacs.json's minimum Home Assistant still allows Python 3.12.
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+# As in Home Assistant core: `ruff format` owns line length.
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+# Home Assistant core's import layout.
+combine-as-imports = true
+force-sort-within-sections = true
+known-first-party = ["custom_components"]

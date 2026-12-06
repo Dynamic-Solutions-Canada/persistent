@@ -1,0 +1,14 @@
+{
+  "domain": "persistent",
+  "name": "Persistent",
+  "after_dependencies": ["my"],
+  "codeowners": ["@RyanEwen"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/Dynamic-Solutions-Canada/persistent-home-assistant",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/Dynamic-Solutions-Canada/persistent-home-assistant/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

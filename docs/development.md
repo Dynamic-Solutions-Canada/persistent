@@ -29,6 +29,7 @@ Prisma 7 generates its TypeScript client into `apps/api/src/generated/prisma` (g
 `validate` and `test` stay toolchain-free, so they run anywhere with Node. Three suites need a native toolchain and run as their own CI jobs, and in the gate of every publishing workflow, rather than inside `validate`:
 
 - `npm run test:desktop`: the Windows app's portable localization harness, which needs the .NET SDK (in the development container).
+- `npm run test:home-assistant`: ruff and the Home Assistant integration's Python tests, in a Docker image built from `integrations/home-assistant/tooling.Dockerfile`, so the host needs no Python packages.
 - `npm run test:android`: the Android JVM unit tests in `apps/mobile/android-tests/`, which need the Android SDK and the generated Capacitor project.
 - `npm run test:integration`: the database tests (`*.integration.test.ts`), which need a migrated PostgreSQL database whose name ends in `_test`, and fail rather than skip without one.
 
@@ -223,6 +224,10 @@ uses root transport test dependencies; Linux tooling requires
 its standalone install under the same pinned Node runtime. Native tests use isolated profiles and
 synthetic data. Build evidence does not replace desktop runtime evidence.
 
+### Home Assistant integration releases
+
+The integration in `integrations/home-assistant/` ships from the generated public repo `Dynamic-Solutions-Canada/persistent-home-assistant` (REL-10), with its own version in `custom_components/persistent/manifest.json`, independent of the product version. A user-facing change bumps that version and adds `integrations/home-assistant/release-notes/<version>.md`, opening with the oldest Persistent release it works with. After committing, clone the public repo into `.artifacts/exports/persistent-home-assistant` and run `npm run export:home-assistant`: it refuses to run with uncommitted integration changes, failing Python checks, a bump without notes, or shipped changes without a bump, then commits the snapshot with its source revision. Pushing it lets the public repo's release workflow create `v<version>`, which HACS installs. Deploy the server first when the integration needs a newer API. `npm run icons:home-assistant` redraws the integration's brand images from `assets/brand/icon.svg`; `check:icons` fails when they drift.
+
 ## Agent skills (`.agents/skills/`)
 
 Claude Code reads them through the `.claude/skills` symlink.
@@ -248,7 +253,7 @@ Use the exact Node and npm versions in the root manifest for production, develop
 
 ## CI
 
-`.github/workflows/ci.yml` ("CI") runs on every push to `main` and every pull request, with no path filter: `npm run validate`, `npm run test:integration` against a PostgreSQL service, `npm run test:desktop` and `npm run test:android`, each as its own job. Every publishing workflow (`release`, `release-linux`, `build-msix` on a tag, `store-publish`, `play-apk`, `play-promote`) calls it as its first job and publishes only once it passes, building the same ref. `play-listing` and `play-notes` publish store text (and, opt-in, the listing screenshots), so their gate is `npm run check:listing` or `npm run check:release-notes` instead. `codeql.yml` scans TypeScript, C# and the workflows on push, pull request and weekly. Extra path-filtered workflows (`linux-desktop-check`, `image-check`) build expensive targets beside it, never instead of it.
+`.github/workflows/ci.yml` ("CI") runs on every push to `main` and every pull request, with no path filter: `npm run validate`, `npm run test:integration` against a PostgreSQL service, `npm run test:desktop`, `npm run test:home-assistant` and `npm run test:android`, each as its own job. Every publishing workflow (`release`, `release-linux`, `build-msix` on a tag, `store-publish`, `play-apk`, `play-promote`) calls it as its first job and publishes only once it passes, building the same ref. `play-listing` and `play-notes` publish store text (and, opt-in, the listing screenshots), so their gate is `npm run check:listing` or `npm run check:release-notes` instead. `codeql.yml` scans TypeScript, C# and the workflows on push, pull request and weekly. Extra path-filtered workflows (`linux-desktop-check`, `image-check`) build expensive targets beside it, never instead of it.
 
 ## App icons
 

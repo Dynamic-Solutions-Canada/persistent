@@ -32,6 +32,8 @@ import { appReleaseRouter } from './routes/app-release.js'
 import { adminRouter } from './routes/admin.js'
 import { clientUsageRouter } from './routes/client-usage.js'
 import { announcementsRouter } from './routes/announcements.js'
+import { oauthRouter } from './routes/oauth.js'
+import { integrationRouter } from './routes/integration.js'
 import {
   analyticsCspSources,
   getClientAnalyticsConfig,
@@ -73,8 +75,14 @@ export function createApp() {
     response.json({ analytics: getClientAnalyticsConfig(env) })
   })
 
+  // The integration API authenticates by OAuth bearer token only, so it is
+  // mounted before the cookie resolver and never sees a session identity.
+  app.use('/api/integration/v1', integrationRouter)
+
   // Resolve the session cookie into request.userId for every API request.
   app.use(attachUser)
+
+  app.use('/api/oauth', oauthRouter)
 
   app.use('/api/auth', authRouter)
   app.use('/api/reminders', remindersRouter)

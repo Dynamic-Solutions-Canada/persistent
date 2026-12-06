@@ -101,6 +101,8 @@ model User {
   occurrences   ReminderOccurrence[]
   subscriptions PushSubscription[]
   passkeys      Passkey[]
+  oauthGrants   OAuthGrant[]
+  oauthCodes    OAuthAuthorizationCode[]
 }
 
 /// One durable dismissal per account and announcement, shared across devices.
@@ -155,6 +157,64 @@ model Session {
 
   @@index([userId])
   @@index([lastSeenAt])
+}
+
+/// An approval the user gave an OAuth client (Home Assistant) to use the
+/// integration API. Revoking it revokes every token issued under it.
+/// See docs/home-assistant-integration.md.
+model OAuthGrant {
+  id         String    @id @default(cuid())
+  userId     String
+  /// A built-in client id from apps/api/src/lib/oauth/clients.ts.
+  clientId   String
+  /// Space-separated scopes the user approved.
+  scope      String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens OAuthToken[]
+
+  @@index([userId])
+}
+
+/// A single-use authorization code awaiting exchange (5 minutes). Only its hash is stored.
+model OAuthAuthorizationCode {
+  id            String    @id @default(cuid())
+  codeHash      String    @unique
+  userId        String
+  clientId      String
+  scope         String
+  redirectUri   String
+  /// PKCE S256 challenge the token request's verifier must match.
+  codeChallenge String
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// One issued access and refresh token pair. Refreshing rotates the pair: the old
+/// row is marked rotated, and presenting its refresh token again revokes the grant.
+model OAuthToken {
+  id               String    @id @default(cuid())
+  grantId          String
+  accessTokenHash  String    @unique
+  refreshTokenHash String    @unique
+  accessExpiresAt  DateTime
+  refreshExpiresAt DateTime
+  rotatedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  grant OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId])
+  @@index([refreshExpiresAt])
 }
 
 /// One-time email sign-in code (sign-up + sign-in + verification in one).

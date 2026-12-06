@@ -5,7 +5,6 @@
  * are already due (e.g. a one-shot left at its "now" default) so it nags right
  * away rather than waiting for the tick.
  */
-import { notifyRequest } from '../lib/share-requests.js'
 import { Router } from 'express'
 import {
   addTodoItemInputSchema,
@@ -29,7 +28,6 @@ import { toReminder } from '../lib/serializers.js'
 import { isStaleWrite } from '../lib/conflict.js'
 import { scheduleTransition } from '@persistent/shared'
 import {
-  materializeReminder,
   fireDueForReminder,
   ensureUnscheduledFiring,
 } from '../lib/scheduler.js'
@@ -45,7 +43,7 @@ import {
   broadcastSharedChange,
   participantIds,
 } from '../lib/share-access.js'
-import { sendShareInvitation } from '../lib/share-invitations.js'
+import { createReminder, materializeForUser } from '../lib/reminder-create.js'
 
 export const remindersRouter = Router()
 remindersRouter.use(requireUser)
@@ -88,102 +86,10 @@ remindersRouter.post('/', async (request, response) => {
   const parsedShares = initialSharesSchema.safeParse(request.body?.shares ?? [])
   if (!parsedShares.success) throw badRequest('Invalid sharing list.')
 
-  // Resolve grants before writing. Unknown addresses become pending invitations,
-  // which only grant access after that address is verified at sign-in. Existing
-  // accounts are asked first: a share request grants nothing until accepted.
-  const owner = await prisma.user.findUniqueOrThrow({
-    where: { id: userId },
-    select: { email: true, displayName: true },
-  })
-  const recipients = new Map<
-    string,
-    { recipientId: string; invitedById: string; permission: 'EDIT' }
-  >()
-  const invitations = new Map<
-    string,
-    { email: string; invitedById: string; permission: 'EDIT' }
-  >()
-  for (const share of parsedShares.data) {
-    const recipient = await prisma.user.findFirst({
-      where: { email: { equals: share.email, mode: 'insensitive' } },
-      select: { id: true },
-    })
-    if (share.email === owner.email.toLowerCase())
-      throw badRequest('You already own this reminder.')
-    if (!recipient) {
-      invitations.set(share.email, {
-        email: share.email,
-        invitedById: userId,
-        permission: 'EDIT',
-      })
-      continue
-    }
-    if (recipient.id === userId)
-      throw badRequest('You already own this reminder.')
-    recipients.set(recipient.id, {
-      recipientId: recipient.id,
-      invitedById: userId,
-      permission: 'EDIT',
-    })
-  }
-
-  const reminder = await prisma.reminder.create({
-    data: {
-      ...toReminderData(parsed.data),
-      userId,
-      shareRequests: { create: [...recipients.values()] },
-      invitations: { create: [...invitations.values()] },
-    },
-  })
-
-  for (const share of parsedShares.data) {
-    await prisma.shareRecipient.upsert({
-      where: { ownerId_email: { ownerId: userId, email: share.email } },
-      create: { ownerId: userId, email: share.email },
-      update: { lastSharedAt: new Date() },
-    })
-  }
-  const failedInvitations: string[] = []
-  for (const invitation of invitations.values()) {
-    try {
-      await sendShareInvitation({
-        ownerId: userId,
-        email: invitation.email,
-        ownerName: owner.displayName || owner.email,
-      })
-    } catch (error) {
-      failedInvitations.push(invitation.email)
-      logger.warn('share invitation email failed', {
-        error: describeError(error),
-        reminderId: reminder.id,
-      })
-    }
-  }
-
-  for (const recipient of recipients.values()) {
-    await notifyRequest({
-      kind: 'share',
-      senderId: userId,
-      recipientId: recipient.recipientId,
-      fromName: owner.displayName || owner.email,
-      reminderTitle: reminder.title,
-      note: parsed.data.schedule.kind === 'never',
-    })
-  }
-
-  // An unscheduled reminder's one firing is minted here rather than by
-  // materialization (see `ensureUnscheduledFiring`), anchored to the instant the
-  // user created it.
-  if (parsed.data.schedule.kind === 'none')
-    await ensureUnscheduledFiring(reminder, reminder.createdAt)
-  await materializeForUser(reminder.id, userId)
-  // Fire right away if the first instant is already due (e.g. a one-shot left at
-  // its "now" default), so the reminder nags immediately instead of after a tick.
-  await fireDueForReminder(reminder.id)
-  broadcast(userId, { type: 'reminder.changed', reminderId: reminder.id })
-  await broadcastSharedChange(reminder.id, userId)
-  void nudgeNativeSync(userId).catch((error) =>
-    logger.warn('sync nudge failed', { error: describeError(error) }),
+  const { reminder, failedInvitations } = await createReminder(
+    userId,
+    parsed.data,
+    parsedShares.data,
   )
   response
     .status(201)
@@ -993,17 +899,3 @@ remindersRouter.delete('/:id', async (request, response) => {
   }
   response.json({ ok: true })
 })
-
-async function materializeForUser(
-  reminderId: string,
-  userId: string,
-): Promise<void> {
-  const reminder = await prisma.reminder.findUnique({
-    where: { id: reminderId },
-  })
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { timeZone: true },
-  })
-  if (reminder && user) await materializeReminder(reminder, user.timeZone)
-}

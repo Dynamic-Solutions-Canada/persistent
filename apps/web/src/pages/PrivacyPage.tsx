@@ -13,7 +13,7 @@ import Link from '@mui/joy/Link'
 // Also the contact address on the Play listing — Google verifies it routes.
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
-const LAST_UPDATED = '19 November 2026'
+const LAST_UPDATED = '6 December 2026'
 
 function Section({
   title,
@@ -149,6 +149,15 @@ export function PrivacyPage() {
             times, but cannot edit or finish it. They can decline it. If they do
             not have an account yet, their invitation email does not include the
             reminder content.
+          </Typography>
+          <Typography level="body-sm">
+            <strong>Apps you connect.</strong> If you connect Home Assistant, it
+            receives the reminders you can see (yours and those shared with or
+            assigned to you), including their titles, details and checklists,
+            and is told when they fire, are done or are snoozed. It can create
+            reminders and mark them done or snooze them. It keeps what it
+            receives in your own Home Assistant, under your control. You can
+            disconnect it at any time under Settings, Account, Connected apps.
           </Typography>
           <Typography level="body-sm">
             <strong>Google Sign-In</strong> is used only if you choose it, and

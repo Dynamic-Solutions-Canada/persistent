@@ -5,7 +5,7 @@
  *
  * Invariants:
  * - Nothing that can sign in or send to a device is exported: no session secrets, passkey
- *   credential ids or public keys, push endpoints or sign-in codes. Devices appear only by
+ *   credential ids or public keys, push endpoints, OAuth tokens or sign-in codes. Devices appear only by
  *   name, platform and dates.
  * - Other people appear only by the email address the user already sees beside a share or
  *   an assignment.
@@ -154,6 +154,18 @@ export const accountExportSchema = z.object({
         createdAt: timestamp,
       }),
     ),
+    /** Apps connected through OAuth (Home Assistant). No tokens. */
+    connectedApps: z
+      .array(
+        z.object({
+          clientId: z.string(),
+          scope: z.string(),
+          createdAt: timestamp,
+          lastUsedAt: optionalTimestamp,
+          revokedAt: optionalTimestamp,
+        }),
+      )
+      .default([]),
   }),
   dismissedAnnouncements: z.array(
     z.object({ announcementId: z.string(), dismissedAt: timestamp }),

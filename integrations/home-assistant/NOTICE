@@ -1,0 +1,13 @@
+The Persistent integration for Home Assistant is licensed under the PolyForm
+Noncommercial License 1.0.0 (see LICENSE).
+
+You may use, modify, and share it for any noncommercial purpose. Commercial use
+is not granted by this license; all commercial rights are reserved by the
+copyright holder.
+
+Required Notice: Copyright (c) 2026 Dynamic Solutions
+
+This integration bundles no third-party code. It runs inside Home Assistant and
+uses the libraries Home Assistant itself provides (aiohttp, voluptuous); those
+are licensed to you under their own terms, not under the PolyForm Noncommercial
+License.

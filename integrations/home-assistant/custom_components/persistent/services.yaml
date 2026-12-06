@@ -1,0 +1,68 @@
+create_reminder:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: persistent
+    title:
+      required: true
+      example: Take out the bins
+      selector:
+        text:
+    notes:
+      selector:
+        text:
+          multiline: true
+    checklist:
+      selector:
+        text:
+          multiple: true
+    at:
+      selector:
+        datetime:
+    in_minutes:
+      selector:
+        number:
+          min: 0
+          max: 525600
+          unit_of_measurement: min
+          mode: box
+    alarm:
+      default: false
+      selector:
+        boolean:
+complete:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: persistent
+    firing_id:
+      example: '{{ trigger.to_state.attributes.firing_id }}'
+      selector:
+        text:
+    reminder_id:
+      selector:
+        text:
+snooze:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: persistent
+    firing_id:
+      example: '{{ trigger.to_state.attributes.firing_id }}'
+      selector:
+        text:
+    reminder_id:
+      selector:
+        text:
+    minutes:
+      required: true
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 525600
+          unit_of_measurement: min
+          mode: box

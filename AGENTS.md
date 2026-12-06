@@ -13,6 +13,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - `apps/mobile` is the Capacitor (Android) wrapper of the built web app plus a custom native alarm plugin: the real persistence guarantee. See `docs/alarm-architecture.md`.
 - `apps/desktop` is the WinUI 3 (C#) Windows tray app showing the hosted PWA in a WebView2 flyout, with optional session-bound notifications built from the server-computed alarm projection, so it duplicates no reminder rules. See `docs/desktop-architecture.md`.
 - `apps/electron-desktop` is the Electron Linux tray host of the same UI and alarm projection, shipped only as an x64 and ARM64 AppImage. See `docs/linux-desktop-architecture.md`.
+- `integrations/home-assistant` is the Home Assistant custom integration (Python), the source of a generated public HACS repo. It signs in through Persistent's OAuth server and reads the versioned integration API and event stream under `/api/integration/v1`. See `docs/home-assistant-integration.md` and its own `AGENTS.md`.
 - `packages/shared` is the single source of truth for request and response shapes; never duplicate them elsewhere.
 
 The overview, subsystem documents and the list of where data lives are in `ARCHITECTURE.md`. Nested `AGENTS.md` files hold area rules; list them with `git ls-files '*AGENTS.md'` and read the ones for the folders you touch.
@@ -46,16 +47,16 @@ The overview, subsystem documents and the list of where data lives are in `ARCHI
 
 The devkit-managed Compose stack is the complete development environment. Use the exact Node and npm versions in `package.json`.
 
-| Command                                                    | Proves                                                                                     | Does not prove                             |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `npm run dev`                                              | Shared (watch), API and web run together                                                   | Anything native                            |
-| `npm run validate`                                         | Lint, tests, typecheck and Prisma schema validity; needs no database or `DATABASE_URL`     | Native Android, Windows or Linux behaviour |
-| `npm run db:migrate`                                       | Creates and applies Prisma migrations                                                      |                                            |
-| `npm run db:seed`                                          | Fills a dev account with reminders in every type and state (`-- --keep`, `-- --email=...`) |                                            |
-| `npm run build:linux`                                      | The Linux host builds under the pinned Node runtime                                        | Linux desktop runtime behaviour            |
-| `npm run test:desktop`, `test:android`, `test:integration` | Toolchain suites (.NET, Android SDK, a `_test` database), each a CI job                    |                                            |
-| `npm run verify:desktop`                                   | Full Windows Debug compile, including XAML                                                 | That the app starts                        |
-| `npm run install:desktop`                                  | Installs a dev-signed build on Windows: the only check that sees packaging and startup     | Store certification                        |
+| Command                                                                           | Proves                                                                                     | Does not prove                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `npm run dev`                                                                     | Shared (watch), API and web run together                                                   | Anything native                            |
+| `npm run validate`                                                                | Lint, tests, typecheck and Prisma schema validity; needs no database or `DATABASE_URL`     | Native Android, Windows or Linux behaviour |
+| `npm run db:migrate`                                                              | Creates and applies Prisma migrations                                                      |                                            |
+| `npm run db:seed`                                                                 | Fills a dev account with reminders in every type and state (`-- --keep`, `-- --email=...`) |                                            |
+| `npm run build:linux`                                                             | The Linux host builds under the pinned Node runtime                                        | Linux desktop runtime behaviour            |
+| `npm run test:desktop`, `test:android`, `test:integration`, `test:home-assistant` | Toolchain suites (.NET, Android SDK, a `_test` database, Docker for Python), each a CI job |                                            |
+| `npm run verify:desktop`                                                          | Full Windows Debug compile, including XAML                                                 | That the app starts                        |
+| `npm run install:desktop`                                                         | Installs a dev-signed build on Windows: the only check that sees packaging and startup     | Store certification                        |
 
 `npm test` is `devkit-test`: every `*.test.ts(x)` except `*.integration.test.ts` and `external/`. Kotlin and Java changes have their own compile check (`apps/mobile/AGENTS.md`), and the Windows app has its own plus a CI job (`apps/desktop/AGENTS.md`); neither is optional before finishing. Windows builds go through the shared build bridge from WSL: use the `desktop` skill. CI (`ci.yml`) runs `validate` and the three toolchain suites, and every publishing workflow calls it as its gate.
 
@@ -65,29 +66,30 @@ Only the `release` skill bumps the version (with notes in `release-notes/`) and 
 
 ## Guidance map
 
-| Guide, doc, or skill                              | Read or use when                                                             | Governs                                                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `.agents/guides/reminder-model.md`                | Changing reminder types, schedules, occurrences or notification content      | `apps/api`, `apps/web`, `apps/mobile`, `packages/shared`                                     |
-| `.agents/guides/ui-conventions.md`                | Changing any screen, dialog or control                                       | `apps/web/src/**`                                                                            |
-| `.agents/guides/dev-environment.md`               | Setting up a checkout, changing the schema or shared package, bumping devkit | `apps/api/prisma/**`, `packages/shared/**`, `package.json`, `scripts/dev/**`                 |
-| `docs/auth-architecture.md`                       | Touching auth, sessions, passkeys or data isolation                          | `apps/api/src/routes/auth.ts`, domain queries                                                |
-| `docs/data-event-contract.md`                     | Changing HTTP or WebSocket data flow or offline sync                         | `apps/api`, `apps/web/src/lib`, `apps/web/src/data`                                          |
-| `docs/host-bridge-contract.md`                    | Changing a message, method or fallback between the page and a host           | `apps/web/src/native`, `apps/desktop`, `apps/electron-desktop`, `apps/mobile/android-plugin` |
-| `docs/alarm-architecture.md`                      | Changing the notification, alarm or escalation mechanism                     | `apps/api/src/lib/delivery`, `apps/mobile`                                                   |
-| `docs/notification-behavior.md`                   | Changing the user-facing done, silence or snooze guarantee                   | every surface                                                                                |
-| `docs/desktop-architecture.md`                    | Changing the Windows tray app                                                | `apps/desktop/**`                                                                            |
-| `docs/linux-desktop-architecture.md`              | Changing the Linux tray host                                                 | `apps/electron-desktop/**`                                                                   |
-| `docs/localization.md`                            | Changing copy, catalogs or locale handling                                   | `packages/shared/src/messages/**`, all UIs                                                   |
-| `ARCHITECTURE.md`                                 | Orienting, or changing where the product stores data                         | repo-wide                                                                                    |
-| `docs/development.md`                             | Running, testing or releasing                                                | repo-wide                                                                                    |
-| `docs/deployment.md`                              | Deploying, server config, backup, export or account deletion                 | `Dockerfile`, `compose.server.yml`, `nginx.server.conf`                                      |
-| `scripts/hooks/README.md`                         | A Claude Code hook blocked an edit                                           | `scripts/hooks/**`, `.claude/settings.json`                                                  |
-| `commit` skill                                    | Committing here                                                              | repo-wide                                                                                    |
-| `deploy`, `release` skills                        | Deploying the server, releasing Android and web                              | `compose.server.yml`, `.github/workflows/release.yml`                                        |
-| `desktop` skill                                   | Building, packaging or installing the Windows app                            | `apps/desktop/**`                                                                            |
-| `verify` skill                                    | Confirming a change works in the running app                                 | all surfaces                                                                                 |
-| `audit-docs` skill                                | Checking docs and agent files for drift                                      | `docs/**`, `**/AGENTS.md`, `.agents/**`                                                      |
-| `test-android-device`, `store-screenshots` skills | Testing on a physical phone; refreshing store images                         | `apps/mobile`, `store-assets/**`                                                             |
+| Guide, doc, or skill                              | Read or use when                                                                 | Governs                                                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `.agents/guides/reminder-model.md`                | Changing reminder types, schedules, occurrences or notification content          | `apps/api`, `apps/web`, `apps/mobile`, `packages/shared`                                         |
+| `.agents/guides/ui-conventions.md`                | Changing any screen, dialog or control                                           | `apps/web/src/**`                                                                                |
+| `.agents/guides/dev-environment.md`               | Setting up a checkout, changing the schema or shared package, bumping devkit     | `apps/api/prisma/**`, `packages/shared/**`, `package.json`, `scripts/dev/**`                     |
+| `docs/auth-architecture.md`                       | Touching auth, sessions, passkeys or data isolation                              | `apps/api/src/routes/auth.ts`, domain queries                                                    |
+| `docs/data-event-contract.md`                     | Changing HTTP or WebSocket data flow or offline sync                             | `apps/api`, `apps/web/src/lib`, `apps/web/src/data`                                              |
+| `docs/host-bridge-contract.md`                    | Changing a message, method or fallback between the page and a host               | `apps/web/src/native`, `apps/desktop`, `apps/electron-desktop`, `apps/mobile/android-plugin`     |
+| `docs/alarm-architecture.md`                      | Changing the notification, alarm or escalation mechanism                         | `apps/api/src/lib/delivery`, `apps/mobile`                                                       |
+| `docs/notification-behavior.md`                   | Changing the user-facing done, silence or snooze guarantee                       | every surface                                                                                    |
+| `docs/desktop-architecture.md`                    | Changing the Windows tray app                                                    | `apps/desktop/**`                                                                                |
+| `docs/linux-desktop-architecture.md`              | Changing the Linux tray host                                                     | `apps/electron-desktop/**`                                                                       |
+| `docs/home-assistant-integration.md`              | Changing OAuth, the integration API or stream, or the Home Assistant integration | `apps/api/src/lib/oauth`, `apps/api/src/routes/integration.ts`, `integrations/home-assistant/**` |
+| `docs/localization.md`                            | Changing copy, catalogs or locale handling                                       | `packages/shared/src/messages/**`, all UIs                                                       |
+| `ARCHITECTURE.md`                                 | Orienting, or changing where the product stores data                             | repo-wide                                                                                        |
+| `docs/development.md`                             | Running, testing or releasing                                                    | repo-wide                                                                                        |
+| `docs/deployment.md`                              | Deploying, server config, backup, export or account deletion                     | `Dockerfile`, `compose.server.yml`, `nginx.server.conf`                                          |
+| `scripts/hooks/README.md`                         | A Claude Code hook blocked an edit                                               | `scripts/hooks/**`, `.claude/settings.json`                                                      |
+| `commit` skill                                    | Committing here                                                                  | repo-wide                                                                                        |
+| `deploy`, `release` skills                        | Deploying the server, releasing Android and web                                  | `compose.server.yml`, `.github/workflows/release.yml`                                            |
+| `desktop` skill                                   | Building, packaging or installing the Windows app                                | `apps/desktop/**`                                                                                |
+| `verify` skill                                    | Confirming a change works in the running app                                     | all surfaces                                                                                     |
+| `audit-docs` skill                                | Checking docs and agent files for drift                                          | `docs/**`, `**/AGENTS.md`, `.agents/**`                                                          |
+| `test-android-device`, `store-screenshots` skills | Testing on a physical phone; refreshing store images                             | `apps/mobile`, `store-assets/**`                                                                 |
 
 Skills live in `.agents/skills/`; Claude Code reads them through the `.claude/skills` symlink.
 

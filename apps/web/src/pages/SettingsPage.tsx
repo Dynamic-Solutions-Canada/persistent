@@ -10,7 +10,8 @@
  */
 import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
-import { Link as RouterLink } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import Stack from '@mui/joy/Stack'
 import Card from '@mui/joy/Card'
 import Box from '@mui/joy/Box'
@@ -41,11 +42,22 @@ import { mirrorSyncConfig } from '../native/nativeSync.js'
 import { DesktopSettings } from '../native/desktop-settings/DesktopSettings.js'
 import { AboutCard } from '../components/AboutCard.js'
 import { AccountSettingsCard } from '../components/AccountSettingsCard.js'
+import { ACCOUNT_PAGE_PATH } from './AccountPage.js'
 import { NativeAppButtons } from '../components/NativeAppButtons.js'
 
 export function SettingsPage() {
   useTranslation()
   const { user } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // Native hosts open `/settings#export` (their link allow-lists name that exact
+  // URL); the download now lives on the Manage account page.
+  useEffect(() => {
+    if (location.hash === '#export') {
+      void navigate(`${ACCOUNT_PAGE_PATH}#export`, { replace: true })
+    }
+  }, [location.hash, navigate])
   const {
     themeId,
     setThemeId,
@@ -194,9 +206,10 @@ export function SettingsPage() {
         </Typography>
       </Card>
 
-      <Card variant="outlined">
-        <Typography level="title-sm">{tr('Sounds')}</Typography>
-        {isNative() ? (
+      {/* Tones are chosen on the device that plays them, so only Android shows this. */}
+      {isNative() && (
+        <Card variant="outlined">
+          <Typography level="title-sm">{tr('Sounds')}</Typography>
           <Stack spacing={1.5}>
             <SoundPickerRow
               label={tr('Notification sound')}
@@ -244,12 +257,8 @@ export function SettingsPage() {
               )}
             </Typography>
           </Stack>
-        ) : (
-          <Typography level="body-sm">
-            {tr('Choosing sounds is available in the Android app.')}
-          </Typography>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {isNative() && (
         <Card variant="outlined">

@@ -1,0 +1,101 @@
+[
+  { "type": "hello", "accountId": "acct_1" },
+  {
+    "type": "reminder.fired",
+    "firing": {
+      "id": "firing_1",
+      "reminderId": "rem_1",
+      "status": "FIRED",
+      "scheduledFor": "2026-12-06T14:00:00.000Z",
+      "firedAt": "2026-12-06T14:00:00.000Z",
+      "snoozedUntil": null,
+      "escalatedAt": null,
+      "acknowledgedAt": null,
+      "reminder": {
+        "id": "rem_1",
+        "title": "Take out the bins",
+        "notes": "Blue one too",
+        "type": "TODO",
+        "checklist": [
+          { "id": "a", "text": "Garbage", "checked": true },
+          { "id": "b", "text": "Recycling", "checked": false }
+        ],
+        "medications": [],
+        "shared": false,
+        "active": true,
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z"
+      }
+    }
+  },
+  {
+    "type": "reminder.snoozed",
+    "firing": {
+      "id": "firing_1",
+      "reminderId": "rem_1",
+      "status": "SNOOZED",
+      "scheduledFor": "2026-12-06T14:00:00.000Z",
+      "firedAt": "2026-12-06T14:00:00.000Z",
+      "snoozedUntil": "2026-12-06T14:10:00.000Z",
+      "escalatedAt": null,
+      "acknowledgedAt": null,
+      "reminder": {
+        "id": "rem_1",
+        "title": "Take out the bins",
+        "notes": "Blue one too",
+        "type": "TODO",
+        "checklist": [
+          { "id": "a", "text": "Garbage", "checked": true },
+          { "id": "b", "text": "Recycling", "checked": false }
+        ],
+        "medications": [],
+        "shared": false,
+        "active": true,
+        "createdAt": "2026-12-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z"
+      }
+    }
+  },
+  {
+    "type": "reminder.completed",
+    "firing": {
+      "id": "firing_2",
+      "reminderId": "rem_2",
+      "status": "ACKNOWLEDGED",
+      "scheduledFor": "2026-12-06T08:00:00.000Z",
+      "firedAt": "2026-12-06T08:00:00.000Z",
+      "snoozedUntil": null,
+      "escalatedAt": null,
+      "acknowledgedAt": "2026-12-06T08:05:00.000Z",
+      "reminder": {
+        "id": "rem_2",
+        "title": "Morning pills",
+        "notes": null,
+        "type": "MEDICATION",
+        "checklist": [],
+        "medications": ["Ibuprofen 200 mg"],
+        "shared": true,
+        "active": true,
+        "createdAt": "2026-11-01T10:00:00.000Z",
+        "updatedAt": "2026-11-02T10:00:00.000Z"
+      }
+    }
+  },
+  {
+    "type": "reminder.updated",
+    "reminder": {
+      "id": "rem_3",
+      "title": "Water the plants",
+      "notes": null,
+      "type": "NONE",
+      "checklist": [],
+      "medications": [],
+      "shared": false,
+      "active": true,
+      "createdAt": "2026-11-01T10:00:00.000Z",
+      "updatedAt": "2026-12-06T09:00:00.000Z"
+    }
+  },
+  { "type": "reminder.deleted", "reminderId": "rem_1" },
+  { "type": "resync" }
+]

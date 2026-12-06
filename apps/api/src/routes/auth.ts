@@ -8,6 +8,7 @@
  * - GET  /api/auth/me/export     : download a copy of the account's data (rate-limited).
  * - DELETE /api/auth/me          — permanently delete the account and all its data.
  */
+import { closeAccountStreams } from '../lib/integration-events.js'
 import { Prisma } from '../generated/prisma/client.js'
 import { Router } from 'express'
 import {
@@ -316,6 +317,8 @@ authRouter.delete('/me', async (request, response) => {
   for (const recipientId of askedIds) {
     broadcast(recipientId, { type: 'request.changed' })
   }
+  // The account's OAuth grants went with it; end any open integration streams too.
+  closeAccountStreams(userId)
   clearSessionCookie(response)
   // Irreversible and user-initiated: worth an operational record, but it is a
   // successful action rather than a failure, so info rather than warn.

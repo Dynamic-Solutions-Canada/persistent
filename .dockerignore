@@ -45,6 +45,8 @@ store-assets
 # android/ directory is large.
 apps/mobile
 apps/electron-desktop
+# The Home Assistant integration ships through HACS, never in the server image.
+integrations
 
 # Installed in-image by `npm ci`; copying host modules over that would break the
 # Prisma engine match (the host may not be debian-openssl-3.0.x).

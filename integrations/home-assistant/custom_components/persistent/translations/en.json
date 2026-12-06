@@ -1,0 +1,151 @@
+{
+  "config": {
+    "step": {
+      "pick_implementation": {
+        "title": "Sign in with Persistent"
+      },
+      "reauth_confirm": {
+        "title": "Sign in to Persistent again",
+        "description": "Persistent no longer accepts this connection, for example because it was disconnected in Persistent's Settings. Sign in again to reconnect."
+      }
+    },
+    "abort": {
+      "my_required": "Persistent signs in through My Home Assistant. Turn on the My Home Assistant integration (part of default_config), restart, and try again.",
+      "already_configured": "This Persistent account is already connected.",
+      "wrong_account": "You signed in to a different Persistent account. Sign in with the account this entry belongs to.",
+      "reauth_successful": "Reconnected to Persistent.",
+      "cannot_connect": "Couldn't reach Persistent. Try again later.",
+      "missing_configuration": "The Persistent sign-in is not set up. Reinstall the integration.",
+      "authorize_url_timeout": "Timed out preparing the Persistent sign-in.",
+      "no_url_available": "Home Assistant has no URL to return to after sign-in. Set one in Settings, System, Network.",
+      "oauth_error": "Persistent returned an invalid sign-in response.",
+      "oauth_timeout": "Timed out waiting for Persistent.",
+      "oauth_failed": "Couldn't finish signing in to Persistent.",
+      "oauth_unauthorized": "Persistent refused the sign-in.",
+      "user_rejected_authorize": "The connection was cancelled in Persistent."
+    },
+    "create_entry": {
+      "default": "Connected to Persistent."
+    }
+  },
+  "entity": {
+    "event": {
+      "reminders": {
+        "name": "Reminders",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "fired": "Fired",
+              "refired": "Fired again after snooze",
+              "escalated": "Escalated",
+              "completed": "Done",
+              "snoozed": "Snoozed",
+              "created": "Created",
+              "updated": "Edited",
+              "deleted": "Deleted"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "nagging": {
+        "name": "Reminders needing attention",
+        "unit_of_measurement": "reminders"
+      },
+      "latest": {
+        "name": "Latest reminder"
+      }
+    }
+  },
+  "exceptions": {
+    "no_account": {
+      "message": "No Persistent account is connected."
+    },
+    "choose_account": {
+      "message": "More than one Persistent account is connected. Choose one with config_entry_id."
+    },
+    "no_target": {
+      "message": "Give a firing_id or a reminder_id."
+    },
+    "nothing_to_act_on": {
+      "message": "That reminder has nothing waiting to be done or snoozed."
+    }
+  },
+  "services": {
+    "create_reminder": {
+      "name": "Create reminder",
+      "description": "Creates a Persistent reminder that nags until it is marked done.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Persistent account. Needed only when more than one is connected."
+        },
+        "title": {
+          "name": "Title",
+          "description": "What to be reminded of."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Extra details shown with the reminder."
+        },
+        "checklist": {
+          "name": "Checklist",
+          "description": "Items to tick off; makes it a checklist reminder."
+        },
+        "at": {
+          "name": "At",
+          "description": "When it fires. Leave this and In minutes empty to fire now."
+        },
+        "in_minutes": {
+          "name": "In minutes",
+          "description": "Fire this many minutes from now instead of at a set time."
+        },
+        "alarm": {
+          "name": "Alarm",
+          "description": "Ring as an alarm until done, instead of a persistent notification."
+        }
+      }
+    },
+    "complete": {
+      "name": "Mark done",
+      "description": "Marks a firing done on every device, as Done in the app does.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Persistent account. Needed only when more than one is connected."
+        },
+        "firing_id": {
+          "name": "Firing ID",
+          "description": "The firing, from a trigger's firing_id attribute."
+        },
+        "reminder_id": {
+          "name": "Reminder ID",
+          "description": "Or a reminder: marks all of its waiting firings done."
+        }
+      }
+    },
+    "snooze": {
+      "name": "Snooze",
+      "description": "Snoozes a firing on every device.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Account",
+          "description": "The Persistent account. Needed only when more than one is connected."
+        },
+        "firing_id": {
+          "name": "Firing ID",
+          "description": "The firing, from a trigger's firing_id attribute."
+        },
+        "reminder_id": {
+          "name": "Reminder ID",
+          "description": "Or a reminder: snoozes all of its waiting firings."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long to snooze."
+        }
+      }
+    }
+  }
+}

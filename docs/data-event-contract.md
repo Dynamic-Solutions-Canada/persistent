@@ -185,7 +185,11 @@ immediately; Save includes typed rows, and Cancel uses the existing discard guar
 One reconnecting socket per signed-in client (`apps/web/src/lib/wsClient.ts`),
 authenticated by the session cookie at upgrade and bound to the user on the
 server (`apps/api/src/lib/ws-hub.ts`). The server fans events to all of that
-user's sockets with `broadcast(userId, event)`.
+user's sockets with `broadcast(userId, event)`. The same call also feeds the
+user's Home Assistant event streams, which turn these hints into typed reminder
+events (`apps/api/src/lib/integration-events.ts`,
+[Home Assistant integration](home-assistant-integration.md)), so a new broadcast
+needs no separate emit for them.
 
 **Events are invalidation hints, not data and not auth proof.** The client maps
 each event to TanStack Query cache invalidations; sensitive data is then

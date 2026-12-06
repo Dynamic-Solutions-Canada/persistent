@@ -43,6 +43,7 @@ import {
 import { firingSounds } from './reminder-sounds.js'
 import { isUnscheduled } from './device-alarms.js'
 import { pruneExpiredEmailCodes } from './email-code-retention.js'
+import { pruneOAuth } from './oauth/server.js'
 import { toOccurrence, toCheckedItemIds } from './serializers.js'
 import { broadcast } from './realtime.js'
 import { broadcastSharedChange, participantIds } from './share-access.js'
@@ -86,10 +87,12 @@ export function startScheduler(): void {
   logger.info('scheduler started')
 }
 
-/** Delete data whose retention has ended; currently, expired sign-in codes. */
+/** Delete data whose retention has ended: expired sign-in codes and spent OAuth rows. */
 async function pruneRetention(): Promise<void> {
   const deleted = await pruneExpiredEmailCodes(prisma)
   if (deleted > 0) logger.info('pruned expired sign-in codes', { deleted })
+  const oauthDeleted = await pruneOAuth()
+  if (oauthDeleted > 0) logger.info('pruned spent oauth rows', { oauthDeleted })
 }
 
 export function stopScheduler(): void {

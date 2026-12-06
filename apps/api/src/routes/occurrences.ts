@@ -13,7 +13,6 @@ import type { ReminderOccurrence } from '../generated/prisma/client.js'
 import {
   checkItemInputSchema,
   undoDoneInputSchema,
-  MAX_SNOOZE_MINUTES,
   snoozeInputSchema,
   todoItems,
   historySearchSchema,
@@ -33,12 +32,14 @@ import {
   notificationTitle,
   notificationBody,
 } from '../lib/notification-format.js'
-import { ackDecision } from '../lib/occurrence-ack.js'
+import {
+  acknowledgeOccurrence,
+  snoozeOccurrence,
+} from '../lib/occurrence-actions.js'
 import { describeError, logger } from '../lib/logger.js'
 import {
   actionableOccurrence,
   broadcastSharedChange,
-  participantIds,
   personalOccurrence,
 } from '../lib/share-access.js'
 import { withSharingReminder } from '../lib/sharing-access.js'
@@ -117,68 +118,12 @@ occurrencesRouter.get('/', async (request, response) => {
 
 occurrencesRouter.post('/:id/ack', async (request, response) => {
   const userId = requireUserId(request)
-  const existing = await actionableOccurrence(request.params.id, userId)
-  if (!existing) throw notFound('Occurrence not found.')
-  const personal = await personalOccurrence(existing, userId)
-
-  // An ack confirms a *nagging* occurrence is done; acking one that is not yet
-  // due would silently cancel its firing (the tick only fires PENDING). Log every
-  // ack with its prior status + client so a premature ack is traceable.
-  const now = new Date()
-  const decision = ackDecision(personal.status, existing.scheduledFor, now)
-  logger.info('occurrence ack', {
-    occurrenceId: existing.id,
-    reminderId: existing.reminderId,
-    priorStatus: personal.status,
-    decision,
-    userAgent: request.get('user-agent') ?? undefined,
-  })
-
-  if (decision === 'reject') {
-    throw conflict(`Cannot acknowledge a ${personal.status} occurrence.`)
-  }
-  if (decision === 'noop') {
-    // Idempotent retry: already acknowledged and already dismissed everywhere.
-    response.json({ occurrence: toOccurrence(personal) })
-    return
-  }
-
-  // Another participant may finish between the read and write. Do not let a
-  // delayed request overwrite that terminal state or send a second dismissal.
-  const claimed = await prisma.reminderOccurrence.updateMany({
-    where: {
-      id: existing.id,
-      status: { in: ['PENDING', 'FIRED', 'ESCALATED', 'SNOOZED'] },
-    },
-    data: {
-      status: 'ACKNOWLEDGED',
-      acknowledgedAt: now,
-      // A due PENDING ack (native alarm beat the server tick) never got a firedAt;
-      // stamp it from scheduledFor so history/escalation anchors stay coherent.
-      ...(existing.firedAt ? {} : { firedAt: existing.scheduledFor }),
-    },
-  })
-  const updated = await prisma.reminderOccurrence.findUniqueOrThrow({
-    where: { id: existing.id },
-    include: { reminder: true },
-  })
-  if (claimed.count === 0) {
-    response.json({
-      occurrence: toOccurrence(occurrenceForActor(updated, userId, null)),
-    })
-    return
-  }
-
-  const members = await participantIds(existing.reminderId, existing.userId)
-  for (const memberId of members) await dismissEverywhere(memberId, updated.id)
-  broadcast(existing.userId, {
-    type: 'occurrence.changed',
-    occurrence: toOccurrence(updated),
-  })
-  await broadcastSharedChange(existing.reminderId, existing.userId)
-  response.json({
-    occurrence: toOccurrence(occurrenceForActor(updated, userId, null)),
-  })
+  const occurrence = await acknowledgeOccurrence(
+    request.params.id,
+    userId,
+    request.get('user-agent') ?? undefined,
+  )
+  response.json({ occurrence })
 })
 
 // Undo reopens exactly one completion; it never creates a new firing or changes its schedule.
@@ -282,83 +227,16 @@ occurrencesRouter.post('/:id/snooze', async (request, response) => {
   const parsed = snoozeInputSchema.safeParse(request.body)
   if (!parsed.success) throw badRequest('Invalid snooze choice.')
 
-  const existing = await actionableOccurrence(request.params.id, userId)
-  if (!existing) throw notFound('Occurrence not found.')
-  const personal = await personalOccurrence(existing, userId)
-
-  // Only a nagging occurrence can be snoozed — a queued device snooze draining
-  // after an ack must not resurrect a terminal occurrence (same guard as silence).
-  if (
-    personal.status !== 'FIRED' &&
-    personal.status !== 'ESCALATED' &&
-    personal.status !== 'SNOOZED'
-  ) {
-    response.json({ occurrence: toOccurrence(personal) })
-    return
-  }
-
-  const now = Date.now()
   const snoozedUntil =
     'until' in parsed.data
       ? new Date(parsed.data.until)
-      : new Date(now + parsed.data.minutes * 60_000)
-  // The picker sends an exact instant. Check its range when the request reaches
-  // the server, including when an offline mutation is replayed later.
-  if (
-    snoozedUntil.getTime() <= now ||
-    snoozedUntil.getTime() - now > MAX_SNOOZE_MINUTES * 60_000
-  ) {
-    logger.warn('snooze time rejected', { occurrenceId: existing.id, userId })
-    throw badRequest('Snooze time must be in the future and within one year.')
-  }
-  if (userId === existing.userId) {
-    const changed = await prisma.reminderOccurrence.updateMany({
-      where: {
-        id: existing.id,
-        status: { in: ['FIRED', 'ESCALATED', 'SNOOZED'] },
-      },
-      data: { status: 'SNOOZED', snoozedUntil },
-    })
-    const updated = await prisma.reminderOccurrence.findUniqueOrThrow({
-      where: { id: existing.id },
-      include: { reminder: true },
-    })
-    if (changed.count === 0) {
-      response.json({ occurrence: toOccurrence(updated) })
-      return
-    }
-    await dismissEverywhere(userId, updated.id)
-    broadcast(userId, {
-      type: 'occurrence.changed',
-      occurrence: toOccurrence(updated),
-    })
-    await broadcastAssignmentProgress(existing.reminderId)
-    response.json({ occurrence: toOccurrence(updated) })
-    return
-  }
-
-  const state = await prisma.recipientAlertState.upsert({
-    where: {
-      occurrenceId_recipientId: {
-        occurrenceId: existing.id,
-        recipientId: userId,
-      },
-    },
-    create: { occurrenceId: existing.id, recipientId: userId, snoozedUntil },
-    update: { snoozedUntil },
-  })
-  const updated = occurrenceForActor(existing, userId, state)
-  await dismissEverywhere(userId, updated.id)
-  broadcast(userId, {
-    type: 'occurrence.changed',
-    occurrence: toOccurrence(updated),
-  })
-  broadcast(userId, {
-    type: 'reminder.changed',
-    reminderId: existing.reminderId,
-  })
-  await broadcastAssignmentProgress(existing.reminderId)
-  response.json({ occurrence: toOccurrence(updated) })
+      : new Date(Date.now() + parsed.data.minutes * 60_000)
+  const occurrence = await snoozeOccurrence(
+    request.params.id,
+    userId,
+    snoozedUntil,
+  )
+  response.json({ occurrence })
 })
 
 // Tick / untick one checklist item on one firing (TODO reminders). The checked set
@@ -546,14 +424,6 @@ occurrencesRouter.post('/:id/silence', async (request, response) => {
   await broadcastAssignmentProgress(existing.reminderId)
   response.json({ occurrence: toOccurrence(updated) })
 })
-
-async function dismissEverywhere(
-  userId: string,
-  occurrenceId: string,
-): Promise<void> {
-  broadcast(userId, { type: 'dismiss', occurrenceId })
-  await dispatchToUser(userId, { type: 'dismiss', occurrenceId })
-}
 
 /**
  * Tell every device to stop the alarm but keep the soft nag for this occurrence.

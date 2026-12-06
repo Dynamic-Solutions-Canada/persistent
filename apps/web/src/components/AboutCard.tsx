@@ -57,8 +57,15 @@ export function AboutCard() {
           <AppUpdateInformation />
         </Stack>
 
-        {/* 4-7: source, privacy, support, licence and notices. */}
-        <Stack spacing={0.75} component="ul" sx={{ m: 0, pl: 0 }}>
+        {/* 4-7: source, privacy, support, licence and notices. They flow as one
+            wrapping row rather than a column, which kept Settings needlessly long. */}
+        <Stack
+          direction="row"
+          useFlexGap
+          flexWrap="wrap"
+          component="ul"
+          sx={{ m: 0, pl: 0, columnGap: 2, rowGap: 0.75 }}
+        >
           {[
             <ExternalLink
               key="source"

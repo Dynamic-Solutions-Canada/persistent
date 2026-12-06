@@ -15,7 +15,7 @@
 import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import type { ReactNode } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useLocation } from 'react-router-dom'
 import Box from '@mui/joy/Box'
 import { safeAreaInset } from '../lib/safeArea.js'
 import { bottomNavHeight } from '../lib/fixedControlSizes.js'
@@ -34,6 +34,7 @@ import { themeSx } from '../settings/themes.js'
 
 export function AppLayout({ children }: { children: ReactNode }) {
   useTranslation()
+  const location = useLocation()
   const { doodles, doodleColor } = useSettings()
   const theme = useAppTheme()
   return (
@@ -116,7 +117,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }}
       >
         <AlarmPermissionsBanner />
-        <NativeAppsPromoBanner />
+        {/* Settings has its own Apps card; the banner would repeat it. */}
+        {!location.pathname.startsWith('/settings') && (
+          <NativeAppsPromoBanner />
+        )}
         {children}
       </Box>
       <BottomNav />
