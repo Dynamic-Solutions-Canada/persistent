@@ -142,6 +142,31 @@ async function mount(
 }
 
 /** Query observer notifications are intentionally batched onto a timer. */
+/**
+ * Background the app, let [awayMs] pass, and bring it back. A long absence covers the
+ * page while it refreshes; a short break refreshes behind it.
+ */
+async function returnAfter(
+  context: TestContext,
+  doc: Document,
+  awayMs: number,
+) {
+  Object.defineProperty(doc, 'visibilityState', {
+    configurable: true,
+    value: 'hidden',
+  })
+  await act(async () => doc.dispatchEvent(new window.Event('visibilitychange')))
+  const hiddenAt = Date.now()
+  context.mock.method(Date, 'now', () => hiddenAt + awayMs)
+  Object.defineProperty(doc, 'visibilityState', {
+    configurable: true,
+    value: 'visible',
+  })
+  await act(async () => doc.dispatchEvent(new window.Event('visibilitychange')))
+}
+
+const LONG_ABSENCE_MS = 10 * 60_000
+
 async function settle() {
   for (let pass = 0; pass < 3; pass++) {
     await act(async () => {
@@ -242,7 +267,7 @@ test('an expired server session clears offline identity, cached data, and queued
   assert.equal(window.localStorage.getItem('persistent-offline-session'), null)
 })
 
-test('foregrounding hides old data while preserving the mounted draft', async (context) => {
+test('returning after a long absence hides old data while preserving the mounted draft', async (context) => {
   context.mock.method(
     globalThis,
     'fetch',
@@ -257,13 +282,7 @@ test('foregrounding hides old data while preserving the mounted draft', async (c
   await settle()
   const draft = app.document.querySelector('input')!
   draft.value = 'Still editing'
-  Object.defineProperty(app.document, 'visibilityState', {
-    configurable: true,
-    value: 'visible',
-  })
-  await act(async () =>
-    app.document.dispatchEvent(new window.Event('visibilitychange')),
-  )
+  await returnAfter(context, app.document, LONG_ABSENCE_MS)
   await settle()
   assert.ok(app.document.querySelector('[aria-label="Loading reminders"]'))
   assert.ok(draft.closest('[hidden]'))
@@ -303,7 +322,7 @@ test('switching server accounts discards the previous account writes before open
   assert.match(app.document.body.textContent ?? '', /Other account data/)
 })
 
-test('portalled dialogs wait with the page and retain their unsaved state', async (context) => {
+test('after a long absence, portalled dialogs wait with the page and retain their unsaved state', async (context) => {
   context.mock.method(
     globalThis,
     'fetch',
@@ -327,13 +346,7 @@ test('portalled dialogs wait with the page and retain their unsaved state', asyn
   draft.value = 'Unfinished dialog edit'
   const modal = draft.closest('.MuiModal-root')!
   assert.notEqual(window.getComputedStyle(modal).visibility, 'hidden')
-  Object.defineProperty(app.document, 'visibilityState', {
-    configurable: true,
-    value: 'visible',
-  })
-  await act(async () =>
-    app.document.dispatchEvent(new window.Event('visibilitychange')),
-  )
+  await returnAfter(context, app.document, LONG_ABSENCE_MS)
   await settle()
   assert.equal(window.getComputedStyle(modal).visibility, 'hidden')
   assert.notEqual(
@@ -489,13 +502,7 @@ test('foreground session retry preserves the draft and pauses writes until the s
   await settle()
   const draft = app.document.querySelector('input')!
   draft.value = 'Still editing'
-  Object.defineProperty(app.document, 'visibilityState', {
-    configurable: true,
-    value: 'visible',
-  })
-  await act(async () =>
-    app.document.dispatchEvent(new window.Event('visibilitychange')),
-  )
+  await returnAfter(context, app.document, LONG_ABSENCE_MS)
   await settle()
   assert.equal(
     sessionChecks,
@@ -532,4 +539,95 @@ test('foreground session retry preserves the draft and pauses writes until the s
     app.document.body.textContent ?? '',
     /Offline\. Showing saved reminders/,
   )
+})
+
+test('returning after a short break refreshes behind the page without the spinner', async (context) => {
+  context.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(JSON.stringify({ user })),
+  )
+  const resumed = deferred<Array<{ id: string; title: string }>>()
+  let opens = 0
+  const app = await mount(context, true, async () => {
+    if (++opens === 1) return [{ id: 'first', title: 'Before backgrounding' }]
+    return resumed.promise
+  })
+  await settle()
+  const draft = app.document.querySelector('input')!
+
+  await returnAfter(context, app.document, 30_000)
+  await settle()
+  assert.equal(
+    app.document.querySelector('[aria-label="Loading reminders"]'),
+    null,
+  )
+  assert.equal(draft.closest('[hidden]'), null)
+  assert.match(app.document.body.textContent ?? '', /Before backgrounding/)
+
+  resumed.resolve([{ id: 'after', title: 'After foregrounding' }])
+  await settle()
+  assert.match(app.document.body.textContent ?? '', /After foregrounding/)
+})
+
+test('a short break still covers the page when the session ended while away', async (context) => {
+  let signedOut = false
+  context.mock.method(globalThis, 'fetch', async () =>
+    signedOut
+      ? new Response('{"user":null}')
+      : new Response(JSON.stringify({ user })),
+  )
+  const app = await mount(context, true, async () => [
+    { id: 'first', title: 'Before backgrounding' },
+  ])
+  await settle()
+  assert.match(app.document.body.textContent ?? '', /Before backgrounding/)
+
+  signedOut = true
+  await returnAfter(context, app.document, 30_000)
+  await settle()
+  assert.doesNotMatch(
+    app.document.body.textContent ?? '',
+    /Before backgrounding/,
+  )
+  assert.equal(queryClient.getQueryData(queryKeys.reminders), undefined)
+})
+
+test('a short break holds new writes until the session is confirmed', async (context) => {
+  const recovery = deferred<Response>()
+  let sessionChecks = 0
+  context.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+    if (String(input) !== '/api/auth/me') return new Response('{"ok":true}')
+    sessionChecks++
+    if (sessionChecks === 2) return recovery.promise
+    return new Response(JSON.stringify({ user }))
+  })
+  const app = await mount(context, true, async () => [
+    { id: 'fresh', title: 'Current reminder' },
+  ])
+  await settle()
+
+  await returnAfter(context, app.document, 30_000)
+  await settle()
+  assert.equal(sessionChecks, 2)
+  // The page stays readable while the session check is pending...
+  assert.match(app.document.body.textContent ?? '', /Current reminder/)
+
+  // ...but a write made meanwhile waits for the server to confirm the account.
+  let writes = 0
+  const queued = queryClient.getMutationCache().build(queryClient, {
+    gcTime: Infinity,
+    mutationFn: async () => {
+      writes++
+    },
+  })
+  const completed = queued.execute(undefined)
+  await settle()
+  assert.equal(queued.state.isPaused, true)
+  assert.equal(writes, 0)
+
+  recovery.resolve(new Response(JSON.stringify({ user })))
+  await completed
+  await settle()
+  assert.equal(writes, 1)
 })

@@ -61,9 +61,16 @@ Sign-out, account deletion, or a server response without a session removes the
 profile, personal cache and queued writes. A different server account also clears
 the previous account's local state before enabling requests.
 
-On initial opening and foregrounding, `StartupDataGate` keeps mounted pages hidden
-behind the shared spinner until their active queries refresh, including restored
-cache hits. Android resume, document visibility and the desktop `checkForUpdate`
+On initial opening, and on foregrounding after an absence of five minutes or more,
+`StartupDataGate` keeps mounted pages hidden behind the shared spinner until their
+active queries refresh, including restored cache hits. A return after a shorter
+break, to a page that was showing confirmed data when it was hidden, refreshes the
+same way behind the visible page (GitHub issue #38): the session is re-confirmed
+and queued writes still wait for it, and an account change or a failed refresh
+covers the page as before. The cover is no longer put up when the page is hidden,
+since the length of the break is not known yet; after a long absence it goes up
+synchronously on return, before the next render, so at most the frame a native
+host kept from before backgrounding can show until then. Android resume, document visibility and the desktop `checkForUpdate`
 host message all use this path. Keeping the pages mounted preserves dialogs and
 editor drafts. Reconnect can cancel an in-flight query while resetting access
 grants; the gate joins its replacement rather than treating cancellation as a
