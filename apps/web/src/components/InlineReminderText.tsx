@@ -9,6 +9,7 @@ import Input from '@mui/joy/Input'
 import Textarea from '@mui/joy/Textarea'
 import Typography from '@mui/joy/Typography'
 import { extractErrorMessage } from '../localization/errorMessage.js'
+import { userTextSx } from './userTextSx.js'
 
 export function InlineReminderText({
   text,
@@ -183,7 +184,7 @@ export function InlineReminderText({
       <Typography
         level={kind === 'title' ? 'title-lg' : 'body-sm'}
         sx={{
-          whiteSpace: 'pre-wrap',
+          ...userTextSx,
           color: kind === 'body' && !text ? 'text.tertiary' : undefined,
         }}
       >

@@ -88,7 +88,12 @@ export function TodoItemText({
     return (
       <Typography
         level="body-sm"
-        sx={{ flex: 1, minWidth: 0, ...checklistItemTextSx(struck) }}
+        sx={{
+          flex: 1,
+          minWidth: 0,
+          overflowWrap: 'anywhere',
+          ...checklistItemTextSx(struck),
+        }}
       >
         {text}
       </Typography>
@@ -122,7 +127,10 @@ export function TodoItemText({
           '&:hover': { bgcolor: 'background.level1' },
         }}
       >
-        <Typography level="body-sm" sx={checklistItemTextSx(struck)}>
+        <Typography
+          level="body-sm"
+          sx={{ overflowWrap: 'anywhere', ...checklistItemTextSx(struck) }}
+        >
           {text}
         </Typography>
       </Box>

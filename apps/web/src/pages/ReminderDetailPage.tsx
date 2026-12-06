@@ -54,6 +54,7 @@ import { InlineReminderText } from '../components/InlineReminderText.js'
 import { readingAccess } from './reminder-detail/readingAccess.js'
 import { ReadingHeading } from './reminder-detail/ReadingHeading.js'
 import { ReadingFiringCard } from './reminder-detail/ReadingFiringCard.js'
+import { userTextSx } from '../components/userTextSx.js'
 
 export function ReminderDetailPage({
   reminderId,
@@ -190,12 +191,9 @@ export function ReminderDetailPage({
             timeFormat={timeFormat}
           />
           {body && (
-            // pre-wrap: details are authored in a multi-line textarea, so the line
-            // breaks the user typed are part of the content and must survive here.
-            <Typography
-              level="body-sm"
-              sx={{ mt: bodyGap, whiteSpace: 'pre-wrap' }}
-            >
+            // The line breaks the user typed in the details field are part of the
+            // content and must survive here (`userTextSx`).
+            <Typography level="body-sm" sx={{ mt: bodyGap, ...userTextSx }}>
               {body}
             </Typography>
           )}

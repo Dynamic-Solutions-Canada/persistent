@@ -18,6 +18,7 @@ import {
 import { reminderCardHover } from './reminderCardHover.js'
 import { SharingChip } from './SharingChip.js'
 import type { SharingState } from './sharingState.js'
+import { userTextSx } from './userTextSx.js'
 
 /** The card is one button; its status and checklist rows are visual content. */
 export function ReminderPreviewCard({
@@ -69,7 +70,10 @@ export function ReminderPreviewCard({
           note={note}
           size={TITLE_TYPE_ICON_SIZE}
         />
-        <Typography level="title-sm" sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          level="title-sm"
+          sx={{ flex: 1, minWidth: 0, ...userTextSx }}
+        >
           {reminder.title}
         </Typography>
         {(status || sharing) && (
@@ -98,7 +102,10 @@ export function ReminderPreviewCard({
         {body && (
           <Typography
             level="body-sm"
-            sx={{ whiteSpace: 'pre-wrap', color: 'text.secondary' }}
+            sx={{
+              ...userTextSx,
+              color: 'text.secondary',
+            }}
           >
             {body}
           </Typography>

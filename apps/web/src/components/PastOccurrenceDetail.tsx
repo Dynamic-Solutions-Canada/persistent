@@ -15,6 +15,7 @@ import { ChecklistPreview } from './ChecklistPreview.js'
 import { StatusChip } from './ReminderIcons.js'
 import { readingHeadingOutdent } from '../lib/readingDialogInset.js'
 import { SectionHeading } from './SectionHeading.js'
+import { userTextSx } from './userTextSx.js'
 
 export function PastOccurrenceDetail({
   occurrence,
@@ -45,7 +46,7 @@ export function PastOccurrenceDetail({
       </Box>
       <StatusChip status={occurrence.status} />
       {body && (
-        <Typography level="body-sm" sx={{ whiteSpace: 'pre-wrap' }}>
+        <Typography level="body-sm" sx={userTextSx}>
           {body}
         </Typography>
       )}

@@ -7,6 +7,7 @@ import CheckIcon from '@mui/icons-material/Check'
 import { checklistItemTextSx } from './checklistItemTextSx.js'
 import { todoItems } from '@persistent/shared'
 import type { ReminderPreviewSource } from '../lib/reminderPreview.js'
+import { userTextSx } from './userTextSx.js'
 
 /**
  * A visual checklist with no nested controls. The parent card remains one button,
@@ -76,7 +77,7 @@ export function ChecklistPreview({
               level="body-sm"
               sx={{
                 minWidth: 0,
-                whiteSpace: 'pre-wrap',
+                ...userTextSx,
                 ...checklistItemTextSx(isChecked),
               }}
             >
