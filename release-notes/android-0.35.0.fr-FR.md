@@ -1,0 +1,7 @@
+- Plusieurs rappels en même temps ne font plus disparaître puis revenir les notifications.
+- Un rappel modifié remonte en tête quand l’heure ne fixe pas l’ordre.
+- Les liens longs passent à la ligne dans les cartes.
+- Revenir dans l’app après quelques minutes évite l’indicateur de chargement.
+- Les rappels récurrents ont une icône dans Actuels.
+- Modifier un horaire avec une notification en attente propose de l’effacer.
+- Nouveau réglage : détails en entier, 3 lignes ou rien.

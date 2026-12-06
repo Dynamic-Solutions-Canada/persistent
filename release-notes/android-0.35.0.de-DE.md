@@ -1,0 +1,7 @@
+- Viele gleichzeitige Erinnerungen lassen Benachrichtigungen nicht mehr verschwinden und wiederkommen.
+- Bearbeitete Erinnerungen rücken nach oben, wenn die Uhrzeit die Reihenfolge nicht bestimmt.
+- Lange Links werden umbrochen.
+- Wer nach wenigen Minuten zurückkehrt, sieht keine Ladeanzeige.
+- Wiederkehrende Erinnerungen zeigen unter Aktuell ein Symbol.
+- Wer einen Zeitplan mit wartender Benachrichtigung ändert, kann sie löschen.
+- Neue Einstellung: Details ganz, 3 Zeilen oder gar nicht.

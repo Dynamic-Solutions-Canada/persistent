@@ -1,0 +1,7 @@
+- Muchos recordatorios a la vez ya no hacen que las notificaciones desaparezcan y vuelvan.
+- Los recordatorios editados suben arriba cuando la hora no decide el orden.
+- Los enlaces largos se ajustan dentro de las tarjetas.
+- Volver a la app en pocos minutos evita el indicador de carga.
+- Los recordatorios que se repiten muestran un icono en Actuales.
+- Cambiar un horario con una notificación pendiente ofrece borrarla.
+- Nuevo ajuste: detalles completos, 3 líneas o nada.

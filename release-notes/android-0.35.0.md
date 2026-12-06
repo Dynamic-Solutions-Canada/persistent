@@ -1,0 +1,7 @@
+- Many reminders going off together no longer make notifications vanish and come back.
+- Edited reminders move to the top where time doesn't set the order.
+- Long links now wrap inside reminder cards.
+- Reopening the app within a few minutes skips the loading spinner.
+- Repeating reminders show a repeat icon on Current.
+- Changing a schedule while a notification is still waiting offers to clear it.
+- New setting: show reminder details in full, 3 lines, or none.

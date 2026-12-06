@@ -1,0 +1,7 @@
+- Muitos lembretes ao mesmo tempo não fazem mais as notificações sumirem e voltarem.
+- Lembretes editados vão para o topo quando o horário não define a ordem.
+- Links longos agora quebram dentro dos cartões.
+- Voltar ao app em poucos minutos dispensa o indicador de carregamento.
+- Lembretes que se repetem mostram um ícone em Atuais.
+- Mudar um horário com uma notificação pendente oferece limpá-la.
+- Nova opção: detalhes completos, 3 linhas ou nenhum.
