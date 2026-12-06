@@ -25,9 +25,9 @@ Do not invoke the Android lane for Linux-only work. Before tagging, write `relea
 step, validate and package both architectures, review native evidence, commit/merge
 and push main, and deploy the hosted bridge before publishing the tag. Require a
 clean tree and HEAD equal to origin/main. `release-linux.yml` builds x64 and ARM64 AppImages plus the shared checksum
-manifest; watch both builds and publishing to completion. Verify all three release assets and keep Android as GitHub Latest.
+manifest; watch both builds and publishing to completion. Verify all three release assets and keep Android as GitHub Latest. Then do the website step (step 9 of the Android lane) for the Linux release.
 Downloads and installation require separate native consent; automatic checks can
-be disabled. No portable tar release is offered. Report the release URL and limits.
+be disabled. No portable tar release is offered. Report the release URL and limits, and what changed on the website and its commit (or that nothing needed to).
 
 ## Android lane
 
@@ -157,7 +157,8 @@ Recommended steps:
    in the earlier "Pre-flight Play release" step means the versionCode collides
    with one Play already has: the step's output names the
    `PLAY_VERSION_CODE_OFFSET` value to set, after which re-run the workflow.
-9. Report the new version, the bump reasoning, who approved the notes, and the release URL.
+9. Update the website yourself, without being asked (REL-9, D-133). In `/development/dynamic-solutions-website`, compare `persistent.php` and `images/persistent/` with this release: its notes, the Play listing's title and short description (`store-assets/play/listings.json`), the store screenshots (`store-assets/play/en-US/`, `graphics/`), and anything the app now stores, sends or listens for. Update whatever no longer matches, following that repo's `AGENTS.md` (`./dev/lint.sh`, the local preview, product names, policy URLs that never move), commit, push, and deploy as its "Deploying" section says, then check the live pages. The website has no privacy policy for Persistent: it links to the app's own (`apps/web/src/pages/PrivacyPage.tsx`, live at `https://persistent.dynamic-solutions.ca/privacy` through `deploy`), so a privacy change ships with a deploy before the tag, since the tag publishes straight to Play production.
+10. Report the new version, the bump reasoning, who approved the notes, the release URL, and what changed on the website and its commit (or that nothing needed to).
 
 Notes:
 

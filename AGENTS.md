@@ -61,7 +61,7 @@ The devkit-managed Compose stack is the complete development environment. Use th
 
 ## Release
 
-Only the `release` skill bumps the version (with notes in `release-notes/`) and tags `android-v*` and `linux-v*`; `deploy` tags `v*`; Windows is `desktop-v*`. See `docs/development.md`.
+Only the `release` skill bumps the version (with notes in `release-notes/`) and tags `android-v*` and `linux-v*`; `deploy` tags `v*`; Windows is `desktop-v*`. See `docs/development.md`. The skill ends by bringing the website's Persistent pages (product page and images) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
 
 ## Guidance map
 
