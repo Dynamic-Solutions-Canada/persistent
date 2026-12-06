@@ -169,6 +169,33 @@ drives them lives in `apps/web/src/native`.
     device is in deep idle, follow-up wake-ups are spaced at least 90 seconds apart
     across all reminders (`NagIdleSpacing`), capping them at 40 an hour.
 
+    Awake, follow-ups that would land together are kept a second apart
+    (`NagBurstSpacing`, unit tested). Android drops an app's notification updates
+    beyond about five a second ("Package enqueue rate is ... Shedding"), and each
+    follow-up is several posts (the foreground re-bind, the row, a stack move's
+    cancel and re-post), so twelve reminders sharing a fire time and interval lost
+    updates on every round (issue #36; reproduced on a Pixel 5, Android 17, December
+    6, 2026). A group summary is re-posted only when its count, wording, look or
+    channel changes (`summaryShown`), and two seconds after a change `checkSummaries`
+    re-posts one whose update Android shed, which otherwise left a stale count (seen
+    as "6 active reminders" with twelve in the stack). With both, the same twelve
+    followed up for three rounds without a single shed update. The cost is that many
+    reminders on a very short interval (5 seconds) follow up about a second apart each,
+    so their effective interval stretches to roughly one second per reminder.
+
+    Two more guards cover the paths that cancel a row and post it again: a channel or
+    stack move (`cancelForRepost`, `repostOnChannel`, `refreshActive`) and a restyle
+    (`restyleActive`, on a call or a prominence change). A re-post shed after its
+    cancel would leave the row gone, so each of these schedules one keep-alive pass
+    (`ensureNags`) 2.5 seconds later (`scheduleShadeCheck`), which quietly re-posts
+    whatever the shade is missing; the pass never schedules itself. And `clearAll`
+    leaves a group summary in place while the shade still shows rows under it, other
+    than the ones it is cancelling (`cancelSummaryIfChildless`): cancelling a summary
+    takes its children with it, which emptied a stack after a restart in which the
+    new process tracked none of its rows. On the Pixel 5, three restyles of twelve
+    stacked rows lost none and shed nothing, so the keep-alive guard is verified in
+    code and by the existing keep-alive behaviour rather than by a reproduced loss.
+
     **Every `startForeground` goes through `startForegroundOrPost`.** Android 12+
     refuses `startForeground` while the app is in the background unless it follows a
     `startForegroundService` (a fire, a nag wake-up, a notification action). Several

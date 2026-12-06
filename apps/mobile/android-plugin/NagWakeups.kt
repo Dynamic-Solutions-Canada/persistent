@@ -30,11 +30,15 @@ object NagWakeups {
     const val EXTRA_GENERATION = "generation"
     private const val PREFS = "persistent_nag_wakeups"
     private const val KEY_LAST_IDLE_TRIGGER = "last_idle_trigger"
+    // Outside deep idle, follow-ups that would land together are kept a second apart
+    // (NagBurstSpacing, issue #36).
+    private const val BURST_GAP_MS = 1_000L
+    private val burst = NagBurstSpacing(BURST_GAP_MS)
 
     /** Wake the device after [delayMs] to deliver the follow-up for [occurrenceId]. */
     fun schedule(context: Context, occurrenceId: String, generation: Long, delayMs: Long) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val triggerAt = spacedTrigger(context, delayMs)
+        val triggerAt = spacedTrigger(context, occurrenceId, delayMs)
         val pending = pendingIntent(context, occurrenceId, generation, PendingIntent.FLAG_UPDATE_CURRENT)
             ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !manager.canScheduleExactAlarms()) {
@@ -48,13 +52,15 @@ object NagWakeups {
     /**
      * The trigger time for a follow-up due in [delayMs], spaced out while the device is
      * in deep idle so follow-ups can't spend the allowance first fires need
-     * ([NagIdleSpacing]). Remembers the last idle trigger across processes.
+     * ([NagIdleSpacing]), and otherwise a moment clear of other follow-ups so a burst
+     * of them stays under Android's notification rate limit ([NagBurstSpacing]).
+     * Remembers the last idle trigger across processes.
      */
-    private fun spacedTrigger(context: Context, delayMs: Long): Long {
+    private fun spacedTrigger(context: Context, occurrenceId: String, delayMs: Long): Long {
         val now = SystemClock.elapsedRealtime()
         val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val idle = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && power.isDeviceIdleMode
-        if (!idle) return now + delayMs
+        if (!idle) return burst.place(occurrenceId, now + delayMs, now)
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val triggerAt = NagIdleSpacing.trigger(now, delayMs, idle = true, lastIdleTrigger = prefs.getLong(KEY_LAST_IDLE_TRIGGER, 0))
@@ -64,6 +70,7 @@ object NagWakeups {
 
     /** Drop the pending follow-up for [occurrenceId], if there is one. */
     fun cancel(context: Context, occurrenceId: String) {
+        burst.forget(occurrenceId)
         val pending = pendingIntent(context, occurrenceId, 0, PendingIntent.FLAG_NO_CREATE) ?: return
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         manager.cancel(pending)

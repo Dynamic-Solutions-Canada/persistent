@@ -82,6 +82,23 @@ class AlarmService : Service() {
     private var soundingTone: Pair<String, String>? = null
     private var vibrator: Vibrator? = null
     private val handler = Handler(Looper.getMainLooper())
+    // What each group summary last showed (see [updateSummary]): its count, wording and
+    // look, or [SUMMARY_CANCELLED]. Skips re-posting an unchanged summary, which every
+    // follow-up used to do twice, feeding Android's per-app update limit (issue #36).
+    private val summaryShown = HashMap<Int, String>()
+    // One check shortly after a summary changes, re-posting it if Android shed the update.
+    private val summaryCheck = Runnable { checkSummaries() }
+    // One keep-alive pass shortly after rows were cancelled and re-posted, putting back
+    // any whose re-post Android shed (issue #36); see [scheduleShadeCheck].
+    private var checkingShade = false
+    private val shadeCheck = Runnable {
+        checkingShade = true
+        try {
+            ensureNags()
+        } finally {
+            checkingShade = false
+        }
+    }
     // Follow-up nags wake the device through AlarmManager, not this Handler: a
     // Handler counts uptime, which stops in deep sleep (see NagWakeups).
     private var lastNagGeneration = 0L
@@ -845,6 +862,7 @@ class AlarmService : Service() {
             nm.cancel(notifId(occurrenceId))
             nm.notify(notifId(occurrenceId), notif)
         }
+        scheduleShadeCheck()
     }
 
     private fun startAlarm(spec: AlarmSpec, silent: Boolean = false) {
@@ -1203,6 +1221,7 @@ class AlarmService : Service() {
                 nm.notify(notifId(id), notif)
             }
         }
+        if (active.isNotEmpty()) scheduleShadeCheck()
         updateGroupSummary()
     }
 
@@ -1267,6 +1286,7 @@ class AlarmService : Service() {
                     nm.cancel(notifId(id))
                     nm.notify(notifId(id), notif)
                 }
+                scheduleShadeCheck()
             } else if (foregroundId == id) {
                 startForegroundOrPost(notifId(id), notif)
             } else {
@@ -1404,16 +1424,26 @@ class AlarmService : Service() {
      */
     private fun updateSummary(id: Int, group: String, channel: String, count: Int, title: String, text: String) {
         if (count == 0) {
+            if (summaryShown[id] == SUMMARY_CANCELLED) return
+            summaryShown[id] = SUMMARY_CANCELLED
             nm.cancel(id)
             return
         }
         if (count < 2) return
+        val titleText = NativeText.text(this, title)
+        val bodyText = NativeText.text(this, text, mapOf("count" to count))
+        val accent = AlarmAppearance.palette(this).accent
+        // Skip a post that would change nothing. Asked of the shade as well as of our
+        // record, so a summary that went missing is still put back.
+        val shown = "$channel|$titleText|$bodyText|$accent"
+        if (summaryShown[id] == shown && postedText(id) != null) return
+        summaryShown[id] = shown
         ensureChannels()
         val summary = NotificationCompat.Builder(this, channel)
-            .setContentTitle(NativeText.text(this, title))
-            .setContentText(NativeText.text(this, text, mapOf("count" to count)))
+            .setContentTitle(titleText)
+            .setContentText(bodyText)
             .setSmallIcon(R.drawable.ic_stat)
-            .setColor(AlarmAppearance.palette(this).accent)
+            .setColor(accent)
             .setGroup(group)
             .setGroupSummary(true)
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
@@ -1421,6 +1451,50 @@ class AlarmService : Service() {
             .setOngoing(true)
             .build()
         nm.notify(id, summary)
+        // In a burst Android may shed this update and leave an old count showing.
+        handler.removeCallbacks(summaryCheck)
+        handler.postDelayed(summaryCheck, SUMMARY_CHECK_DELAY_MS)
+    }
+
+    /**
+     * After a burst, compare each posted summary's text with what was last sent and
+     * re-post one that Android shed, so the stack never keeps a stale count.
+     */
+    private fun checkSummaries() {
+        val stale = summaryShown.filter { (id, shown) ->
+            if (shown == SUMMARY_CANCELLED) return@filter false
+            val posted = postedText(id) ?: return@filter false
+            !shown.contains("|$posted|")
+        }
+        if (stale.isEmpty()) return
+        for (id in stale.keys) summaryShown.remove(id)
+        updateGroupSummary()
+    }
+
+    /**
+     * Cancel a group's summary unless the shade still shows rows in its group, other
+     * than [cancelling]: rows just cancelled can still be listed for a moment, since a
+     * cancel is applied asynchronously.
+     */
+    private fun cancelSummaryIfChildless(summaryId: Int, group: String, cancelling: Set<Int>) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val hasChildren = nm.activeNotifications.any {
+                it.id != summaryId && it.id !in cancelling && it.notification.group == group
+            }
+            if (hasChildren) {
+                summaryShown.remove(summaryId)
+                return
+            }
+        }
+        summaryShown[summaryId] = SUMMARY_CANCELLED
+        nm.cancel(summaryId)
+    }
+
+    /** The text of notification [id] as the shade has it, or null when it is not posted. */
+    private fun postedText(id: Int): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+        return nm.activeNotifications.firstOrNull { it.id == id }
+            ?.notification?.extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
     }
 
     /** The live soft nags currently posted in the minimized group. */
@@ -1475,6 +1549,22 @@ class AlarmService : Service() {
             foregroundId = null
         }
         nm.cancel(notifId(occurrenceId))
+        scheduleShadeCheck()
+    }
+
+    /**
+     * Run the keep-alive pass ([ensureNags]) shortly after rows were cancelled and
+     * re-posted. Android drops an app's notification updates beyond about five a
+     * second, and the cancel lands anyway, so a re-post shed in a burst (a call
+     * starting or ending, a prominence change, a stack move) left the row gone until
+     * the next keep-alive (GitHub issue #36). The pass re-posts what is missing,
+     * quietly, judged against what the shade really shows. Not scheduled from inside
+     * that pass, so it cannot keep re-arming itself.
+     */
+    private fun scheduleShadeCheck() {
+        if (checkingShade) return
+        handler.removeCallbacks(shadeCheck)
+        handler.postDelayed(shadeCheck, SHADE_CHECK_DELAY_MS)
     }
 
     /** Whether this firing is posted on the call-deferred channel while a call is active. */
@@ -2027,7 +2117,8 @@ class AlarmService : Service() {
         // removes its children, but a row on its own (a scheduled or nagging firing, or a
         // lone minimized one) would otherwise stay in the shade with dead buttons. The row
         // holding the foreground goes with stopForeground below.
-        for (occurrenceId in active.keys) nm.cancel(notifId(occurrenceId))
+        val cancelledRows = active.keys.map { notifId(it) }.toSet()
+        for (id in cancelledRows) nm.cancel(id)
         active.clear()
         confirming.clear()
         postedAt.clear()
@@ -2042,8 +2133,15 @@ class AlarmService : Service() {
         heldBack.clear()
         shadeShown.clear()
         budgetKnown = false
-        nm.cancel(UNSCHEDULED_SUMMARY_ID)
-        nm.cancel(MINIMIZED_SUMMARY_ID)
+        // A summary that still has rows under it in the shade is left alone: cancelling
+        // a summary also cancels its children, so after a restart in which this process
+        // tracks none of them, they vanished until the next keep-alive (issue #36).
+        // Sign-out cancels the rows first (cancelOrphanedReminderRows), so it still
+        // clears everything.
+        cancelSummaryIfChildless(UNSCHEDULED_SUMMARY_ID, GROUP_KEY_UNSCHEDULED, cancelledRows)
+        cancelSummaryIfChildless(MINIMIZED_SUMMARY_ID, GROUP_KEY_MINIMIZED, cancelledRows)
+        handler.removeCallbacks(summaryCheck)
+        handler.removeCallbacks(shadeCheck)
         nm.cancel(OVERFLOW_SUMMARY_ID)
         nm.cancel(LEGACY_SUMMARY_ID)
         dismissAlarmSurface(null)
@@ -2140,6 +2238,8 @@ class AlarmService : Service() {
         callAudioMonitor?.stop()
         stopSound()
         for (r in loops.values) handler.removeCallbacks(r)
+        handler.removeCallbacks(summaryCheck)
+        handler.removeCallbacks(shadeCheck)
         loops.clear()
         nagLoops.clear()
         runCatching { unregisterReceiver(screenReceiver) }
@@ -2208,6 +2308,12 @@ class AlarmService : Service() {
         private const val MINIMIZED_SUMMARY_ID = 4203
         // The one summary counting the soft nags [ShadeBudget] holds back.
         private const val OVERFLOW_SUMMARY_ID = 4205
+        // Marks a summary this process cancelled (see summaryShown).
+        private const val SUMMARY_CANCELLED = "cancelled"
+        // Long enough for a burst of posts to settle before checking what stuck.
+        private const val SUMMARY_CHECK_DELAY_MS = 2_000L
+        // Long enough for Android's update-rate estimate to settle after a burst.
+        private const val SHADE_CHECK_DELAY_MS = 2_500L
         private const val VIBRATE_KEY = "__vibrate__"
 
         // What's currently showing (and which of those are ringing as an alarm), so
