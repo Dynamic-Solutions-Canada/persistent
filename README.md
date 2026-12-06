@@ -8,26 +8,16 @@
   Reminders that return until confirmed.
 </p>
 
-<!-- Official store badges lead with the recommended Android app. -->
+<!-- Store badges first, Android leading as the recommended app; then the direct downloads, copied from app-standards (README-3, D-134). -->
 <p align="center">
-  <a href="https://play.google.com/store/apps/details?id=ca.dynamicsolutions.persistent">
-    <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get Persistent for Android on Google Play" height="80">
-  </a>
+  <a href="https://play.google.com/store/apps/details?id=ca.dynamicsolutions.persistent"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get Persistent for Android on Google Play" height="83" align="middle"></a>
+  <a href="https://apps.microsoft.com/detail/9PCX2XGQ7CJS"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Download Persistent for Windows from the Microsoft Store" height="56" align="middle"></a>
 </p>
 
 <p align="center">
-  <a href="https://apps.microsoft.com/detail/9PCX2XGQ7CJS">
-    <img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Download Persistent for Windows from the Microsoft Store" height="56">
-  </a>
-  <a href="https://github.com/Dynamic-Solutions-Canada/persistent/releases?q=Linux&amp;expanded=true">
-    <img src="https://img.shields.io/badge/Linux-Download%20the%20app-fcc624?style=for-the-badge&amp;logo=linux&amp;logoColor=black" alt="Download Persistent for Linux (AppImage)" height="56">
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://persistent.dynamic-solutions.ca">
-    <img src="https://img.shields.io/badge/Open%20the%20web%20app-persistent.dynamic--solutions.ca-12b886?style=for-the-badge" alt="Open the web app at persistent.dynamic-solutions.ca">
-  </a>
+  <a href="https://github.com/Dynamic-Solutions-Canada/persistent/releases?q=Linux&amp;expanded=true"><img src="assets/badges/linux.svg" alt="Download Persistent for Linux (AppImage)" height="56" align="middle"></a>
+  &nbsp;
+  <a href="https://persistent.dynamic-solutions.ca"><img src="assets/badges/web.svg" alt="Open the Persistent web app in your browser" height="56" align="middle"></a>
 </p>
 
 <!-- The main image is the Microsoft Store hero (README-2); the row below uses the Play listing's synthetic-data screenshots. -->
