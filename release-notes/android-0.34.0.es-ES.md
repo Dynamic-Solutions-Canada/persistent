@@ -1,0 +1,2 @@
+- Cuando un recordatorio empieza a insistir porque no se atendió a tiempo, ahora sale de su grupo en el panel de notificaciones a una línea propia, con una etiqueta que indica cada cuánto insiste (por ejemplo, «Insistiendo cada 5 min»), y muestra un icono de insistencia en la barra de estado. Posponerlo o marcarlo como hecho lo termina.
+- Al cerrar sesión ahora se quitan todas las notificaciones de recordatorios, también las que se muestran por separado.

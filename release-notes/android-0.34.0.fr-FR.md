@@ -1,0 +1,2 @@
+- Quand un rappel commence à relancer parce qu’il n’a pas été traité à temps, il quitte désormais son groupe dans le volet des notifications pour une ligne à part, avec une étiquette indiquant sa fréquence (par exemple « Relance toutes les 5 min »), et affiche une icône de relance dans la barre d’état. Le reporter ou le marquer comme fait y met fin.
+- La déconnexion retire désormais toutes les notifications de rappels, y compris celles affichées à part.

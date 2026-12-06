@@ -1,0 +1,2 @@
+- Wenn eine Erinnerung zu drängeln beginnt, weil sie nicht rechtzeitig erledigt wurde, verlässt sie jetzt ihre Gruppe in der Benachrichtigungsleiste und erhält eine eigene Zeile mit dem Hinweis, wie oft sie erinnert (zum Beispiel „Erinnert alle 5 Min.“), sowie ein eigenes Symbol in der Statusleiste. Zurückstellen oder Erledigen beendet das.
+- Beim Abmelden werden jetzt alle Erinnerungsbenachrichtigungen entfernt, auch einzeln angezeigte.

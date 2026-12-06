@@ -1,0 +1,2 @@
+- Quando um lembrete começa a insistir porque não foi resolvido a tempo, agora ele sai do grupo na aba de notificações para uma linha própria, com um rótulo que mostra a frequência (por exemplo, "Insistindo a cada 5 min"), e exibe um ícone de insistência na barra de status. Adiá-lo ou marcá-lo como concluído encerra isso.
+- Sair da conta agora remove todas as notificações de lembretes, inclusive as exibidas separadamente.

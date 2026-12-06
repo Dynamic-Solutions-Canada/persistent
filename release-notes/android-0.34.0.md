@@ -1,0 +1,2 @@
+- When a reminder starts nagging because it wasn't dealt with in time, it now leaves its group in the notification shade for a line of its own, labelled with how often it nags (for example, "Nagging every 5 min"), and shows a nag icon in the status bar. Snoozing it or marking it done ends this.
+- Signing out now clears every reminder notification, including ones shown on their own.
