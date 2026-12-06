@@ -1048,5 +1048,9 @@
   "schedule.repeat-interval_one": "每天",
   "schedule.repeat-interval_other": "每 {{count}} 天",
   "schedule.repeat-interval-weekdays_one": "工作日",
-  "schedule.repeat-interval-weekdays_other": "每 {{count}} 天（工作日）"
+  "schedule.repeat-interval-weekdays_other": "每 {{count}} 天（工作日）",
+  "Clear the old notification?": "要清除旧通知吗？",
+  "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "此提醒仍在等待你确认旧日程中的“完成”。现在清除它，或保留到你点按“完成”为止。两种情况下都会使用新日程。",
+  "Keep it": "保留",
+  "Clear it": "清除"
 }

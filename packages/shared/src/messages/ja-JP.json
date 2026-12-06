@@ -1048,5 +1048,9 @@
   "schedule.repeat-interval_one": "毎日",
   "schedule.repeat-interval_other": "{{count}} 日ごと",
   "schedule.repeat-interval-weekdays_one": "平日",
-  "schedule.repeat-interval-weekdays_other": "{{count}} 日ごと（平日）"
+  "schedule.repeat-interval-weekdays_other": "{{count}} 日ごと（平日）",
+  "Clear the old notification?": "以前の通知を削除しますか？",
+  "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "このリマインダーは以前のスケジュールの「完了」をまだ待っています。今すぐ削除するか、「完了」をタップするまで残してください。どちらの場合も新しいスケジュールが適用されます。",
+  "Keep it": "残す",
+  "Clear it": "削除"
 }

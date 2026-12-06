@@ -1048,5 +1048,9 @@
   "schedule.repeat-interval_one": "Todos os dias",
   "schedule.repeat-interval_other": "A cada {{count}} dias",
   "schedule.repeat-interval-weekdays_one": "Dias úteis",
-  "schedule.repeat-interval-weekdays_other": "A cada {{count}} dias (dias úteis)"
+  "schedule.repeat-interval-weekdays_other": "A cada {{count}} dias (dias úteis)",
+  "Clear the old notification?": "Limpar a notificação anterior?",
+  "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "Este lembrete ainda aguarda Concluído do horário anterior. Limpe-o agora ou mantenha-o até tocar em Concluído. O novo horário vale em ambos os casos.",
+  "Keep it": "Manter",
+  "Clear it": "Limpar"
 }

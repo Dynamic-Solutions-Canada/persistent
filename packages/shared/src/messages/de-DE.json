@@ -1048,5 +1048,9 @@
   "schedule.repeat-interval_one": "Jeden Tag",
   "schedule.repeat-interval_other": "Alle {{count}} Tage",
   "schedule.repeat-interval-weekdays_one": "Werktags",
-  "schedule.repeat-interval-weekdays_other": "Alle {{count}} Tage (werktags)"
+  "schedule.repeat-interval-weekdays_other": "Alle {{count}} Tage (werktags)",
+  "Clear the old notification?": "Alte Benachrichtigung löschen?",
+  "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "Diese Erinnerung wartet noch aus ihrem alten Zeitplan auf „Erledigt“. Lösche sie jetzt oder behalte sie, bis du auf „Erledigt“ tippst. Der neue Zeitplan gilt in beiden Fällen.",
+  "Keep it": "Behalten",
+  "Clear it": "Löschen"
 }

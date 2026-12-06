@@ -27,7 +27,7 @@ import { requireUser, requireUserId } from '../lib/auth-middleware.js'
 import { badRequest, conflict, notFound } from '../lib/http-error.js'
 import { toReminder } from '../lib/serializers.js'
 import { isStaleWrite } from '../lib/conflict.js'
-import { scheduleTransition } from '../lib/schedule-transition.js'
+import { scheduleTransition } from '@persistent/shared'
 import {
   materializeReminder,
   fireDueForReminder,

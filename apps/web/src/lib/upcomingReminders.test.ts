@@ -21,7 +21,9 @@ function reminder(id: string, overrides: Partial<Reminder> = {}): Reminder {
 test('upcoming excludes notes, completed single firings and reminders active on Current', () => {
   const visible = reminder('visible')
   const note = reminder('note', { schedule: { kind: 'never', timesOfDay: [] } })
+  // A one-off that fired yesterday at noon and was confirmed: nothing ahead.
   const finished = reminder('finished', {
+    startDate: '2026-09-11',
     lastOccurrence: {
       status: 'ACKNOWLEDGED',
       scheduledFor: '2026-09-11T12:00:00.000Z',
@@ -84,7 +86,9 @@ test('received reminders use the server next firing and completed one-shots stay
   const received = reminder('received', {
     schedule: { kind: 'daily', timesOfDay: ['09:00'] },
   })
+  // A one-off that fired yesterday at noon and was confirmed: nothing ahead.
   const finished = reminder('finished', {
+    startDate: '2026-09-11',
     lastOccurrence: {
       status: 'ACKNOWLEDGED',
       scheduledFor: '2026-09-11T12:00:00.000Z',
@@ -131,5 +135,19 @@ test('upcoming orders reminders with nothing ahead by last edit, after the rest'
       (item) => item.reminder.id,
     ),
     ['dated', 'paused-new', 'paused-old'],
+  )
+})
+
+test('a one-off moved to a later time stays on Upcoming after its old firing is confirmed', () => {
+  const moved = reminder('moved', {
+    startDate: '2026-09-20',
+    lastOccurrence: {
+      status: 'ACKNOWLEDGED',
+      scheduledFor: '2026-09-11T12:00:00.000Z',
+    },
+  })
+  assert.deepEqual(
+    selectUpcomingReminders([moved], [], NOW).map((item) => item.reminder.id),
+    ['moved'],
   )
 })

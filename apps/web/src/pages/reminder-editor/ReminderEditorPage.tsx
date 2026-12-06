@@ -23,6 +23,7 @@ import TabPanel from '@mui/joy/TabPanel'
 import ShareIcon from '@mui/icons-material/Share'
 import {
   isTimeless,
+  type Occurrence,
   type ReminderType,
   type ScheduleKind,
   type ShareInput,
@@ -36,6 +37,7 @@ import {
   useCheckReminderItem,
 } from '../../data/reminders.js'
 import {
+  useAckOccurrence,
   useActiveOccurrences,
   useCheckOccurrenceItem,
 } from '../../data/occurrences.js'
@@ -61,6 +63,7 @@ import { DetailsTab } from './DetailsTab.js'
 import { ScheduleTab } from './ScheduleTab.js'
 import { NotificationsTab } from './NotificationsTab.js'
 import { EscalationTab } from './EscalationTab.js'
+import { ClearPendingDialog } from './ClearPendingDialog.js'
 import { DiscardChangesDialog } from './DiscardChangesDialog.js'
 import { ReminderSharing } from '../../components/ReminderSharing.js'
 import { ShareCountChip } from '../../components/ShareCountChip.js'
@@ -74,6 +77,7 @@ import {
   emptyMedication,
   fromReminder,
   isFormDirty,
+  offersToClearPending,
   previewInput,
   todoNeedsItems,
   toInput,
@@ -125,6 +129,7 @@ export function ReminderEditorPage({
   const { user } = useAuth()
 
   const active = useActiveOccurrences()
+  const ack = useAckOccurrence()
   const checkOccurrenceItem = useCheckOccurrenceItem()
   const checkNoteItem = useCheckReminderItem()
   const shared = received.data?.find(
@@ -150,6 +155,9 @@ export function ReminderEditorPage({
   )
   // Where to go once the user confirms discarding; null = no prompt showing.
   const [discardTo, setDiscardTo] = useState<string | null>(null)
+  // The pending firings the "Clear the old notification?" prompt is asking about;
+  // null = no prompt showing.
+  const [clearPrompt, setClearPrompt] = useState<Occurrence[] | null>(null)
   // Set while leaving deliberately (saved, deleted, or discarded), so the guard
   // doesn't challenge a departure the user already agreed to.
   const [leaving, setLeaving] = useState(false)
@@ -301,6 +309,34 @@ export function ReminderEditorPage({
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
+    const pending = pendingToOffer()
+    if (pending.length > 0) {
+      setClearPrompt(pending)
+      return
+    }
+    await save([])
+  }
+
+  /**
+   * The firings to offer clearing with this save (GitHub issue #40): those still
+   * waiting for Done when the schedule itself changed. Empty when there is nothing
+   * to ask (see `offersToClearPending`).
+   */
+  function pendingToOffer(): Occurrence[] {
+    if (!id || !offersToClearPending(original, form)) return []
+    return (active.data ?? []).filter((o) => o.reminderId === id)
+  }
+
+  /** Confirm firings the user chose to clear, as the Clear on a leftover firing does. */
+  function clearFirings(firings: readonly Occurrence[]) {
+    for (const firing of firings) ack.mutate({ id: firing.id, arg: undefined })
+  }
+
+  /**
+   * Save the form. `clear` lists pending firings to confirm once the edit is saved
+   * (queued after it when offline); empty leaves them for Done.
+   */
+  async function save(clear: readonly Occurrence[]) {
     setError(null)
     const input = toInput(form)
     if (!id && draftMode === 'assign' && !draftAssignee) {
@@ -326,6 +362,7 @@ export function ReminderEditorPage({
     if (!navigator.onLine) {
       if (id) update.mutate({ id, input, editedAt, expectedUpdatedAt })
       else create.mutate({ ...input, shares: draftShares })
+      clearFirings(clear)
       toast(savedMessage)
       finish(destination)
       return
@@ -333,9 +370,10 @@ export function ReminderEditorPage({
     try {
       let failedInvitations: string[] = []
       let awaitingResponse = false
-      if (id)
+      if (id) {
         await update.mutateAsync({ id, input, editedAt, expectedUpdatedAt })
-      else if (draftMode === 'assign') {
+        clearFirings(clear)
+      } else if (draftMode === 'assign') {
         const result = await createAssignment.mutateAsync({
           recipientEmail: draftAssignee,
           reminder: input,
@@ -836,6 +874,19 @@ export function ReminderEditorPage({
           </Stack>
         </Stack>
       </Sheet>
+      <ClearPendingDialog
+        open={clearPrompt !== null}
+        onCancel={() => setClearPrompt(null)}
+        onKeep={() => {
+          setClearPrompt(null)
+          void save([])
+        }}
+        onClear={() => {
+          const firings = clearPrompt ?? []
+          setClearPrompt(null)
+          void save(firings)
+        }}
+      />
       <DiscardChangesDialog
         open={discardTo !== null}
         onKeepEditing={() => setDiscardTo(null)}

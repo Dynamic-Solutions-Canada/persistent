@@ -99,7 +99,7 @@
   **timeless** kinds are the exception (`isTimeless`): materialization deliberately
   expands nothing for an **unscheduled** reminder (kind `none`); its single firing
   comes from `ensureUnscheduledFiring`, called only on the edits that ask for one
-  (see `lib/schedule-transition.ts`). It also expands nothing for a **note** (kind
+  (see `packages/shared/src/schedule-transition.ts`). It also expands nothing for a **note** (kind
   `never`), which has no occurrences by definition. Never move either back into a
   materialization pass: a loop that re-creates a firing resurrects nags the user
   has confirmed. Turning a reminder into a note **retires** its live firings, one

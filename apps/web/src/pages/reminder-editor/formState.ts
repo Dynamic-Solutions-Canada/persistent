@@ -19,7 +19,12 @@ import type {
   ScheduleKind,
   ShadeProminence,
 } from '@persistent/shared'
-import { isTimeless, noReminderSounds, todoItems } from '@persistent/shared'
+import {
+  isTimeless,
+  noReminderSounds,
+  scheduleTransition,
+  todoItems,
+} from '@persistent/shared'
 import {
   immediateSchedule,
   localCalendarDate,
@@ -164,6 +169,37 @@ export function todoNeedsItems(form: FormState): boolean {
  */
 export function isFormDirty(original: FormState, current: FormState): boolean {
   return JSON.stringify(toInput(original)) !== JSON.stringify(toInput(current))
+}
+
+/**
+ * Whether saving this edit should offer to clear the reminder's pending firings
+ * (GitHub issue #40): the schedule changed and stays a real schedule. Not when the
+ * edit retires them anyway (`scheduleTransition`), and not when it takes the
+ * schedule away: the server then keeps the pending firing as the reminder's only
+ * one (`ensureUnscheduledFiring` declines a second), so clearing it would end the
+ * reminder rather than move it.
+ */
+export function offersToClearPending(
+  original: FormState,
+  current: FormState,
+): boolean {
+  if (!isScheduleEdited(original, current)) return false
+  const before = toInput(original).schedule.kind
+  const after = toInput(current).schedule.kind
+  if (isTimeless(after)) return false
+  return scheduleTransition(before, after) === null
+}
+
+/** Whether the edit changes when the reminder fires: its schedule or its date window. */
+export function isScheduleEdited(
+  original: FormState,
+  current: FormState,
+): boolean {
+  const when = (form: FormState) => {
+    const { schedule, startDate, endDate } = toInput(form)
+    return JSON.stringify({ schedule, startDate, endDate })
+  }
+  return when(original) !== when(current)
 }
 
 export function buildSchedule(form: FormState): Schedule {

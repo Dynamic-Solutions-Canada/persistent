@@ -4,6 +4,8 @@ import {
   emptyForm,
   fromReminder,
   isFormDirty,
+  isScheduleEdited,
+  offersToClearPending,
   toInput,
   type FormState,
 } from './formState.js'
@@ -174,4 +176,47 @@ test('an existing medication reminder still saves its doses', () => {
   assert.deepEqual(toInput(state).typeData, {
     medications: [{ name: 'Ibuprofen', unit: 'mg', quantity: 200 }],
   })
+})
+
+test('a schedule edit is told apart from an edit to the wording', () => {
+  const original = form({ when: 'scheduled', timesOfDay: ['09:00'] })
+  assert.equal(
+    isScheduleEdited(original, { ...original, title: 'Renamed' }),
+    false,
+  )
+  assert.equal(
+    isScheduleEdited(original, { ...original, timesOfDay: ['10:00'] }),
+    true,
+  )
+  assert.equal(
+    isScheduleEdited(original, { ...original, startDate: '2099-01-01' }),
+    true,
+  )
+})
+
+test('clearing pending firings is offered only for a schedule that stays a schedule', () => {
+  const daily = form({ when: 'scheduled', timesOfDay: ['09:00'] })
+  // A time change keeps a real schedule: offer.
+  assert.equal(
+    offersToClearPending(daily, { ...daily, timesOfDay: ['10:00'] }),
+    true,
+  )
+  // Wording only: nothing about the schedule to clear for.
+  assert.equal(
+    offersToClearPending(daily, { ...daily, title: 'Renamed' }),
+    false,
+  )
+  // Taking the schedule away keeps the pending firing as the only one; clearing it
+  // would end the reminder.
+  assert.equal(offersToClearPending(daily, { ...daily, when: 'now' }), false)
+  // Gaining a schedule retires the immediate firing anyway.
+  const unscheduled = form({ when: 'now' })
+  assert.equal(
+    offersToClearPending(unscheduled, {
+      ...unscheduled,
+      when: 'scheduled',
+      timesOfDay: ['09:00'],
+    }),
+    false,
+  )
 })

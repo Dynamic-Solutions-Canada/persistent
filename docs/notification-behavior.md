@@ -557,6 +557,16 @@ but an occurrence that has already **fired and not been confirmed survives the
 edit** — §1 still holds, and only Done ends it. A reminder whose 09:00 dose is
 unconfirmed keeps nagging about that dose even if you retime it to 10:00.
 
+The user can still choose to end it in the same step. Saving a schedule change
+while a firing is pending asks "Clear the old notification?" (GitHub issue #40,
+`ClearPendingDialog`). Keep, the default, saves and leaves the firing for Done;
+Clear saves and then confirms the firing, the same acknowledgement as the Clear on
+a leftover firing below, so it is recorded in History. Nothing is asked when only
+the wording changed, when the edit retires the firing anyway (`scheduleTransition`),
+or when it takes the schedule away: the pending firing is then the reminder's only
+one, so clearing it would end the reminder (`offersToClearPending`). A one-off moved
+to a later time stays on Upcoming after its old firing is cleared or done.
+
 The visible consequence: move a reminder's start date into the future while an
 earlier firing is unconfirmed, and that firing keeps nagging against a schedule
 that no longer contains its date. That is intended, but "Due" describes it badly —

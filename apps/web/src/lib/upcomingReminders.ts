@@ -38,26 +38,29 @@ export function selectUpcomingReminders(
     activeOccurrences.map((occurrence) => occurrence.reminderId),
   )
 
-  return reminders
-    .filter(
-      (reminder) =>
-        !isNote(reminder) &&
-        !isFinished(reminder) &&
-        !pendingReminderIds.has(reminder.id),
-    )
-    .map((reminder) => ({
-      reminder,
-      // Received schedules belong to their owner's time zone. Their exact next
-      // instant comes from the server instead of this device's schedule preview.
-      next: nextById?.has(reminder.id)
-        ? (nextById.get(reminder.id) ?? null)
-        : reminderNextFire(reminder, now),
-    }))
-    .sort(
-      (left, right) =>
-        nextTime(left) - nextTime(right) ||
-        compareLastEdited(left.reminder, right.reminder),
-    )
+  return (
+    reminders
+      .filter(
+        (reminder) => !isNote(reminder) && !pendingReminderIds.has(reminder.id),
+      )
+      .map((reminder) => ({
+        reminder,
+        // Received schedules belong to their owner's time zone. Their exact next
+        // instant comes from the server instead of this device's schedule preview.
+        next: nextById?.has(reminder.id)
+          ? (nextById.get(reminder.id) ?? null)
+          : reminderNextFire(reminder, now),
+      }))
+      // A confirmed single firing is finished, unless the reminder was moved to a time
+      // still ahead: confirming the old firing after rescheduling a one-off must not
+      // hide the new one until it fires.
+      .filter((item) => !(isFinished(item.reminder) && item.next === null))
+      .sort(
+        (left, right) =>
+          nextTime(left) - nextTime(right) ||
+          compareLastEdited(left.reminder, right.reminder),
+      )
+  )
 }
 
 /**

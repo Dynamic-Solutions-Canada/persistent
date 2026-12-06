@@ -1048,5 +1048,9 @@
   "schedule.repeat-interval_one": "Cada día",
   "schedule.repeat-interval_other": "Cada {{count}} días",
   "schedule.repeat-interval-weekdays_one": "Entre semana",
-  "schedule.repeat-interval-weekdays_other": "Cada {{count}} días (entre semana)"
+  "schedule.repeat-interval-weekdays_other": "Cada {{count}} días (entre semana)",
+  "Clear the old notification?": "¿Borrar la notificación anterior?",
+  "This reminder is still waiting for Done from its old schedule. Clear it now, or keep it until you tap Done. The new schedule applies either way.": "Este recordatorio sigue esperando que pulses Hecho por su horario anterior. Bórralo ahora o mantenlo hasta que pulses Hecho. El nuevo horario se aplica en ambos casos.",
+  "Keep it": "Mantener",
+  "Clear it": "Borrar"
 }

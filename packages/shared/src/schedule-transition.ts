@@ -24,6 +24,9 @@
  * - `null` — the edit stays on one side of the boundary. Firings carry over
  *   untouched, including an edit from unscheduled to unscheduled: the user
  *   changed the wording, they didn't ask to be reminded again.
+ *
+ * Shared so the editor can tell when an edit retires pending firings anyway, and
+ * not offer to clear them (GitHub issue #40).
  */
 export type ScheduleTransition = 'retire' | 'mint' | null
 

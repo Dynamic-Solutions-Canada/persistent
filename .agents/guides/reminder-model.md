@@ -83,5 +83,12 @@ no schedule, notification, escalation or assigning) saves the third:
 - Losing a real schedule creates an immediate firing unless one is already live.
 
 Edits between real schedules and edits that remain `none` never clear an
-unconfirmed firing. See `docs/notification-behavior.md` for the Done, silence,
+unconfirmed firing on their own. When the schedule changes and something is still
+pending, the editor asks whether to clear it too (GitHub issue #40); choosing Clear
+confirms each pending firing after the save, the same acknowledgement as the
+**Clear** a leftover firing offers, so it is recorded in History. It asks only when
+the new schedule is still a real one and `scheduleTransition` (shared,
+`packages/shared/src/schedule-transition.ts`) does not retire them anyway
+(`offersToClearPending` in the editor's `formState.ts`): taking the schedule away
+leaves the pending firing as the reminder's only one. See `docs/notification-behavior.md` for the Done, silence,
 snooze, reschedule, and orphaned-occurrence contract.
