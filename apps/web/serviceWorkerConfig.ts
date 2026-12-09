@@ -8,18 +8,20 @@
  * with a redirect (to the consent page, or back to the assistant), and a worker
  * that treated that as a failure served the app shell instead, which sent the user
  * home in the middle of connecting an assistant.
+ *
+ * The functions below are copied into the generated service worker as source
+ * text, without anything they refer to, so they must be self-contained: no
+ * imports or module-level constants inside them (v0.39.2 shipped a pattern
+ * constant that did not exist in `sw.js`, which broke the offline fallback).
  */
-
-/** Navigations the worker never handles, because the server answers them itself. */
-export const SERVER_NAVIGATION_PATH =
-  /^\/(?:api|ws|mcp|oauth|\.well-known)(?:\/|$)/i
 import type { VitePWAOptions } from 'vite-plugin-pwa'
 
 export const navigationCaching: NonNullable<
   NonNullable<VitePWAOptions['workbox']>['runtimeCaching']
 >[number] = {
   urlPattern: ({ request, url }) =>
-    request.mode === 'navigate' && !SERVER_NAVIGATION_PATH.test(url.pathname),
+    request.mode === 'navigate' &&
+    !/^\/(?:api|ws|mcp|oauth|\.well-known)(?:\/|$)/i.test(url.pathname),
   handler: 'NetworkOnly',
   options: {
     precacheFallback: { fallbackURL: 'index.html' },
