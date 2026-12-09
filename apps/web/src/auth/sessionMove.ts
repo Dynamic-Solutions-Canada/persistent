@@ -11,7 +11,7 @@
  * Every step is best effort: when anything is missing or fails, the page simply stays where it
  * is, signed in, and tries again on its next load.
  */
-import { DEVICE_STORAGE_KEYS } from '../lib/deviceStorage.js'
+import { DEVICE_STORAGE_KEYS, MOVE_ATTEMPTS_KEY } from '../lib/deviceStorage.js'
 
 /** The fragment that carries device preferences to the new address. */
 export const CARRY_PREFIX = 'persistent-move='
@@ -169,6 +169,63 @@ export function shouldMove(input: {
   if (!input.origin.startsWith('https://')) return false
   if (input.moveTo === input.origin) return false
   return input.online && !input.pendingWrites
+}
+
+/** The most moves one origin's pages may start within [MOVE_ATTEMPT_WINDOW_MS]. */
+export const MOVE_ATTEMPT_LIMIT = 3
+/** How long started moves count towards [MOVE_ATTEMPT_LIMIT]. */
+export const MOVE_ATTEMPT_WINDOW_MS = 60 * 60_000
+
+/**
+ * Record a move this page is about to start, or refuse when too many already started.
+ *
+ * A move that reports success but leaves the page on the original address would otherwise
+ * repeat on every load: an Android host restarts its screen after each move, so a page that
+ * keeps coming back restarts it about once a second. The record lives in this origin's
+ * `localStorage`, which survives those restarts (the hook's own once-per-load guard does not).
+ * When storage cannot be read or written the move is refused, since nothing could stop a
+ * loop; the page stays where it is, signed in.
+ *
+ * @param storage This origin's localStorage.
+ * @param nowMs The current time, in epoch milliseconds.
+ * @returns true when the move may start (and has been counted), false to stay.
+ */
+export function claimMoveAttempt(
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  nowMs: number,
+): boolean {
+  try {
+    const record = readMoveAttempts(storage.getItem(MOVE_ATTEMPTS_KEY))
+    const windowOpen =
+      record !== null &&
+      nowMs >= record.firstAtMs &&
+      nowMs - record.firstAtMs < MOVE_ATTEMPT_WINDOW_MS
+
+    if (windowOpen && record.count >= MOVE_ATTEMPT_LIMIT) return false
+
+    const next = windowOpen
+      ? { firstAtMs: record.firstAtMs, count: record.count + 1 }
+      : { firstAtMs: nowMs, count: 1 }
+    storage.setItem(MOVE_ATTEMPTS_KEY, JSON.stringify(next))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Parse a stored attempt record; anything malformed counts as none. */
+function readMoveAttempts(
+  raw: string | null,
+): { firstAtMs: number; count: number } | null {
+  if (raw === null) return null
+  try {
+    const parsed = JSON.parse(raw) as { firstAtMs?: unknown; count?: unknown }
+    if (typeof parsed.firstAtMs !== 'number') return null
+    if (typeof parsed.count !== 'number') return null
+    return { firstAtMs: parsed.firstAtMs, count: parsed.count }
+  } catch {
+    return null
+  }
 }
 
 /**

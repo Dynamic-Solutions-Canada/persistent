@@ -5,7 +5,10 @@ import {
   CARRY_PREFIX,
   MAX_CARRY_LENGTH,
   applyCarriedPreferences,
+  MOVE_ATTEMPT_LIMIT,
+  MOVE_ATTEMPT_WINDOW_MS,
   buildCarry,
+  claimMoveAttempt,
   handoffUrl,
   moveSurface,
   parseCarry,
@@ -147,5 +150,37 @@ test('the handoff starts on the target, keeping the path and the carry', () => {
       'persistent-move=abc',
     ),
     'https://persistent-reminders.app/api/auth/move/start?path=%2Freminders%2Fa%3Fb%3D1#persistent-move=abc',
+  )
+})
+
+test('repeated moves that keep returning here stop at the limit, until the window passes', () => {
+  // An Android host that restarts on the original address after every move would otherwise
+  // ask to move again on each load, restarting its screen about once a second.
+  const storage = memoryStorage()
+  const start = 1_000_000
+
+  for (let attempt = 0; attempt < MOVE_ATTEMPT_LIMIT; attempt += 1) {
+    assert.equal(claimMoveAttempt(storage, start + attempt), true)
+  }
+  assert.equal(claimMoveAttempt(storage, start + 10), false)
+  assert.equal(claimMoveAttempt(storage, start + 20), false)
+
+  assert.equal(claimMoveAttempt(storage, start + MOVE_ATTEMPT_WINDOW_MS), true)
+})
+
+test('a move is refused when storage cannot record it, and a bad record starts over', () => {
+  const broken = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error('quota')
+    },
+  }
+  assert.equal(claimMoveAttempt(broken, 0), false)
+
+  const storage = memoryStorage({ 'persistent.move.attempts': 'not json' })
+  assert.equal(claimMoveAttempt(storage, 5), true)
+  assert.deepEqual(
+    JSON.parse(storage.values.get('persistent.move.attempts') ?? ''),
+    { firstAtMs: 5, count: 1 },
   )
 })

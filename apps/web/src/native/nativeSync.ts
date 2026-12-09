@@ -110,6 +110,23 @@ function toScheduledAlarm(alarm: DeviceAlarm): ScheduledAlarm {
   }
 }
 
+/** True from asking the host to move origin until it refuses (a success restarts the page). */
+let originMoveInProgress = false
+
+/**
+ * Hold or release the origin mirror around a host origin move (`auth/useSessionMove.ts`).
+ *
+ * The Android host saves the public address and restarts its screen 250 ms later. A sync in
+ * that gap mirrored `window.location.origin`, still the original address, over the saved one,
+ * so the restart loaded the original address, which asked to move again: a restart loop.
+ * Calls already sent before the hold reach the host ahead of the move, so they cannot.
+ *
+ * @param inProgress true just before asking the host to move, false when it refuses.
+ */
+export function setOriginMoveInProgress(inProgress: boolean): void {
+  originMoveInProgress = inProgress
+}
+
 /**
  * Mirror the little the native background sync worker needs but can't read from
  * the WebView: the API origin (for the authenticated fetch) and the chosen sound
@@ -124,6 +141,9 @@ function toScheduledAlarm(alarm: DeviceAlarm): ScheduledAlarm {
  */
 export async function mirrorSyncConfig(): Promise<void> {
   if (!isNative()) return
+  // While the host moves this install to the public address, the page is still on the
+  // original one, and mirroring its origin would undo the move before the restart.
+  if (originMoveInProgress) return
   await AlarmPlugin.setSyncConfig({
     apiBaseUrl: window.location.origin,
     alarmSoundUri: chosenSoundUri('alarmSound'),

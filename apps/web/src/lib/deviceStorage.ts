@@ -49,6 +49,8 @@ export const PLAY_MIGRATION_NOTICE_SEEN_KEY =
 export const LIST_VIEW_KEY = 'persistent.lists.view'
 /** The installed-app notice about the new address was seen (`auth/SessionMoveNotice.tsx`). */
 export const MOVE_NOTICE_SEEN_KEY = 'persistent.move.installed-notice-seen'
+/** Recent moves to the public address this origin started, to stop a loop (`auth/sessionMove.ts`). */
+export const MOVE_ATTEMPTS_KEY = 'persistent.move.attempts'
 
 /** Every key, with its kind. A key missing here is a bug: reset could not see it. */
 export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
@@ -84,6 +86,7 @@ export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
     holds: 'new-address notice seen',
   },
   { key: OFFLINE_SESSION_KEY, kind: 'session', holds: 'offline identity' },
+  { key: MOVE_ATTEMPTS_KEY, kind: 'session', holds: 'recent address moves' },
   { key: QUERY_CACHE_KEY, kind: 'cache', holds: 'offline data' },
   { key: PROMOTED_APPS_CACHE_KEY, kind: 'cache', holds: 'app catalog' },
 ]

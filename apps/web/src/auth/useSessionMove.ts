@@ -15,7 +15,12 @@ import {
   requestHostOriginMove,
 } from '../native/desktopBridge.js'
 import {
+  mirrorSyncConfig,
+  setOriginMoveInProgress,
+} from '../native/nativeSync.js'
+import {
   buildCarry,
+  claimMoveAttempt,
   handoffUrl,
   keepsPasskeysAfterMove,
   moveSurface,
@@ -93,15 +98,27 @@ export function useSessionMove(signedIn: boolean | null): string | null {
     attempted.current = true
     const carry = buildCarry(window.localStorage)
 
+    /**
+     * Count a native host's move, or stay when recent ones keep returning here
+     * (claimMoveAttempt). A browser tab's handoff leaves this origin, so it is not counted.
+     */
+    const claim = () => claimMoveAttempt(window.localStorage, Date.now())
+
     // Each surface stays where it is on any failure; the next load tries again.
     if (surface === 'android') {
-      if (signedIn) {
-        void AlarmPlugin.moveOrigin({ carry: carry ?? '' }).catch(() => {})
+      if (signedIn && claim()) {
+        // Hold the origin mirror until the host restarts on the new address.
+        setOriginMoveInProgress(true)
+        void AlarmPlugin.moveOrigin({ carry: carry ?? '' }).catch(() => {
+          // Refused (or an older host): stay here, and mirror what the hold skipped.
+          setOriginMoveInProgress(false)
+          void mirrorSyncConfig()
+        })
       }
       return
     }
     if (surface === 'desktop') {
-      if (signedIn) requestHostOriginMove(carry ?? '')
+      if (signedIn && claim()) requestHostOriginMove(carry ?? '')
       return
     }
     void (async () => {
