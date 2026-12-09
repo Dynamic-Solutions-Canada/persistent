@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "app.persistent-reminders/persistent",
+  "title": "Persistent",
+  "description": "Reminders that nag until you confirm they're done: list, create, snooze and complete them.",
+  "repository": {
+    "url": "https://github.com/Dynamic-Solutions-Canada/persistent",
+    "source": "github"
+  },
+  "websiteUrl": "https://www.dynamic-solutions.ca/persistent",
+  "icons": [
+    {
+      "src": "https://persistent-reminders.app/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "version": "0.39.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://persistent-reminders.app/mcp"
+    }
+  ]
+}

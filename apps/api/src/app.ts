@@ -37,6 +37,7 @@ import { announcementsRouter } from './routes/announcements.js'
 import { oauthRouter } from './routes/oauth.js'
 import { oauthConsentRouter } from './routes/oauth-consent.js'
 import { mcpRouter } from './routes/mcp.js'
+import { directoryVerificationRouter } from './routes/directory-verification.js'
 import {
   analyticsCspSources,
   getClientAnalyticsConfig,
@@ -98,6 +99,7 @@ export function createApp() {
   // resolver and never read the cookie. No /api route accepts a bearer token.
   app.use(oauthRouter)
   app.use(mcpRouter)
+  app.use(directoryVerificationRouter)
 
   // Resolve the session cookie into request.userId for every API request.
   app.use(attachUser)

@@ -76,6 +76,9 @@ export function AboutCard() {
             <Link key="privacy" component={RouterLink} to="/privacy">
               {tr('Privacy policy')}
             </Link>,
+            <Link key="terms" component={RouterLink} to="/terms">
+              {tr('Terms of service')}
+            </Link>,
             <ExternalLink
               key="support"
               href={SUPPORT_URL}

@@ -56,6 +56,7 @@ import { registerNavHandler } from './native/navTo.js'
 import { useNativeBack } from './native/useNativeBack.js'
 import { useScrollReset } from './lib/useScrollReset.js'
 import { ConnectPage } from './pages/ConnectPage.js'
+import { TermsPage } from './pages/TermsPage.js'
 
 export function App() {
   useTranslation()
@@ -98,8 +99,8 @@ export function App() {
     )
   }
 
-  // Google Play fetches the listing's privacy-policy and account-deletion URLs
-  // without a session, so both must resolve signed out — hence routing them ahead
+  // Google Play fetches the listing's privacy-policy and account-deletion URLs,
+  // and AI assistant directories the terms, without a session, so they must resolve signed out — hence routing them ahead
   // of the gate as well as inside the app shell below.
   if (!user) {
     return (
@@ -107,6 +108,7 @@ export function App() {
         {moveNotice}
         <Routes>
           <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/terms" element={<TermsPage />} />
           <Route path="/delete-account" element={<DeleteAccountPage />} />
           <Route
             path="/third-party-notices"
@@ -193,6 +195,7 @@ export function App() {
             />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route path="/delete-account" element={<DeleteAccountPage />} />
             <Route
               path="/third-party-notices"

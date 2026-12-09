@@ -103,6 +103,16 @@ const envSchema = z.object({
       .pipe(z.array(z.email('ADMIN_EMAILS must list email addresses'))),
   ),
 
+  // Ownership proofs that AI assistant directories fetch from the canonical origin
+  // (routes/directory-verification.ts). Each is public, set once from the directory's
+  // own dashboard or key, and the route answers 404 while it is unset.
+  // The official MCP Registry's HTTP proof: "v=MCPv1; k=ed25519; p=<public key>".
+  MCP_REGISTRY_AUTH: blankToUndefined(z.string().startsWith('v=MCPv1;')),
+  // ChatGPT plugin directory domain challenge token (plain text).
+  OPENAI_APPS_CHALLENGE: blankToUndefined(z.string()),
+  // Google Connected Apps domain challenge (JSON, served as given).
+  GOOGLE_CONNECTED_APPS_CHALLENGE: blankToUndefined(z.string()),
+
   REVIEW_ACCOUNT_EMAIL: blankToUndefined(z.email()),
   REVIEW_ACCOUNT_CODE: blankToUndefined(
     z.string().min(12, 'REVIEW_ACCOUNT_CODE must be at least 12 characters'),

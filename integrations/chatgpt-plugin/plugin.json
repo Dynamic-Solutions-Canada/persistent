@@ -1,0 +1,103 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "persistent",
+  "version": "0.39.0",
+  "description": "Read and manage your Persistent reminders: see what is nagging or coming up, create and change reminders, snooze them and mark them done.",
+  "author": {
+    "name": "Dynamic Solutions",
+    "email": "contact@dynamic-solutions.ca",
+    "url": "https://www.dynamic-solutions.ca"
+  },
+  "homepage": "https://www.dynamic-solutions.ca/persistent",
+  "repository": "https://github.com/Dynamic-Solutions-Canada/persistent",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "keywords": [
+    "reminders",
+    "to-do",
+    "checklists",
+    "medication",
+    "productivity"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Persistent",
+        "shortDescription": "Reminders that nag until done",
+        "longDescription": "Persistent is a reminder app for the things you cannot afford to miss: a reminder keeps coming back, on your phone or at your desk, until you confirm it is done. With this plugin, ChatGPT can work with your Persistent reminders directly.\n\nAsk what is nagging you right now or what is coming up this week, and ChatGPT reads your reminders, checklists, medication reminders, notes and history, including reminders other people have shared with you. Ask it to remind you about something, and it creates the reminder with the schedule you describe: once, daily, on certain weekdays, monthly, yearly, or right now. It can change a reminder's text, checklist or schedule, snooze a reminder, tick checklist items, mark a reminder done, undo a completion, and delete reminders.\n\nYou stay in control. ChatGPT can change only reminders that are yours alone: anything shared with or assigned to other people stays read-only, and it cannot share reminders, email anyone or change your account. Everything it adds or completes is labelled with its name in the app, and a completion can be undone. Times follow your own time zone.\n\nYou sign in with your Persistent account and approve the connection, and you can disconnect it at any time in Persistent under Settings > Account. Persistent is free to use on the web, with apps for Android, Windows and Linux.",
+        "developerName": "Dynamic Solutions",
+        "category": "Productivity",
+        "capabilities": [
+          "See which reminders are nagging you now and what is coming up",
+          "Create reminders that fire once, now, or on a repeating schedule",
+          "Change a reminder's title, checklist, medications or schedule",
+          "Snooze a reminder, tick checklist items, and mark reminders done or undo it",
+          "Search your reminders and the history of what you completed"
+        ],
+        "websiteURL": "https://www.dynamic-solutions.ca/persistent",
+        "supportURL": "https://github.com/Dynamic-Solutions-Canada/persistent/issues",
+        "privacyPolicyURL": "https://persistent-reminders.app/privacy",
+        "termsOfServiceURL": "https://persistent-reminders.app/terms",
+        "defaultPrompt": [
+          "What's nagging me right now?",
+          "Remind me to call the pharmacy on Friday at 10 a.m.",
+          "What do I have coming up this week?"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "composerIconDark": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "logoDark": "./assets/icon.png"
+      },
+      "review": {
+        "demo_recording_url": "REPLACE_WITH_DEMO_VIDEO_URL",
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Create a one-time reminder at a specific local time.",
+              "prompt": "Remind me to call the pharmacy tomorrow at 10 a.m.",
+              "tools_triggered": "create_reminder",
+              "expected_behavior": "Creates a reminder titled about calling the pharmacy, scheduled once for tomorrow at 10:00 in the user's time zone, and confirms the time."
+            },
+            {
+              "description": "List the reminders that are currently nagging.",
+              "prompt": "What's nagging me right now?",
+              "tools_triggered": "list_needs_attention",
+              "expected_behavior": "Lists the firings that have fired and are not yet done, with their titles and due times, or says there are none."
+            },
+            {
+              "description": "Mark a nagging reminder done.",
+              "prompt": "I watered the plants, mark that reminder done.",
+              "tools_triggered": "list_needs_attention, complete_occurrence",
+              "expected_behavior": "Finds the nagging plant reminder and marks that firing done; the reminder stops nagging and History shows it completed by ChatGPT."
+            },
+            {
+              "description": "Add an item to a checklist and move its time.",
+              "prompt": "Add sunscreen to my packing list and move it to 7 p.m.",
+              "tools_triggered": "list_reminders, get_reminder, update_reminder",
+              "expected_behavior": "Finds the packing checklist, keeps its existing items, adds Sunscreen, changes the time to 19:00, and confirms the change."
+            },
+            {
+              "description": "Show what is coming up.",
+              "prompt": "What reminders do I have coming up this week?",
+              "tools_triggered": "list_upcoming",
+              "expected_behavior": "Lists the scheduled firings in the next seven days, soonest first, in the user's local time."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A request unrelated to reminders should not call Persistent.",
+              "prompt": "What's the capital of Australia?"
+            },
+            {
+              "description": "A request to write unrelated text should not call Persistent.",
+              "prompt": "Write a short poem about autumn leaves."
+            },
+            {
+              "description": "A general question about medication should not create or change reminders.",
+              "prompt": "Is it safe to take ibuprofen with coffee?"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
