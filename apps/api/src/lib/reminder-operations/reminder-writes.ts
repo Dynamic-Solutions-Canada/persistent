@@ -34,6 +34,7 @@ import {
   editableReminder,
   broadcastSharedChange,
   participantIds,
+  toReminderForActor,
 } from '../share-access.js'
 import { notifyRequest } from '../share-requests.js'
 import { sendShareInvitation } from '../share-invitations.js'
@@ -417,7 +418,7 @@ export async function checkNoteItem(
     reminderId: updated.id,
   })
   await broadcastSharedChange(updated.id, updated.userId)
-  return { reminder: toReminder(updated) }
+  return { reminder: await toReminderForActor(updated, userId) }
 }
 
 /**

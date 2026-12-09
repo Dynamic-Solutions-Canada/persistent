@@ -22,12 +22,14 @@ import {
 } from '@persistent/shared'
 import { requireUser, requireUserId } from '../lib/auth-middleware.js'
 import { badRequest, conflict, notFound } from '../lib/http-error.js'
-import { toReminder } from '../lib/serializers.js'
 import { broadcast } from '../lib/realtime.js'
 import { nudgeNativeSync } from '../lib/delivery/index.js'
 import { describeError, logger } from '../lib/logger.js'
 import { withSharingReminder } from '../lib/sharing-access.js'
-import { broadcastSharedChange } from '../lib/share-access.js'
+import {
+  broadcastSharedChange,
+  toReminderForActor,
+} from '../lib/share-access.js'
 import {
   checkNoteItem,
   createReminder,
@@ -138,7 +140,7 @@ remindersRouter.patch('/:id/content', async (request, response) => {
       }),
     )
   }
-  response.json({ reminder: toReminder(updated) })
+  response.json({ reminder: await toReminderForActor(updated, userId) })
 })
 
 /**
@@ -258,7 +260,7 @@ remindersRouter.post('/:id/items', async (request, response) => {
       }),
     )
   }
-  response.json({ reminder: toReminder(updated) })
+  response.json({ reminder: await toReminderForActor(updated, userId) })
 })
 
 /**
@@ -347,7 +349,7 @@ remindersRouter.post('/:id/items/order', async (request, response) => {
       }),
     )
   }
-  response.json({ reminder: toReminder(updated) })
+  response.json({ reminder: await toReminderForActor(updated, userId) })
 })
 
 /**
@@ -462,7 +464,7 @@ remindersRouter.post('/:id/items/:itemId', async (request, response, next) => {
       }),
     )
   }
-  response.json({ reminder: toReminder(updated) })
+  response.json({ reminder: await toReminderForActor(updated, userId) })
 })
 
 /** Delete an item from the definition atomically, including a note's saved tick. */
@@ -531,7 +533,7 @@ remindersRouter.delete('/:id/items/:itemId', async (request, response) => {
       )
     }
   }
-  response.json({ reminder: toReminder(updated) })
+  response.json({ reminder: await toReminderForActor(updated, userId) })
 })
 
 /**
@@ -596,7 +598,7 @@ remindersRouter.post('/:id/hide-checked', async (request, response) => {
   // have nothing to re-schedule.
   broadcast(ownerId, { type: 'reminder.changed', reminderId: updated.id })
   await broadcastSharedChange(updated.id, ownerId)
-  response.json({ reminder: toReminder(updated) })
+  response.json({ reminder: await toReminderForActor(updated, userId) })
 })
 
 remindersRouter.delete('/:id', async (request, response) => {

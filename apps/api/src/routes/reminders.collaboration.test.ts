@@ -25,6 +25,8 @@ const input = reminderInputSchema.parse({
 })
 const initial = () => ({
   ...structuredClone(input),
+  // The owner's own choice; a member's lives on their grant (`memberGrant`).
+  confirmDone: true,
   id: 'reminder',
   userId: 'owner',
   checkedItems: [],
@@ -33,6 +35,13 @@ const initial = () => ({
   updatedAt: openedAt,
 })
 let row = initial()
+/** The member's grant: their own personal settings, apart from the owner's on `row`. */
+const initialGrant = () => ({
+  recipientId: 'member',
+  shadeProminence: 'INHERIT' as 'INHERIT' | 'NORMAL' | 'MINIMIZED',
+  confirmDone: true,
+})
+let memberGrant = initialGrant()
 let revoked = false
 let writes = 0
 let onLock = () => {}
@@ -113,10 +122,7 @@ const database = {
   },
   reminderShare: {
     findMany: async () => [],
-    findUnique: async () => ({
-      recipientId: 'member',
-      shadeProminence: 'INHERIT',
-    }),
+    findUnique: async () => structuredClone(memberGrant),
     update: async () => ({}),
   },
   user: { findUnique: async () => null },
@@ -134,6 +140,7 @@ async function invoke(
   path: string,
   body: unknown,
   itemId = 'milk',
+  userId = 'member',
 ) {
   const layers = remindersRouter.stack as unknown as Array<{
     route?: {
@@ -154,7 +161,7 @@ async function invoke(
   assert.ok(route)
   let response: unknown
   await route.stack[0]!.handle(
-    { userId: 'member', params: { id: row.id, itemId }, body } as never,
+    { userId, params: { id: row.id, itemId }, body } as never,
     {
       json: (value: unknown) => {
         response = value
@@ -168,6 +175,7 @@ const hasStatus = (status: number) => (error: unknown) =>
   (error as { statusCode?: number }).statusCode === status
 beforeEach(() => {
   row = initial()
+  memberGrant = initialGrant()
   revoked = false
   writes = 0
   onLock = () => {}
@@ -342,4 +350,41 @@ test('a matching full-editor version saves and returns a fresh server version', 
     hasStatus(409),
   )
   assert.equal(writes, 1)
+})
+
+test('a focused edit answers each person with their own personal settings', async () => {
+  // The owner dropped the Done confirmation and minimized the reminder; the
+  // member kept the confirmation and chose the normal shade.
+  row.confirmDone = false
+  row.shadeProminence = 'MINIMIZED'
+  memberGrant = { ...memberGrant, confirmDone: true, shadeProminence: 'NORMAL' }
+  type Answer = {
+    reminder: { title: string; confirmDone: boolean; shadeProminence: string }
+  }
+
+  const member = (await invoke('patch', '/:id/content', {
+    title: 'Groceries',
+    expectedText: 'Shopping',
+  })) as Answer
+  assert.equal(member.reminder.title, 'Groceries')
+  assert.equal(member.reminder.confirmDone, true)
+  assert.equal(member.reminder.shadeProminence, 'NORMAL')
+
+  const owner = (await invoke(
+    'patch',
+    '/:id/content',
+    { title: 'Weekend', expectedText: 'Groceries' },
+    'milk',
+    'owner',
+  )) as Answer
+  assert.equal(owner.reminder.confirmDone, false)
+  assert.equal(owner.reminder.shadeProminence, 'MINIMIZED')
+
+  // Every focused route goes through the same serializer, checklist edits too.
+  const renamed = (await invoke('post', '/:id/items/:itemId', {
+    text: 'Oat milk',
+    expectedText: 'Milk',
+  })) as Answer
+  assert.equal(renamed.reminder.confirmDone, true)
+  assert.equal(renamed.reminder.shadeProminence, 'NORMAL')
 })

@@ -33,7 +33,7 @@ on `Reminder.checkedItems`, and the server clears them when it gains a schedule.
 follows the user across devices; it never changes notification content or the
 persistence guarantee.
 
-`Reminder.confirmDone` is whether the owner's Done asks "Confirm done / Not yet" first (on by default). A share recipient's own choice is `ReminderShare.confirmDone`, and `User.confirmDoneDefault` is what a new reminder starts as when its creator states no choice. Read the setting through `doneNeedsConfirm` in `packages/shared`, never the column: a checklist with unticked items always confirms. The rules are in `docs/notification-behavior.md` §1.
+`Reminder.confirmDone` is whether the owner's Done asks "Confirm done / Not yet" first (on by default). A share recipient's own choice is `ReminderShare.confirmDone`, and `User.confirmDoneDefault` is what a new reminder starts as when its creator states no choice. Read the setting through `doneNeedsConfirm` in `packages/shared`, never the column: a checklist with unticked items always confirms. The rules are in `docs/notification-behavior.md` §1. When a response returns a reminder to a caller who may be a share member, serialize it with `toReminderForActor` (`apps/api/src/lib/share-access.ts`), which puts that person's own shade prominence and Done confirmation on it; a bare `toReminder` hands a member the owner's.
 
 ## Repeat rules
 
