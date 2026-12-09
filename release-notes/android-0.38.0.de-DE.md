@@ -1,0 +1,2 @@
+- Die Einstellungen sind jetzt eine kurze Liste. Tippe auf eine Zeile, um Sprache und Darstellung, Dieses Gerät, Konto, Apps oder Info zu öffnen.
+- Nutzt die App noch die alte Adresse, wechselt sie jetzt selbst zu persistent-reminders.app und du bleibst angemeldet.

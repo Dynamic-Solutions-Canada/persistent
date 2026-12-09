@@ -1,0 +1,2 @@
+- As Configurações agora são uma lista curta. Toque em uma linha para abrir Idioma e aparência, Este dispositivo, Conta, Aplicativos ou Sobre.
+- Se o app ainda usa o endereço antigo, agora ele muda sozinho para persistent-reminders.app e mantém você conectado.

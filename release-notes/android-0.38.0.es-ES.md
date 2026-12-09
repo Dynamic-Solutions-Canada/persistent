@@ -1,0 +1,2 @@
+- Ajustes ahora es una lista corta. Toca una fila para abrir Idioma y apariencia, Este dispositivo, Cuenta, Aplicaciones o Acerca de.
+- Si la app aún usa la dirección anterior, ahora cambia sola a persistent-reminders.app y mantiene tu sesión iniciada.

@@ -1,0 +1,2 @@
+- Settings is now a short list. Tap a row to open Language and appearance, This device, Account, Apps or About.
+- If the app still uses the old address, it now switches to persistent-reminders.app by itself and keeps you signed in.
