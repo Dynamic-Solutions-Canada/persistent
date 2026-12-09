@@ -10,8 +10,9 @@
  * is not a freshly fetched `origin/main`, then runs `npm run validate`. On the server, in order:
  * refuse tracked changes; dump the database and verify the dump; fast-forward the checkout and
  * confirm it is the commit validated here; `docker compose up --build -d --wait`, stopping with
- * the logs if a service is not healthy; install the nginx site file if it changed, testing it and
- * restoring the previous one on failure; prune dangling images.
+ * the logs if a service is not healthy; install the nginx site file if it changed, with
+ * install-site-files.mjs beside this script, testing it and restoring the previous one on
+ * failure; prune dangling images.
  *
  * Run with `npm run deploy:prod`, which loads `.env` when it exists. The target comes from the
  * environment: DEPLOY_SSH_HOST, DEPLOY_SSH_PORT (unset: ssh config decides), DEPLOY_REPO_PATH, DEPLOY_BACKUP_DIR
@@ -23,6 +24,8 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { installSiteFilesLines } from './install-site-files.mjs'
 
 /** Production is always the remote's main (SCRIPT-10); there is no branch option. */
 const DEPLOY_BRANCH = 'main'
@@ -152,11 +155,14 @@ export function deploySettings(repoRoot, config) {
       if (!product) throw new Error('Set deploy.site.name in devkit.config.mjs')
       site.name = `${product}.conf`
     }
-    if (!existsSync(path.join(repoRoot, site.source))) {
+    const sourceFile = path.join(repoRoot, site.source)
+    if (!existsSync(sourceFile)) {
       throw new Error(
         `The site file ${site.source} does not exist. Track it, or set deploy.site to null in devkit.config.mjs.`,
       )
     }
+    // Read here, from the clean tree that is the commit being deployed, and sent with the script.
+    site.contents = readFileSync(sourceFile)
   }
 
   return { ...deploy, site, version, dump: DUMPS[engine] }
@@ -296,39 +302,20 @@ function startLines(settings, sha) {
 }
 
 /**
- * Lines that install the site file when it changed (CTR-8): the previous file is kept outside
- * `conf.d`, the new one must pass `nginx -t`, and nginx reloads gracefully. A failed test restores
- * the previous file (or removes a first install) and fails the deploy.
+ * Lines that install the site file when it changed (CTR-8), with the generated
+ * `install-site-files.mjs` beside this script: the live configuration must pass `nginx -t` first,
+ * the previous file is kept in `site-backups/` beside the sites folder, the new one must pass
+ * `nginx -t`, and nginx reloads gracefully. A failed test restores the previous file (or removes
+ * a first install) and fails the deploy.
  */
 function siteLines(settings, options) {
   if (!settings.site) return []
-  const source = shellQuote(settings.site.source)
-  const sitesDir = shellQuote(options.sitesDir)
-  const name = shellQuote(settings.site.name)
-  const nginx = shellQuote(options.nginxContainer)
-  return [
-    `site_dest=${sitesDir}/${name}`,
-    `if [[ -f "$site_dest" ]] && cmp -s ${source} "$site_dest"; then`,
-    '  echo "The nginx site file is unchanged."',
-    'else',
-    `  site_backups="$(dirname ${sitesDir})/site-backups"`,
-    '  previous_site=""',
-    '  if [[ -f "$site_dest" ]]; then',
-    '    mkdir -p "$site_backups"',
-    `    previous_site="$site_backups/"${name}".$(date -u +%Y%m%dT%H%M%SZ)"`,
-    '    cp -p "$site_dest" "$previous_site"',
-    '  fi',
-    `  cp ${source} "$site_dest"`,
-    `  if docker exec ${nginx} nginx -t; then`,
-    `    docker exec ${nginx} nginx -s reload`,
-    '    echo "Installed and reloaded the nginx site file."',
-    '  else',
-    '    if [[ -n "$previous_site" ]]; then cp -p "$previous_site" "$site_dest"; else rm -f "$site_dest"; fi',
-    '    echo "The new nginx site file failed nginx -t; the previous one is back in place. The app containers are already updated." >&2',
-    '    exit 1',
-    '  fi',
-    'fi',
-  ]
+  return installSiteFilesLines({
+    files: [{ path: settings.site.name, contents: settings.site.contents }],
+    dir: options.sitesDir,
+    container: options.nginxContainer,
+    failureNote: 'The app containers are already updated.',
+  })
 }
 
 /**
