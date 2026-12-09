@@ -242,3 +242,7 @@ no findings. This host cannot execute ARM64 binaries; the Linux check now valida
 and packages both CPU builds on native CI runners before release tagging. These
 package checks do not claim ARM64 desktop runtime acceptance. Android and Windows
 versions remain unchanged; the hosted bridge was deployed in 50f0a9f.
+
+## Moving to the public address (0.3.0)
+
+Checked on December 9, 2026, headless: the unpacked 0.3.0 candidate (Electron 45.5.0) ran under Xvfb in a disposable container with an isolated profile whose settings named `https://persistent.dynamic-solutions.ca`. After an email-code sign-in there, with the production server's session move switched on, the page asked the host to move: the host copied its session, saved `https://persistent-reminders.app` as the server and reopened there signed in, with a carried device preference intact. Notifications, the tray and a real desktop session were not exercised.
