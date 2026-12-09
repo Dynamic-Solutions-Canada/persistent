@@ -1,0 +1,3 @@
+- Persistent has a new address: persistent-reminders.app. If you're signed in, the app keeps the old one until you sign out, so updating won't sign you out.
+- Repeat a reminder every few days, weeks, months or years, including the new Yearly option.
+- Option buttons in the reminder editor and the Snooze dialog now line up evenly.

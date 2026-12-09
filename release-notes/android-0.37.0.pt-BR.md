@@ -1,0 +1,3 @@
+- O Persistent tem um novo endereço: persistent-reminders.app. Se você estiver conectado, o app mantém o antigo até você sair, então atualizar não vai desconectar você.
+- Repita um lembrete a cada alguns dias, semanas, meses ou anos, incluindo a nova opção Anualmente.
+- Os botões de opção no editor de lembretes e na caixa Adiar agora ficam alinhados de forma uniforme.

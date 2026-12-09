@@ -1,0 +1,3 @@
+- Persistent tiene una nueva dirección: persistent-reminders.app. Si has iniciado sesión, la app conserva la anterior hasta que cierres sesión, así que actualizar no cerrará tu sesión.
+- Repite un recordatorio cada pocos días, semanas, meses o años, con la nueva opción Anualmente.
+- Los botones de opción del editor de recordatorios y del diálogo Posponer ahora se alinean de forma uniforme.

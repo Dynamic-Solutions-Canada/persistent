@@ -1,0 +1,3 @@
+- Persistent hat eine neue Adresse: persistent-reminders.app. Wenn du angemeldet bist, behält die App die alte, bis du dich abmeldest. Das Update meldet dich also nicht ab.
+- Wiederhole eine Erinnerung alle paar Tage, Wochen, Monate oder Jahre, auch mit der neuen Option Jährlich.
+- Die Auswahlschaltflächen im Erinnerungseditor und im Dialog Zurückstellen sind jetzt gleichmäßig ausgerichtet.

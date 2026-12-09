@@ -1,0 +1,3 @@
+- Persistent a une nouvelle adresse : persistent-reminders.app. Si vous êtes connecté, l’app garde l’ancienne jusqu’à votre déconnexion : la mise à jour ne vous déconnecte pas.
+- Répétez un rappel tous les quelques jours, semaines, mois ou années, avec la nouvelle option Tous les ans.
+- Les boutons d’option de l’éditeur de rappel et de la fenêtre Reporter sont maintenant alignés régulièrement.
