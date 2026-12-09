@@ -127,6 +127,7 @@ export const scheduleKinds = [
   'daily',
   'weekly',
   'monthly',
+  'yearly',
   'interval',
   'custom',
 ] as const
@@ -162,11 +163,23 @@ export const timeOfDaySchema = z
  *             is "keep this, don't remind me". A note has no occurrences at all,
  *             so nothing about it can nag, escalate or need confirming.
  * - once:     fires on `startDate` at each `timesOfDay`, never repeats.
- * - daily:    every day (optionally `skipWeekends`).
- * - weekly:   on the weekdays in `daysOfWeek`.
- * - monthly:  on the calendar days in `daysOfMonth`, and/or the month's last day.
- * - interval: every `everyNDays` days from `startDate` (optionally `skipWeekends`).
- * - custom:   same as weekly (explicit `daysOfWeek`) — distinct label for UI intent.
+ * - daily:    every `every` days from `startDate` (optionally `skipWeekends`).
+ * - weekly:   on the weekdays in `daysOfWeek`, every `every` weeks. Weeks begin
+ *             on `weekStart`, the editor's locale week start saved with the
+ *             reminder, and the first one holds the first chosen weekday on or
+ *             after `startDate`.
+ * - monthly:  on the calendar days in `daysOfMonth`, and/or the month's last day,
+ *             every `every` months, counted from the month holding the first
+ *             chosen day on or after `startDate`.
+ * - yearly:   on `startDate`'s month and day, every `every` years. A Feb 29 start
+ *             fires only in leap years, matching the monthly skip rule.
+ * - interval: legacy. Every `everyNDays` days from `startDate` (optionally
+ *             `skipWeekends`). Still read and fired, but the editor now saves it
+ *             as `daily` with `every`.
+ * - custom:   legacy. Same as weekly; the editor now saves it as `weekly`.
+ *
+ * `every` is absent (meaning 1) on everything saved before it existed. Its cap
+ * depends on the kind (`EVERY_MAX`).
  *
  * `none` and `never` are real stored states, not UI modes: an unscheduled
  * reminder must round-trip through the editor as unscheduled rather than
@@ -189,6 +202,11 @@ export const scheduleSchema = z
     lastDayOfMonth: z.boolean().optional(),
     everyNDays: z.number().int().min(1).max(365).optional(),
     skipWeekends: z.boolean().optional(),
+    // Repeat every N days, weeks, months or years (see EVERY_MAX); absent means 1.
+    every: z.number().int().min(1).max(365).optional(),
+    // First day of the week (0 = Sunday) for `weekly` with `every` above 1, so
+    // the server, which has no locale, groups weeks the way the user saw them.
+    weekStart: z.number().int().min(0).max(6).optional(),
   })
   .superRefine((value, ctx) => {
     // Every kind but the timeless two fires at a wall-clock time, so it needs one.
@@ -232,6 +250,17 @@ export const scheduleSchema = z
         message: 'Pick at least one day of the month.',
       })
     }
+    const everyMax = everyMaxFor(value.kind)
+    if (value.every != null && (everyMax == null || value.every > everyMax)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['every'],
+        message:
+          everyMax == null
+            ? 'This schedule does not repeat on a count.'
+            : `Repeat at most every ${everyMax}.`,
+      })
+    }
     if (value.kind === 'interval' && !value.everyNDays) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -241,6 +270,25 @@ export const scheduleSchema = z
     }
   })
 export type Schedule = z.infer<typeof scheduleSchema>
+
+/** The schedule kinds the editor's Repeat row offers, each with an "every N" count. */
+export const repeatingKinds = ['daily', 'weekly', 'monthly', 'yearly'] as const
+export type RepeatingKind = (typeof repeatingKinds)[number]
+
+/** The largest `every` each repeating kind accepts. */
+export const EVERY_MAX: Record<RepeatingKind, number> = {
+  daily: 365,
+  weekly: 52,
+  monthly: 60,
+  yearly: 25,
+}
+
+/** The `every` cap for a kind, or null when the kind takes no count. */
+export function everyMaxFor(kind: ScheduleKind): number | null {
+  return (repeatingKinds as readonly string[]).includes(kind)
+    ? EVERY_MAX[kind as RepeatingKind]
+    : null
+}
 
 // --- Type-specific data ---
 

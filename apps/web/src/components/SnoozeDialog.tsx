@@ -12,6 +12,8 @@ import ModalDialog from '@mui/joy/ModalDialog'
 import DialogTitle from '@mui/joy/DialogTitle'
 import Stack from '@mui/joy/Stack'
 import Button from '@mui/joy/Button'
+import { ChoiceButton, ChoiceRow } from './ChoiceRow.js'
+import Box from '@mui/joy/Box'
 import Input from '@mui/joy/Input'
 import Select from '@mui/joy/Select'
 import Option from '@mui/joy/Option'
@@ -72,39 +74,33 @@ export function SnoozeDialog({
             ? tr('Snooze {{v0}}', { v0: reminderTitle })
             : tr('Snooze for…')}
         </DialogTitle>
-        <Stack
-          direction="row"
-          spacing={1}
-          flexWrap="wrap"
-          useFlexGap
-          sx={{ mt: 1 }}
-        >
-          {SNOOZE_PRESETS.map((p) => (
-            <Button
-              key={p.minutes}
-              size="sm"
-              variant="soft"
-              disabled={busy}
-              onClick={() => onSnooze({ minutes: p.minutes })}
+        <Box sx={{ mt: 1 }}>
+          <ChoiceRow>
+            {SNOOZE_PRESETS.map((p) => (
+              <Button
+                key={p.minutes}
+                size="sm"
+                variant="soft"
+                disabled={busy}
+                onClick={() => onSnooze({ minutes: p.minutes })}
+              >
+                {tr(p.label)}
+              </Button>
+            ))}
+            <ChoiceButton
+              selected={mode === 'custom'}
+              onClick={() => openMode('custom')}
             >
-              {tr(p.label)}
-            </Button>
-          ))}
-          <Button
-            size="sm"
-            variant={mode === 'custom' ? 'solid' : 'outlined'}
-            onClick={() => openMode('custom')}
-          >
-            {tr('Custom')}
-          </Button>
-          <Button
-            size="sm"
-            variant={mode === 'until' ? 'solid' : 'outlined'}
-            onClick={() => openMode('until')}
-          >
-            {tr('Until…')}
-          </Button>
-        </Stack>
+              {tr('Custom')}
+            </ChoiceButton>
+            <ChoiceButton
+              selected={mode === 'until'}
+              onClick={() => openMode('until')}
+            >
+              {tr('Until…')}
+            </ChoiceButton>
+          </ChoiceRow>
+        </Box>
         {mode === 'custom' && (
           <Stack
             direction="row"

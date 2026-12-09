@@ -20,6 +20,7 @@ import type {
   ShadeProminence,
 } from '@persistent/shared'
 import {
+  everyMaxFor,
   isTimeless,
   noReminderSounds,
   scheduleTransition,
@@ -31,6 +32,7 @@ import {
   localTimeOfDay,
 } from '../../lib/immediate-schedule.js'
 import { newTodoItemId } from '../../lib/todoItemId.js'
+import { firstDayOfWeek } from '../../lib/dateGroups.js'
 import type { SchedulePreviewInput } from '../../lib/schedule-preview.js'
 
 export interface MedicationRow {
@@ -78,7 +80,16 @@ export interface FormState {
   daysOfWeek: number[]
   daysOfMonth: number[]
   lastDayOfMonth: boolean
-  everyNDays: string
+  /**
+   * The Repeat row's "every N" count for daily, weekly, monthly and yearly, as
+   * typed. Saved only when above 1, so an unchanged reminder keeps its exact shape.
+   */
+  every: string
+  /**
+   * First day of the week for every-N-weeks (0 = Sunday). A new reminder takes
+   * the locale's; a saved one keeps the week start it was created with.
+   */
+  weekStart: number
   skipWeekends: boolean
   persistence: PersistenceLevel
   soundIntervalMinutes: number
@@ -125,7 +136,8 @@ export function emptyForm({
     // The 1st is the day people mean by "monthly" far more often than any other.
     daysOfMonth: [1],
     lastDayOfMonth: false,
-    everyNDays: '2',
+    every: '1',
+    weekStart: firstDayOfWeek(),
     skipWeekends: false,
     persistence: 'PERSISTENT',
     soundIntervalMinutes: 0, // 0 = sound once (no re-sound)
@@ -202,7 +214,20 @@ export function isScheduleEdited(
   return when(original) !== when(current)
 }
 
+/**
+ * The typed "every N" count as the whole number that will be saved: at least 1,
+ * and no more than the kind allows, so a stray 999 saves as the cap instead of
+ * failing on the server. The field shows this value once it loses focus.
+ */
+export function everyCount(form: Pick<FormState, 'every' | 'kind'>): number {
+  const count = Math.floor(Number(form.every))
+  if (!Number.isFinite(count) || count < 1) return 1
+  return Math.min(count, everyMaxFor(form.kind) ?? 1)
+}
+
 export function buildSchedule(form: FormState): Schedule {
+  const every = everyCount(form)
+
   return {
     kind: form.kind,
     timesOfDay: form.timesOfDay,
@@ -215,24 +240,43 @@ export function buildSchedule(form: FormState): Schedule {
           lastDayOfMonth: form.lastDayOfMonth,
         }
       : {}),
-    ...(form.kind === 'interval'
-      ? { everyNDays: Number(form.everyNDays) || 1 }
+    // A count of 1 is the default, so it is left out: every reminder saved
+    // before counts existed keeps exactly the shape it had.
+    ...(every > 1 ? { every } : {}),
+    // The week start only changes anything once weeks are skipped.
+    ...(form.kind === 'weekly' && every > 1
+      ? { weekStart: form.weekStart }
       : {}),
-    ...(form.kind === 'daily' || form.kind === 'interval'
-      ? { skipWeekends: form.skipWeekends }
-      : {}),
+    ...(form.kind === 'daily' ? { skipWeekends: form.skipWeekends } : {}),
   }
+}
+
+/**
+ * The Repeat choice a saved schedule opens as. The two legacy kinds have a
+ * modern equivalent the editor saves instead: `interval` ("every N days") is
+ * Daily with a count, and `custom` was always Weekly under another label. The
+ * timeless kinds have no repeat, so they fall back to the type's default for
+ * when the user switches to Schedule.
+ */
+function editorKind(kind: ScheduleKind, type: ReminderType): ScheduleKind {
+  if (isTimeless(kind)) return defaultKindForType(type)
+  if (kind === 'interval') return 'daily'
+  if (kind === 'custom') return 'weekly'
+  return kind
 }
 
 /** The shape `fireSummary` wants, so the editor's preview mirrors what will be saved. */
 export function previewInput(form: FormState): SchedulePreviewInput {
+  const schedule = buildSchedule(form)
   return {
     kind: form.kind,
     timesOfDay: form.timesOfDay,
     daysOfWeek: form.daysOfWeek,
     daysOfMonth: form.daysOfMonth,
     lastDayOfMonth: form.lastDayOfMonth,
-    everyNDays: Number(form.everyNDays) || 1,
+    everyNDays: 1,
+    every: schedule.every,
+    weekStart: schedule.weekStart,
     skipWeekends: form.skipWeekends,
     startDate: form.startDate,
     endDate: form.endDate,
@@ -371,16 +415,19 @@ export function fromReminder(reminder: Reminder): FormState {
         : schedule.kind === 'never'
           ? 'never'
           : 'scheduled',
-    kind: isTimeless(schedule.kind)
-      ? defaultKindForType(reminder.type)
-      : schedule.kind,
+    kind: editorKind(schedule.kind, reminder.type),
     timesOfDay: schedule.timesOfDay.length
       ? schedule.timesOfDay
       : [localTimeOfDay()],
     daysOfWeek: schedule.daysOfWeek ?? [1, 2, 3, 4, 5],
     daysOfMonth: schedule.daysOfMonth?.length ? schedule.daysOfMonth : [1],
     lastDayOfMonth: schedule.lastDayOfMonth ?? false,
-    everyNDays: schedule.everyNDays != null ? String(schedule.everyNDays) : '2',
+    every: String(
+      schedule.kind === 'interval'
+        ? (schedule.everyNDays ?? 1)
+        : (schedule.every ?? 1),
+    ),
+    weekStart: schedule.weekStart ?? firstDayOfWeek(),
     skipWeekends: schedule.skipWeekends ?? false,
     persistence: reminder.persistence,
     soundIntervalMinutes:

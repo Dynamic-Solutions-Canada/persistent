@@ -18,7 +18,7 @@ import { occurrenceForActor } from '../lib/recipient-alert-state.js'
 import { nudgeNativeSync } from '../lib/delivery/index.js'
 import { describeError, logger } from '../lib/logger.js'
 import { toCheckedItemIds, toReminder } from '../lib/serializers.js'
-import { expandSchedule } from '../lib/schedule-expand.js'
+import { expandSchedule, NEXT_FIRE_HORIZON_MS } from '../lib/schedule-expand.js'
 import type { Prisma } from '../generated/prisma/client.js'
 
 import {
@@ -77,7 +77,7 @@ function toSharedReminder(
           endDate: reminder.endDate,
           timeZone: reminder.user.timeZone,
           from: now,
-          to: new Date(now.getTime() + 366 * 24 * 60 * 60_000),
+          to: new Date(now.getTime() + NEXT_FIRE_HORIZON_MS),
           maxResults: 1,
         })[0]?.toISOString() ?? null)
       : null

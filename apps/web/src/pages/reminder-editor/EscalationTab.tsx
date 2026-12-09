@@ -12,7 +12,7 @@ import FormControl from '@mui/joy/FormControl'
 import FormLabel from '@mui/joy/FormLabel'
 import Input from '@mui/joy/Input'
 import Textarea from '@mui/joy/Textarea'
-import Button from '@mui/joy/Button'
+import { ChoiceButton, ChoiceRow } from '../../components/ChoiceRow.js'
 import Checkbox from '@mui/joy/Checkbox'
 import Alert from '@mui/joy/Alert'
 import Divider from '@mui/joy/Divider'
@@ -53,22 +53,20 @@ export function EscalationTab({
           </Typography>
           <FormControl>
             <FormLabel>{tr('Escalate')}</FormLabel>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Button
-                size="sm"
-                variant={form.escalateMode === 'after' ? 'solid' : 'outlined'}
+            <ChoiceRow>
+              <ChoiceButton
+                selected={form.escalateMode === 'after'}
                 onClick={() => set('escalateMode', 'after')}
               >
                 {tr('After a delay')}
-              </Button>
-              <Button
-                size="sm"
-                variant={form.escalateMode === 'at' ? 'solid' : 'outlined'}
+              </ChoiceButton>
+              <ChoiceButton
+                selected={form.escalateMode === 'at'}
                 onClick={() => set('escalateMode', 'at')}
               >
                 {tr('At a specific time')}
-              </Button>
-            </Stack>
+              </ChoiceButton>
+            </ChoiceRow>
           </FormControl>
           {form.escalateMode === 'after' ? (
             <FormControl>

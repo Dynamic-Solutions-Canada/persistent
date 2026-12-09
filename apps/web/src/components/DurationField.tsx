@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import { useState } from 'react'
 import Stack from '@mui/joy/Stack'
-import Button from '@mui/joy/Button'
+import { ChoiceButton, ChoiceRow } from './ChoiceRow.js'
 import Input from '@mui/joy/Input'
 import Select from '@mui/joy/Select'
 import Option from '@mui/joy/Option'
@@ -41,43 +41,40 @@ export function DurationField({
 
   return (
     <>
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+      <ChoiceRow>
         {extra && (
-          <Button
-            size="sm"
-            variant={isExtra && !customOpen ? 'solid' : 'outlined'}
+          <ChoiceButton
+            selected={isExtra && !customOpen}
             onClick={() => {
               setCustomOpen(false)
               onChange(extra.value)
             }}
           >
             {tr(extra.label)}
-          </Button>
+          </ChoiceButton>
         )}
         {presets.map((p) => (
-          <Button
+          <ChoiceButton
             key={p.minutes}
-            size="sm"
-            variant={!showCustom && value === p.minutes ? 'solid' : 'outlined'}
+            selected={!showCustom && value === p.minutes}
             onClick={() => {
               setCustomOpen(false)
               onChange(p.minutes)
             }}
           >
             {tr(p.label)}
-          </Button>
+          </ChoiceButton>
         ))}
-        <Button
-          size="sm"
-          variant={showCustom ? 'solid' : 'outlined'}
+        <ChoiceButton
+          selected={showCustom}
           onClick={() => {
             setUnit(minutesToCustom(value || 5).unit)
             setCustomOpen(true)
           }}
         >
           {tr('Custom')}
-        </Button>
-      </Stack>
+        </ChoiceButton>
+      </ChoiceRow>
       {showCustom && (
         <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
           <Input

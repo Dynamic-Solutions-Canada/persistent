@@ -19,19 +19,23 @@ import FormHelperText from '@mui/joy/FormHelperText'
 
 const DAYS = Array.from({ length: 31 }, (_v, i) => i + 1)
 
-/** Days that don't exist in every month — worth calling out before they surprise. */
-const SHORT_MONTH_DAYS = [29, 30, 31]
-
 export function MonthlyDaysField({
   daysOfMonth,
   lastDayOfMonth,
   onChangeDays,
   onChangeLastDay,
+  skipsSomeMonths,
 }: {
   daysOfMonth: number[]
   lastDayOfMonth: boolean
   onChangeDays: (days: number[]) => void
   onChangeLastDay: (lastDay: boolean) => void
+  /**
+   * Whether a picked day is missing from some month the schedule lands on. The
+   * caller works it out (`scheduleSkipWarning`), since it depends on the
+   * "every N months" count and start month as well as the days.
+   */
+  skipsSomeMonths: boolean
 }) {
   useTranslation()
   const toggle = (day: number) =>
@@ -40,9 +44,6 @@ export function MonthlyDaysField({
         ? daysOfMonth.filter((d) => d !== day)
         : [...daysOfMonth, day].sort((a, b) => a - b),
     )
-  const picksShortMonthDay = daysOfMonth.some((day) =>
-    SHORT_MONTH_DAYS.includes(day),
-  )
 
   return (
     <FormControl>
@@ -75,10 +76,10 @@ export function MonthlyDaysField({
           onChange={(e) => onChangeLastDay(e.target.checked)}
         />
       </Stack>
-      {picksShortMonthDay && (
+      {skipsSomeMonths && (
         <FormHelperText>
           {tr(
-            'A month without that day is skipped, February has no 30th or 31st. Use "Last day of the month" for the end of every month.',
+            'Months without that day are skipped. Use "Last day of the month" for the end of every month.',
           )}
         </FormHelperText>
       )}

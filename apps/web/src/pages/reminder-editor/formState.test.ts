@@ -220,3 +220,60 @@ test('clearing pending firings is offered only for a schedule that stays a sched
     false,
   )
 })
+
+// --- Every N (GitHub issue #43) ------------------------------------------------
+
+test('a legacy every-N-days reminder opens as Daily with its count, unchanged', () => {
+  const state = fromReminder(
+    reminder({ kind: 'interval', everyNDays: 3, timesOfDay: ['09:00'] }),
+  )
+  assert.equal(state.kind, 'daily')
+  assert.equal(state.every, '3')
+  assert.deepEqual(toInput(state).schedule, {
+    kind: 'daily',
+    timesOfDay: ['09:00'],
+    every: 3,
+    skipWeekends: false,
+  })
+  // Opening it is not an edit.
+  assert.equal(isFormDirty(state, state), false)
+})
+
+test('a legacy custom-days reminder opens as Weekly', () => {
+  const state = fromReminder(
+    reminder({ kind: 'custom', daysOfWeek: [1, 3], timesOfDay: ['09:00'] }),
+  )
+  assert.equal(state.kind, 'weekly')
+  assert.equal(toInput(state).schedule.kind, 'weekly')
+})
+
+test('a count of 1 is left out, so existing reminders keep their exact shape', () => {
+  const schedule: Schedule = {
+    kind: 'monthly',
+    daysOfMonth: [1],
+    lastDayOfMonth: false,
+    timesOfDay: ['09:00'],
+  }
+  assert.deepEqual(toInput(fromReminder(reminder(schedule))).schedule, schedule)
+})
+
+test('every N weeks saves its count and the week start it was made with', () => {
+  const input = toInput(
+    form({
+      when: 'scheduled',
+      kind: 'weekly',
+      daysOfWeek: [1],
+      every: '2',
+      weekStart: 1,
+    }),
+  )
+  assert.equal(input.schedule.every, 2)
+  assert.equal(input.schedule.weekStart, 1)
+})
+
+test('a count above the kind cap saves as the cap', () => {
+  const input = toInput(
+    form({ when: 'scheduled', kind: 'yearly', every: '99' }),
+  )
+  assert.equal(input.schedule.every, 25)
+})

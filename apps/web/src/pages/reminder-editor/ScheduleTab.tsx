@@ -1,7 +1,7 @@
 /**
  * Schedule tab: the When toggle (fire now / never / on a real schedule), the
- * repeat kind, and whichever fields that kind needs — times of day, weekdays,
- * days of the month, the N-day interval, and the date range.
+ * repeat kind with its "every N" count, and whichever fields that kind needs:
+ * times of day, weekdays, days of the month, and the date range.
  */
 import { useTranslation } from 'react-i18next'
 import { tr } from '../../localization/i18n.js'
@@ -14,33 +14,35 @@ import Button from '@mui/joy/Button'
 import Checkbox from '@mui/joy/Checkbox'
 import IconButton from '@mui/joy/IconButton'
 import {
-  isTimeless,
-  scheduleKinds,
+  everyMaxFor,
+  parseCivilDate,
+  repeatingKinds,
+  scheduleSkipWarning,
+  type RepeatingKind,
   type ScheduleKind,
 } from '@persistent/shared'
 import { MonthlyDaysField } from './MonthlyDaysField.js'
-import type { FormState } from './formState.js'
+import { RepeatEveryField } from './RepeatEveryField.js'
+import { ChoiceButton, ChoiceRow } from '../../components/ChoiceRow.js'
+import { buildSchedule, everyCount, type FormState } from './formState.js'
 import { useSettings } from '../../settings/useSettings.js'
 import { formatTimeOfDay } from '../../lib/datetime.js'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-/** Repeat options offered once the user has chosen to schedule — the timeless
+/** Repeat options offered once the user has chosen to schedule. The timeless
  *  kinds are answers to *whether* it fires, so they belong to the When toggle
- *  above, not to a row of repeat intervals. */
-const REPEAT_KINDS = scheduleKinds.filter((k) => !isTimeless(k))
+ *  above. The legacy `interval` and `custom` kinds open as Daily and Weekly
+ *  (`fromReminder`), so they are not offered either: each repeating kind takes
+ *  an "every N" count instead (`RepeatEveryField`). */
+const REPEAT_KINDS: readonly ScheduleKind[] = ['once', ...repeatingKinds]
 
-const SCHEDULE_KIND_LABELS: Record<ScheduleKind, string> = {
-  // The timeless kinds are chosen via the When toggle, not the Repeat row (see
-  // REPEAT_KINDS); their labels are here only to keep the record exhaustive.
-  none: 'No date or time',
-  never: 'Never',
+const REPEAT_KIND_LABELS: Partial<Record<ScheduleKind, string>> = {
   once: 'No repeat',
   daily: 'Daily',
   weekly: 'Weekly',
   monthly: 'Monthly',
-  interval: 'Every N days',
-  custom: 'Custom days',
+  yearly: 'Yearly',
 }
 
 export function ScheduleTab({
@@ -59,8 +61,14 @@ export function ScheduleTab({
   const isOnce = form.kind === 'once'
   const needsDays = form.kind === 'weekly' || form.kind === 'custom'
   const needsMonthDays = form.kind === 'monthly'
-  const needsInterval = form.kind === 'interval'
-  const canSkipWeekends = form.kind === 'daily' || form.kind === 'interval'
+  const repeatsOnCount = everyMaxFor(form.kind) != null
+  const canSkipWeekends = form.kind === 'daily'
+  // Whether the chosen days will sometimes have nothing to fire on, judged on
+  // the schedule that would be saved so it matches what the server will do.
+  const skipWarning = scheduleSkipWarning(
+    buildSchedule(form),
+    parseCivilDate(form.startDate),
+  )
 
   return (
     <Stack spacing={2}>
@@ -69,22 +77,20 @@ export function ScheduleTab({
           own thing with their own editor, so "never" is not offered here. */}
       <FormControl>
         <FormLabel>{tr('When')}</FormLabel>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Button
-            size="sm"
-            variant={form.when === 'now' ? 'solid' : 'outlined'}
+        <ChoiceRow>
+          <ChoiceButton
+            selected={form.when === 'now'}
             onClick={() => set('when', 'now')}
           >
             {isEditing ? tr('No date or time') : tr('Remind me now')}
-          </Button>
-          <Button
-            size="sm"
-            variant={form.when === 'scheduled' ? 'solid' : 'outlined'}
+          </ChoiceButton>
+          <ChoiceButton
+            selected={form.when === 'scheduled'}
             onClick={() => set('when', 'scheduled')}
           >
             {tr('Schedule it')}
-          </Button>
-        </Stack>
+          </ChoiceButton>
+        </ChoiceRow>
         <FormHelperText>
           {form.when === 'scheduled'
             ? tr('Pick when it notifies you and whether it repeats.')
@@ -100,19 +106,27 @@ export function ScheduleTab({
         <>
           <FormControl>
             <FormLabel>{tr('Repeat')}</FormLabel>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <ChoiceRow>
               {REPEAT_KINDS.map((k) => (
-                <Button
+                <ChoiceButton
                   key={k}
-                  size="sm"
-                  variant={form.kind === k ? 'solid' : 'outlined'}
+                  selected={form.kind === k}
                   onClick={() => onKindChange(k)}
                 >
-                  {tr(SCHEDULE_KIND_LABELS[k])}
-                </Button>
+                  {tr(REPEAT_KIND_LABELS[k] ?? '')}
+                </ChoiceButton>
               ))}
-            </Stack>
+            </ChoiceRow>
           </FormControl>
+
+          {repeatsOnCount && (
+            <RepeatEveryField
+              kind={form.kind as RepeatingKind}
+              value={form.every}
+              count={everyCount(form)}
+              onChange={(value) => set('every', value)}
+            />
+          )}
 
           {isOnce ? (
             <FormControl>
@@ -208,19 +222,8 @@ export function ScheduleTab({
               lastDayOfMonth={form.lastDayOfMonth}
               onChangeDays={(days) => set('daysOfMonth', days)}
               onChangeLastDay={(lastDay) => set('lastDayOfMonth', lastDay)}
+              skipsSomeMonths={skipWarning === 'month-days'}
             />
-          )}
-
-          {needsInterval && (
-            <FormControl>
-              <FormLabel>{tr('Every N days')}</FormLabel>
-              <Input
-                type="number"
-                value={form.everyNDays}
-                onChange={(e) => set('everyNDays', e.target.value)}
-                slotProps={{ input: { min: 1, max: 365 } }}
-              />
-            </FormControl>
           )}
 
           {canSkipWeekends && (
@@ -250,6 +253,13 @@ export function ScheduleTab({
                   onChange={(e) => set('startDate', e.target.value)}
                   sx={{ minWidth: 0 }}
                 />
+                {skipWarning === 'leap-day' && (
+                  <FormHelperText>
+                    {tr(
+                      'February 29 only comes in leap years, so other years are skipped.',
+                    )}
+                  </FormHelperText>
+                )}
               </FormControl>
               <FormControl sx={{ flex: 1, minWidth: 0 }}>
                 <FormLabel>{tr('End date (optional)')}</FormLabel>

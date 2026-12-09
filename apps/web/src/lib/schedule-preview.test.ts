@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   firesRightAway,
   fireSummary,
+  nextFire,
   type SchedulePreviewInput,
 } from './schedule-preview.js'
 
@@ -110,4 +111,35 @@ test("lastDayOfMonth resolves to the month's real final day", () => {
     fireSummary(monthly, '24h', NOW) ?? '',
     /^Notifies you on Jul 31/,
   )
+})
+
+test('a yearly schedule previews its next anniversary, years ahead when the count says so', () => {
+  const now = new Date(2026, 6, 1, 12, 0, 0)
+  const fire = nextFire(
+    input({
+      kind: 'yearly',
+      every: 3,
+      startDate: '2025-03-14',
+      timesOfDay: ['09:00'],
+    }),
+    now,
+  )
+  assert.equal(fire?.getFullYear(), 2028)
+  assert.equal(fire?.getMonth(), 2)
+  assert.equal(fire?.getDate(), 14)
+})
+
+test('a firing years away previews with its full date', () => {
+  const now = new Date(2026, 6, 1, 12, 0, 0)
+  const summary = fireSummary(
+    input({
+      kind: 'yearly',
+      every: 3,
+      startDate: '2025-03-14',
+      timesOfDay: ['09:00'],
+    }),
+    '12h',
+    now,
+  )
+  assert.match(summary ?? '', /2028/)
 })

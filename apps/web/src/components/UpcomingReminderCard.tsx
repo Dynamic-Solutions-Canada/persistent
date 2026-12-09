@@ -37,7 +37,9 @@ export function UpcomingReminderCard({
       ? tr('No upcoming notification')
       : undefined
   // A received recurrence is in the owner's zone, so only owned ones show it.
-  const repeats = received ? null : repeatRule(reminder.schedule, timeFormat)
+  const repeats = received
+    ? null
+    : repeatRule(reminder.schedule, timeFormat, reminder.startDate)
   const when = nextTime && repeats ? `${nextTime} · ${repeats}` : nextTime
 
   return (

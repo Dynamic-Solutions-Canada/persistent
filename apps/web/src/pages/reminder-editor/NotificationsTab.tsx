@@ -10,7 +10,7 @@ import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import FormControl from '@mui/joy/FormControl'
 import FormLabel from '@mui/joy/FormLabel'
-import Button from '@mui/joy/Button'
+import { ChoiceButton, ChoiceRow } from '../../components/ChoiceRow.js'
 import {
   persistenceLevels,
   shadeProminenceLevels,
@@ -44,18 +44,17 @@ export function NotificationsTab({
     <Stack spacing={2}>
       <FormControl>
         <FormLabel>{tr('How it notifies')}</FormLabel>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        <ChoiceRow>
           {persistenceLevels.map((p) => (
-            <Button
+            <ChoiceButton
               key={p}
-              size="sm"
-              variant={form.persistence === p ? 'solid' : 'outlined'}
+              selected={form.persistence === p}
               onClick={() => set('persistence', p)}
             >
               {tr(PERSISTENCE_LABELS[p])}
-            </Button>
+            </ChoiceButton>
           ))}
-        </Stack>
+        </ChoiceRow>
         <Typography level="body-xs" sx={{ mt: 0.5 }}>
           {form.persistence === 'ALARM'
             ? tr('Rings continuously until you tap Done.')
@@ -80,18 +79,17 @@ export function NotificationsTab({
 
       <FormControl>
         <FormLabel>{tr('Your shade prominence')}</FormLabel>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        <ChoiceRow>
           {shadeProminenceLevels.map((p) => (
-            <Button
+            <ChoiceButton
               key={p}
-              size="sm"
-              variant={form.shadeProminence === p ? 'solid' : 'outlined'}
+              selected={form.shadeProminence === p}
               onClick={() => set('shadeProminence', p)}
             >
               {tr(SHADE_PROMINENCE_LABELS[p])}
-            </Button>
+            </ChoiceButton>
           ))}
-        </Stack>
+        </ChoiceRow>
         <Typography level="body-xs" sx={{ mt: 0.5 }}>
           {tr('Only changes your notifications for this reminder.')}
         </Typography>

@@ -103,6 +103,21 @@ export function formatWhen(
   return `${formatDate(date, timeZone)}, ${time}`
 }
 
+/**
+ * Format a calendar date (YYYY-MM-DD) as month and day only, e.g. "Mar 14", for
+ * a date that recurs every year. Read as a calendar date, never as an instant in
+ * the browser's zone, so it cannot shift a day.
+ */
+export function formatMonthDay(calendarDate: string): string {
+  const date = new Date(`${calendarDate}T12:00:00Z`)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(getFormattingLocale(), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
 /** Format an instant as date only. */
 export function formatDate(value: string | Date, timeZone?: string): string {
   const date = typeof value === 'string' ? new Date(value) : value

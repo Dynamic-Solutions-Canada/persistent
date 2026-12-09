@@ -277,11 +277,14 @@ export function ReminderEditorPage({
     }))
   }
 
-  // A one-time reminder fires once, so collapse multiple times down to one.
+  // A one-time reminder fires once, so collapse multiple times down to one. The
+  // "every N" count starts over at 1: "every 2 weeks" switched to Monthly should
+  // not quietly become every 2 months.
   function setKind(kind: ScheduleKind) {
     setForm((prev) => ({
       ...prev,
       kind,
+      every: kind === prev.kind ? prev.every : '1',
       timesOfDay:
         kind === 'once' ? prev.timesOfDay.slice(0, 1) : prev.timesOfDay,
       endDate: kind === 'once' ? '' : prev.endDate,

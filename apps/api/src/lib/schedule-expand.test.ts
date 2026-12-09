@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DateTime } from 'luxon'
-import { expandSchedule } from './schedule-expand.js'
+import { expandSchedule, NEXT_FIRE_HORIZON_MS } from './schedule-expand.js'
 import type { Schedule } from '@persistent/shared'
 
 const TZ = 'America/Toronto'
@@ -325,4 +325,45 @@ test('monthly respects the end date', () => {
     ...window('2026-06-01T00:00', '2026-09-01T00:00'),
   })
   assert.deepEqual(localTimes(dates), ['2026-06-01 09:00', '2026-07-01 09:00'])
+})
+
+test('a long interval finds its next firing years away within the next-fire horizon', () => {
+  const now = new Date('2026-06-01T12:00:00.000Z')
+  const [next] = expandSchedule({
+    schedule: { kind: 'yearly', every: 5, timesOfDay: ['09:00'] },
+    startDate: '2024-02-29',
+    endDate: null,
+    timeZone: TZ,
+    from: now,
+    to: new Date(now.getTime() + NEXT_FIRE_HORIZON_MS),
+    maxResults: 1,
+  })
+  // 2029 and 2034 have no Feb 29; 2044 is the next leap year in the cycle.
+  assert.equal(
+    DateTime.fromJSDate(next!, { zone: TZ }).toISO({
+      suppressMilliseconds: true,
+    }),
+    '2044-02-29T09:00:00-05:00',
+  )
+})
+
+test('every 2 weeks expands in the user zone across a window', () => {
+  const instants = expandSchedule({
+    schedule: {
+      kind: 'weekly',
+      every: 2,
+      weekStart: 0,
+      daysOfWeek: [2],
+      timesOfDay: ['08:30'],
+    },
+    startDate: '2026-01-04',
+    endDate: null,
+    timeZone: TZ,
+    from: new Date('2026-01-01T00:00:00.000Z'),
+    to: new Date('2026-02-01T00:00:00.000Z'),
+  })
+  assert.deepEqual(
+    instants.map((d) => DateTime.fromJSDate(d, { zone: TZ }).toISODate()),
+    ['2026-01-06', '2026-01-20'],
+  )
 })

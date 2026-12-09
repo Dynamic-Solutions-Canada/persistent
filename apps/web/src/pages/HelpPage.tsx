@@ -103,7 +103,7 @@ export function HelpPage() {
         <Typography level="body-sm">
           <Trans
             i18nKey={
-              'Tap <c0>New</c0> on the Reminders screen. Give it a title, pick a type if you like (Checklist), and set a schedule: a one-off time, or a repeat (daily, certain weekdays, monthly on the days you choose, every N days) with one or more times of day. Add optional details, anything you want to see on the notification itself.'
+              'Tap <c0>New</c0> on the Reminders screen. Give it a title, pick a type if you like (Checklist), and set a schedule: a one-off time, or a repeat every so many days, weeks (on the weekdays you choose), months (on the days you choose) or years, with one or more times of day. Add optional details, anything you want to see on the notification itself.'
             }
             components={{ c0: <b /> }}
           />

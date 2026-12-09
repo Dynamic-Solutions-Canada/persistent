@@ -1,11 +1,18 @@
 import { tr } from '../localization/i18n.js'
 /**
  * Computes a human "fires next" preview for the reminder editor so the firing
- * time is visible at the point of saving. This mirrors the schedule semantics in
- * packages/shared/src/reminders.ts (once/daily/weekly/monthly/interval/custom)
- * closely enough for a preview; the server scheduler remains the source of truth.
+ * time is visible at the point of saving. Which days fire comes from the shared
+ * `scheduleDays`, the same rules the server expands with; this only places the
+ * times of day in the browser's zone. The server scheduler remains the source of
+ * truth for the instant itself.
  */
-import type { Reminder, Schedule, ScheduleKind } from '@persistent/shared'
+import {
+  parseCivilDate,
+  scheduleDays,
+  type Reminder,
+  type Schedule,
+  type ScheduleKind,
+} from '@persistent/shared'
 import { formatTimeOfDay, formatDate, type TimeFormat } from './datetime.js'
 
 export interface SchedulePreviewInput {
@@ -16,13 +23,16 @@ export interface SchedulePreviewInput {
   daysOfMonth: number[]
   /** Monthly: also fire on the month's final day, whatever its number. */
   lastDayOfMonth: boolean
+  /** Legacy `interval` kind only. */
   everyNDays: number
+  /** Repeat every N days, weeks, months or years; absent means 1. */
+  every?: number
+  /** First day of the week for every-N-weeks (0 = Sunday); absent means Sunday. */
+  weekStart?: number
   skipWeekends: boolean
   startDate: string // YYYY-MM-DD (local)
   endDate: string // '' = none
 }
-
-const DAY_MS = 86_400_000
 
 // Mirrors the server's one-shot back-fill window (`materializeReminder` in
 // apps/api/src/lib/scheduler.ts uses `from = now - 48h` for `once`): a one-time
@@ -30,6 +40,8 @@ const DAY_MS = 86_400_000
 // immediately. So its preview must say "fires right away", not "no upcoming fire"
 // — the common case of a new reminder left at its default time of *now*, which
 // has slipped a few seconds into the past by the time you save.
+const DAY_MS = 86_400_000
+
 const ONCE_BACKFILL_MS = 48 * 60 * 60 * 1000
 
 /** Parse a YYYY-MM-DD string to local midnight, or null if malformed. */
@@ -47,50 +59,18 @@ function combine(dayMidnight: Date, hhmm: string): Date | null {
   return d
 }
 
-function sameDate(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  )
-}
-
-function dayMatches(
-  kind: ScheduleKind,
-  cur: Date,
-  start: Date,
-  input: SchedulePreviewInput,
-): boolean {
-  const weekday = cur.getDay()
-  const weekend = weekday === 0 || weekday === 6
-  switch (kind) {
-    // Neither timeless kind has a firing day: an unscheduled reminder fired once
-    // on creation, and a note never fires at all.
-    case 'none':
-    case 'never':
-      return false
-    case 'once':
-      return sameDate(cur, start)
-    case 'daily':
-      return !input.skipWeekends || !weekend
-    case 'weekly':
-    case 'custom':
-      return input.daysOfWeek.includes(weekday)
-    case 'monthly': {
-      if (input.daysOfMonth.includes(cur.getDate())) return true
-      // Day 0 of the next month is the last day of this one.
-      const lastDay = new Date(
-        cur.getFullYear(),
-        cur.getMonth() + 1,
-        0,
-      ).getDate()
-      return input.lastDayOfMonth && cur.getDate() === lastDay
-    }
-    case 'interval': {
-      const diff = Math.round((cur.getTime() - start.getTime()) / DAY_MS)
-      if (diff < 0 || diff % Math.max(1, input.everyNDays) !== 0) return false
-      return !input.skipWeekends || !weekend
-    }
+/** The schedule a preview input describes, in the shape the day matcher reads. */
+function toSchedule(input: SchedulePreviewInput): Schedule {
+  return {
+    kind: input.kind,
+    timesOfDay: input.timesOfDay,
+    daysOfWeek: input.daysOfWeek,
+    daysOfMonth: input.daysOfMonth,
+    lastDayOfMonth: input.lastDayOfMonth,
+    everyNDays: input.everyNDays,
+    every: input.every,
+    weekStart: input.weekStart,
+    skipWeekends: input.skipWeekends,
   }
 }
 
@@ -99,29 +79,27 @@ export function nextFire(
   input: SchedulePreviewInput,
   now: Date = new Date(),
 ): Date | null {
-  const start = parseLocalDate(input.startDate)
+  const start = parseCivilDate(input.startDate)
   if (!start) return null
-  const end = input.endDate ? parseLocalDate(input.endDate) : null
-  const times = input.timesOfDay
-    .map((t) => t)
-    .filter((t) => /^\d{1,2}:\d{2}$/.test(t))
-    .sort()
+  const end = input.endDate ? parseCivilDate(input.endDate) : null
+  const times = input.timesOfDay.filter((t) => /^\d{1,2}:\d{2}$/.test(t)).sort()
   if (times.length === 0) return null
 
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  const firstDay = start.getTime() > today.getTime() ? start : today
+  const today = {
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+    day: now.getDate(),
+  }
 
-  for (let i = 0; i <= 366; i++) {
-    const cur = new Date(firstDay.getTime() + i * DAY_MS)
-    if (end && cur.getTime() > end.getTime() + DAY_MS - 1) break
-    if (dayMatches(input.kind, cur, start, input)) {
-      for (const t of times) {
-        const fire = combine(cur, t)
-        if (fire && fire.getTime() >= now.getTime()) return fire
-      }
+  // The day sequence ends on its own (end date, a one-off's single day, a
+  // schedule that can never match), and every day it yields that is after today
+  // has a time still ahead, so this returns within a step or two of the first day.
+  for (const day of scheduleDays(toSchedule(input), start, today, end)) {
+    const midnight = new Date(day.year, day.month - 1, day.day)
+    for (const t of times) {
+      const fire = combine(midnight, t)
+      if (fire && fire.getTime() >= now.getTime()) return fire
     }
-    if (input.kind === 'once') break // only fires on startDate
   }
   return null
 }
@@ -166,6 +144,8 @@ export function reminderNextFire(
       daysOfMonth: s.daysOfMonth ?? [],
       lastDayOfMonth: s.lastDayOfMonth ?? false,
       everyNDays: s.everyNDays ?? 1,
+      every: s.every,
+      weekStart: s.weekStart,
       skipWeekends: s.skipWeekends ?? false,
       startDate: reminder.startDate,
       endDate: reminder.endDate ?? '',

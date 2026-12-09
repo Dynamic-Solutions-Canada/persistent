@@ -4,7 +4,12 @@ import { tr } from '../localization/i18n.js'
  * rendered with the user's 12h/24h preference (pass it from a useSettings call).
  */
 import type { Reminder, Schedule } from '@persistent/shared'
-import { formatDate, formatTimeOfDay, type TimeFormat } from './datetime.js'
+import {
+  formatDate,
+  formatMonthDay,
+  formatTimeOfDay,
+  type TimeFormat,
+} from './datetime.js'
 import { joinList, ordinal } from './format.js'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -23,13 +28,29 @@ export function monthlyDaysText(schedule: Schedule): string {
     : joinList(parts)
 }
 
+/** "Mon, Wed, Fri", or null when no weekday is picked. */
+function weekdaysText(schedule: Schedule): string | null {
+  const days = (schedule.daysOfWeek ?? [])
+    .map((d) => tr(DAY_NAMES[d] ?? ''))
+    .join(', ')
+  return days || null
+}
+
+/**
+ * The full recurrence line with its times, e.g. "Every 2 weeks on Mon, Fri at
+ * 9:00 AM". `startDate` (YYYY-MM-DD) supplies a yearly schedule's month and day,
+ * which the schedule itself does not store.
+ */
 export function scheduleSummary(
   schedule: Schedule,
   timeFormat: TimeFormat,
+  startDate: string,
 ): string {
   const times = schedule.timesOfDay
     .map((t) => formatTimeOfDay(t, timeFormat))
     .join(', ')
+  // Absent on everything saved before counts existed, which repeated every period.
+  const count = schedule.every ?? 1
   switch (schedule.kind) {
     case 'none':
       return tr('No date or time')
@@ -38,6 +59,14 @@ export function scheduleSummary(
     case 'once':
       return tr('Once at {{times}}', { times })
     case 'daily':
+      if (count > 1) {
+        return tr(
+          schedule.skipWeekends
+            ? 'schedule.interval-weekdays'
+            : 'schedule.interval',
+          { count, times },
+        )
+      }
       return tr(
         schedule.skipWeekends
           ? 'Weekdays at {{times}}'
@@ -46,14 +75,26 @@ export function scheduleSummary(
       )
     case 'weekly':
     case 'custom': {
-      const days = (schedule.daysOfWeek ?? [])
-        .map((d) => tr(DAY_NAMES[d] ?? ''))
-        .join(', ')
-      return tr('{{days}} at {{times}}', { days: days || tr('No days'), times })
+      const days = weekdaysText(schedule) ?? tr('No days')
+      return count > 1
+        ? tr('schedule.weekly-every', { count, days, times })
+        : tr('{{days}} at {{times}}', { days, times })
     }
     case 'monthly':
-      return tr('Monthly on {{days}} at {{times}}', {
-        days: monthlyDaysText(schedule),
+      return count > 1
+        ? tr('schedule.monthly-every', {
+            count,
+            days: monthlyDaysText(schedule),
+            times,
+          })
+        : tr('Monthly on {{days}} at {{times}}', {
+            days: monthlyDaysText(schedule),
+            times,
+          })
+    case 'yearly':
+      return tr('schedule.yearly', {
+        count,
+        date: formatMonthDay(startDate),
         times,
       })
     case 'interval':
@@ -77,26 +118,47 @@ export function scheduleSummary(
 export function repeatRule(
   schedule: Schedule,
   timeFormat: TimeFormat,
+  startDate: string,
 ): string | null {
   if (schedule.timesOfDay.length > 1) {
     return schedule.kind === 'once' ||
       schedule.kind === 'never' ||
       schedule.kind === 'none'
       ? null
-      : scheduleSummary(schedule, timeFormat)
+      : scheduleSummary(schedule, timeFormat, startDate)
   }
+  const count = schedule.every ?? 1
   switch (schedule.kind) {
     case 'daily':
+      if (count > 1) {
+        return tr(
+          schedule.skipWeekends
+            ? 'schedule.repeat-interval-weekdays'
+            : 'schedule.repeat-interval',
+          { count },
+        )
+      }
       return tr(schedule.skipWeekends ? 'Weekdays' : 'Every day')
     case 'weekly':
     case 'custom': {
-      const days = (schedule.daysOfWeek ?? [])
-        .map((d) => tr(DAY_NAMES[d] ?? ''))
-        .join(', ')
-      return days ? tr('Every {{days}}', { days }) : null
+      const days = weekdaysText(schedule)
+      if (!days) return null
+      return count > 1
+        ? tr('schedule.repeat-weekly-every', { count, days })
+        : tr('Every {{days}}', { days })
     }
     case 'monthly':
-      return tr('Monthly on {{days}}', { days: monthlyDaysText(schedule) })
+      return count > 1
+        ? tr('schedule.repeat-monthly-every', {
+            count,
+            days: monthlyDaysText(schedule),
+          })
+        : tr('Monthly on {{days}}', { days: monthlyDaysText(schedule) })
+    case 'yearly':
+      return tr('schedule.repeat-yearly', {
+        count,
+        date: formatMonthDay(startDate),
+      })
     case 'interval':
       return tr(
         schedule.skipWeekends
@@ -119,12 +181,14 @@ export function reminderScheduleLine(
   timeFormat: TimeFormat,
 ): string {
   const { schedule, startDate } = reminder
-  if (schedule.kind !== 'once') return scheduleSummary(schedule, timeFormat)
+  if (schedule.kind !== 'once') {
+    return scheduleSummary(schedule, timeFormat, startDate)
+  }
 
   const date = formatDate(`${startDate}T12:00:00Z`, 'UTC')
   const time = schedule.timesOfDay
     .map((value) => formatTimeOfDay(value, timeFormat))
     .join(', ')
-  if (!date) return scheduleSummary(schedule, timeFormat)
+  if (!date) return scheduleSummary(schedule, timeFormat, startDate)
   return time ? tr('{{date}} at {{time}}', { date, time }) : date
 }

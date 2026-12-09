@@ -39,7 +39,7 @@ Most reminder apps fire once and are easy to swipe away. Persistent keeps coming
 - **Nothing slips through:** every due time is tracked on its own, so confirming the 1:00 reminder never clears the 9:00 one you missed.
 - **Works offline:** the Android app schedules alarms on your phone, so they ring with no signal and with the app closed.
 - **Escalation:** an ignored reminder can become a louder alarm on your devices and email a contact you choose.
-- **Flexible schedules:** right now, once, or repeating: daily, chosen weekdays, every few days or monthly, including the last day of the month. Custom snooze, your choice of notification and alarm sounds, and a history with **Undo done**.
+- **Flexible schedules:** right now, once, or repeating every so many days, weeks (on chosen weekdays), months (including the last day of the month) or years. Custom snooze, your choice of notification and alarm sounds, and a history with **Undo done**.
 - **Checklists and notes:** tick items off as you go; a repeating checklist starts fresh each time, and you confirm when the whole task is done.
 - **Share or assign:** invite people by email to edit and complete a reminder together, or assign one to someone and see when it was handled. Snoozes stay personal.
 - **Medication reminders:** keep a medicine name and dose with a reminder. Persistent helps you remember; it does not provide medical advice.

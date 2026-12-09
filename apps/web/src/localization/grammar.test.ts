@@ -23,6 +23,7 @@ test('schedule plurals, list grammar and ordinal dates use the selected wording'
       scheduleSummary(
         { kind: 'interval', everyNDays: 2, timesOfDay: ['13:00'] },
         '24h',
+        '2026-01-01',
       ),
       'Alle 2 Tage um 13:00',
     )

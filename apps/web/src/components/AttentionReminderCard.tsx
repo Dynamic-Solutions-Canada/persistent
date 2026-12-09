@@ -31,7 +31,7 @@ export function AttentionReminderCard({
   const { color, variant } = firingTone(reminder, occurrence)
   // A repeating reminder is marked so it reads apart from a one-off (issue #39). A
   // shared one's rule is in its owner's time zone, so it gets the plain label.
-  const rule = repeatRule(reminder.schedule, timeFormat)
+  const rule = repeatRule(reminder.schedule, timeFormat, reminder.startDate)
   const repeats = rule ? (received ? tr('Repeat') : rule) : undefined
   return (
     <ReminderPreviewCard
