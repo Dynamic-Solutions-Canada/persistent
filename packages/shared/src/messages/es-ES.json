@@ -1118,5 +1118,6 @@
   "Sign-in, passkeys, AI assistants and your data": "Inicio de sesión, claves de acceso, asistentes de IA y tus datos",
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "Puedes permitir que un asistente de IA como Claude, Gemini o ChatGPT lea y gestione tus recordatorios. Añade Persistent en el asistente con la dirección que aparece en Configuración > Cuenta (en Claude Code, instala el plugin de Persistent) y, después, inicia sesión y elige Permitir.",
   "An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "Un asistente ve todo lo que tú ves, pero solo cambia los recordatorios que son únicamente tuyos, nunca los compartidos contigo ni los que te asignaron. Lo que añade o completa aparece con su nombre, y Deshacer hecho revierte una finalización. Desconéctalo cuando quieras en Configuración > Cuenta.",
-  "Terms of service": "Términos del servicio"
+  "Terms of service": "Términos del servicio",
+  "Connecting your assistant…": "Conectando tu asistente…"
 }

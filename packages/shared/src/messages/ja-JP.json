@@ -1118,5 +1118,6 @@
   "Sign-in, passkeys, AI assistants and your data": "サインイン、パスキー、AI アシスタント、データ",
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "Claude、Gemini、ChatGPT などの AI アシスタントにリマインダーの閲覧と管理を許可できます。［設定］>［アカウント］に表示されるアドレスでアシスタントに Persistent を追加し（Claude Code では Persistent プラグインをインストール）、サインインして［許可］を選んでください。",
   "An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "アシスタントはあなたが見られるものをすべて見られますが、変更できるのはあなただけのリマインダーのみで、共有されたものや割り当てられたものは変更しません。追加や完了にはアシスタント名が表示され、［完了を取り消す］で完了を元に戻せます。［設定］>［アカウント］からいつでも接続を解除できます。",
-  "Terms of service": "利用規約"
+  "Terms of service": "利用規約",
+  "Connecting your assistant…": "アシスタントに接続しています…"
 }

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "prebuild": "npm --prefix ../.. run notices:web",
-    "build": "vite build",
+    "build": "vite build && tsx scripts/renderLegalPages.ts",
     "predev": "npm run build --workspace @persistent/shared && npm --prefix ../.. run notices:web",
     "dev": "vite",
     "preview": "vite preview",

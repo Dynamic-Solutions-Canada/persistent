@@ -30,5 +30,6 @@ cp "$repo/apps/web/public/icon-512.png" "$stage/assets/icon.png"
 
 mkdir -p "$(dirname "$output")"
 rm -f "$output"
-(cd "$stage" && zip -qr "$output" .)
+# Python's zipfile module, so the build needs no separate zip tool.
+(cd "$stage" && python3 -m zipfile -c "$output" plugin.json mcp.json skills assets)
 echo "Built $output"

@@ -163,6 +163,18 @@ export function createApp() {
         response.send(readFileSync(assetLinksPath))
       })
     }
+    // The privacy policy and terms, prerendered to plain HTML at build time
+    // (apps/web/scripts/renderLegalPages.tsx) for crawlers that run no scripts;
+    // the app loads over the page as usual. Missing files fall back to the shell.
+    for (const name of ['privacy', 'terms']) {
+      const legalPage = path.join(webDir, 'legal', `${name}.html`)
+      if (existsSync(legalPage)) {
+        app.get(`/${name}`, (_request, response) => {
+          response.setHeader('Cache-Control', 'no-cache')
+          response.sendFile(legalPage)
+        })
+      }
+    }
     // `dotfiles: 'allow'` so /.well-known/assetlinks.json (passkey app linking)
     // is served instead of falling through to the SPA handler.
     app.use(express.static(webDir, { index: false, dotfiles: 'allow' }))

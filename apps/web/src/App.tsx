@@ -57,6 +57,7 @@ import { useNativeBack } from './native/useNativeBack.js'
 import { useScrollReset } from './lib/useScrollReset.js'
 import { ConnectPage } from './pages/ConnectPage.js'
 import { TermsPage } from './pages/TermsPage.js'
+import { OAuthRelayPage } from './pages/OAuthRelayPage.js'
 
 export function App() {
   useTranslation()
@@ -81,6 +82,10 @@ export function App() {
   useEffect(() => {
     if (!loading && !user) clearWidgetSnapshot()
   }, [loading, user])
+
+  // `/oauth/...` belongs to the server; the app only renders here when an older
+  // service worker served it the app shell (OAuthRelayPage explains).
+  if (location.pathname.startsWith('/oauth/')) return <OAuthRelayPage />
 
   if (loading) return <AppLoading />
   if (error) {

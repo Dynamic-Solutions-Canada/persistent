@@ -10,6 +10,8 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      // Temporary SSR bundle of the legal pages (apps/web/scripts/renderLegalPages.ts).
+      '**/dist-legal-ssr/**',
       '**/.vite/**',
       '**/node_modules/**',
       'tmp/**',
