@@ -34,7 +34,7 @@ test('real listing and release notes cover exactly the app locales within every 
     /Shared members.*Undo.*drafts.*Concurrent edits/,
   )
   for (const listing of listings) {
-    assert.match(listing.fullDescription, /persistent.dynamic-solutions.ca/)
+    assert.match(listing.fullDescription, /persistent-reminders\.app/)
     assert.ok(listing.title.startsWith('Persistent'))
   }
   // The legacy screenshot mode reads the same English copy the localized publisher sends.

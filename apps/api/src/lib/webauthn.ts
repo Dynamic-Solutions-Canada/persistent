@@ -2,9 +2,17 @@
  * WebAuthn (passkey) relying-party config + challenge handling. The expected
  * challenge for an in-flight registration/authentication is stored in a short
  * httpOnly cookie (prefixed with the flow kind) and verified on finish.
+ *
+ * The relying-party id is fixed for good once passkeys exist: a passkey only ever
+ * works for the id it was created under. When the public address moved to
+ * persistent-reminders.app, the id stayed persistent.dynamic-solutions.ca
+ * (WEBAUTHN_RP_ID), and every web origin outside it is a *related origin*: the API
+ * lists them at /.well-known/webauthn on the id's host, which browsers that support
+ * Related Origin Requests read before letting that origin use the id. A browser that
+ * does not support them refuses the ceremony and the user signs in with an email code.
  */
 import type { Request, Response } from 'express'
-import { androidAppOriginsSetting, clientOrigins } from './env.js'
+import { androidAppOriginsSetting, clientOrigins, env } from './env.js'
 import { logger } from './logger.js'
 import { badRequest } from './http-error.js'
 import { readCookie, writeCookie } from './auth-session.js'
@@ -56,18 +64,54 @@ const androidAppOrigins = (
 
 type ChallengeKind = 'registration' | 'authentication'
 
-/** Relying-party id (hostname) + the allowed origins (web + the native app). */
-export function relyingParty(): { id: string; origins: string[] } {
-  const origins = clientOrigins.map((o) => o.trim()).filter(Boolean)
-  const first = origins[0]
+/** The passkey relying party: its id, every accepted origin, and the related web origins. */
+export interface RelyingParty {
+  /** The relying-party id (a host name) every passkey is created under. */
+  id: string
+  /** Every origin a ceremony may come from: the web origins, then the Android app's. */
+  origins: string[]
+  /** Web origins outside the id's domain, which need /.well-known/webauthn to use it. */
+  relatedOrigins: string[]
+}
+
+/**
+ * Work out the relying party from the configured origins.
+ *
+ * @param webOrigins The browser origins (CLIENT_ORIGIN), first one being the public address.
+ * @param pinnedId The configured relying-party id (WEBAUTHN_RP_ID), or undefined to use the
+ *   first web origin's host name.
+ * @param appOrigins The Android app's `android:apk-key-hash:` origins.
+ * @throws when no web origin is configured, since passkeys then have no id to use.
+ */
+export function buildRelyingParty(
+  webOrigins: string[],
+  pinnedId: string | undefined,
+  appOrigins: string[],
+): RelyingParty {
+  const first = webOrigins[0]
   if (!first)
     throw new Error(
       'CLIENT_ORIGIN must include at least one origin for passkeys.',
     )
+  const id = (pinnedId?.trim() || new URL(first).hostname).toLowerCase()
+
+  // An origin on the id's host or one of its subdomains may use the id directly; any
+  // other origin is only allowed through Related Origin Requests.
+  const relatedOrigins = webOrigins
+    .map((origin) => new URL(origin))
+    .filter((url) => url.hostname !== id && !url.hostname.endsWith(`.${id}`))
+    .map((url) => url.origin)
+
   return {
-    id: new URL(first).hostname,
-    origins: [...origins, ...androidAppOrigins],
+    id,
+    origins: [...webOrigins, ...appOrigins],
+    relatedOrigins,
   }
+}
+
+/** The relying party for this server's configuration. */
+export function relyingParty(): RelyingParty {
+  return buildRelyingParty(clientOrigins, env.WEBAUTHN_RP_ID, androidAppOrigins)
 }
 
 export function setChallengeCookie(

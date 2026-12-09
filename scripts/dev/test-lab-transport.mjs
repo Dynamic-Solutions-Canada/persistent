@@ -1,5 +1,6 @@
 /** Public JSON health through the owned demo container's normal DNS, without host resolver changes. */
 import { execFileSync } from 'node:child_process'
+import { isProductionHost } from './production-hosts.mjs'
 
 /** Fail with a safe transport category; never expose response bodies, cookies or shell output. */
 export function assertPublicDemoHealth(container, origin) {
@@ -9,7 +10,7 @@ export function assertPublicDemoHealth(container, origin) {
     url.protocol !== 'https:' ||
     url.username ||
     url.password ||
-    url.hostname === 'persistent.dynamic-solutions.ca' ||
+    isProductionHost(url.hostname) ||
     url.pathname !== '/' ||
     url.search ||
     url.hash

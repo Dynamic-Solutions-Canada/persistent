@@ -39,10 +39,8 @@ export function DeleteAccountPage() {
           <Stack spacing={1}>
             <Typography level="body-sm">
               1. Open Persistent (Android app or{' '}
-              <Link href="https://persistent.dynamic-solutions.ca">
-                the web app
-              </Link>
-              ) and sign in.
+              <Link href="https://persistent-reminders.app">the web app</Link>)
+              and sign in.
             </Typography>
             <Typography level="body-sm">
               2. Go to <strong>Settings</strong>.

@@ -21,7 +21,7 @@ public partial class UserSettings : ObservableObject
     /// <summary>The hosted Persistent instance the flyout loads. No trailing slash.</summary>
     [ObservableProperty] public partial string ServerUrl { get; set; } = DefaultServerUrl;
 
-    public const string DefaultServerUrl = "https://persistent.dynamic-solutions.ca";
+    public const string DefaultServerUrl = "https://persistent-reminders.app";
 
     public const int DefaultFlyoutWidth = 420;
     public const int DefaultFlyoutHeight = 960;

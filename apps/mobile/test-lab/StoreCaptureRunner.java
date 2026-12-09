@@ -54,7 +54,7 @@ public final class StoreCaptureRunner extends Instrumentation {
                 | android.accessibilityservice.AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             getUiAutomation().setServiceInfo(service);
             String origin = arguments.getString("demoOrigin", "");
-            if (!origin.startsWith("https://") || origin.contains("persistent.dynamic-solutions.ca")) {
+            if (!origin.startsWith("https://") || origin.contains("persistent.dynamic-solutions.ca") || origin.contains("persistent-reminders.app")) {
                 throw new IllegalArgumentException("An isolated HTTPS demo origin is required.");
             }
             phase = "disposable-native-permission-grants";

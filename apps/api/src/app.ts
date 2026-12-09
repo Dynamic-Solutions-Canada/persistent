@@ -20,6 +20,7 @@ import { HttpError } from './lib/http-error.js'
 import { contentSecurityDirectives } from './lib/content-security.js'
 import { describeError, logger } from './lib/logger.js'
 import { looksLikeFilePath, sendMissingFile } from './lib/missing-file.js'
+import { relyingParty } from './lib/webauthn.js'
 import { authRouter } from './routes/auth.js'
 import { remindersRouter } from './routes/reminders.js'
 import { sharesRouter } from './routes/shares.js'
@@ -36,6 +37,21 @@ import {
   analyticsCspSources,
   getClientAnalyticsConfig,
 } from './lib/analytics.js'
+
+/**
+ * The related passkey origins to publish, or none when CLIENT_ORIGIN cannot be read.
+ *
+ * A malformed origin must not stop the whole API from starting: the passkey routes report the
+ * same configuration error when they are used, as they did before this file existed.
+ */
+function relatedPasskeyOrigins(): string[] {
+  try {
+    return relyingParty().relatedOrigins
+  } catch (error) {
+    logger.error('related passkey origins unavailable', describeError(error))
+    return []
+  }
+}
 
 export function createApp() {
   // The analytics origin joins the CSP only when Umami is configured (lib/analytics.ts).
@@ -95,6 +111,27 @@ export function createApp() {
       .status(404)
       .json(localizedError('Not found.', requestLocale(request)))
   })
+
+  // Related Origin Requests: the web origins outside the passkey id's domain that may use its
+  // passkeys (lib/webauthn.ts). Browsers fetch this from the id's host, which this API also
+  // serves, so it is answered on every host. Absent while every origin is inside the domain.
+  // Sent as a Buffer so Express keeps the exact `application/json` type, as for assetlinks.
+  // The browser fetches it on behalf of another site, so it is readable cross-origin: helmet's
+  // default `Cross-Origin-Resource-Policy: same-origin` would otherwise apply, and the list is
+  // public anyway.
+  const relatedOrigins = relatedPasskeyOrigins()
+  if (relatedOrigins.length > 0) {
+    const relatedOriginsBody = Buffer.from(
+      JSON.stringify({ origins: relatedOrigins }),
+    )
+    app.get('/.well-known/webauthn', (_request, response) => {
+      response.setHeader('Content-Type', 'application/json')
+      response.setHeader('Cache-Control', 'public, max-age=300')
+      response.setHeader('Access-Control-Allow-Origin', '*')
+      response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+      response.send(relatedOriginsBody)
+    })
+  }
 
   // In production, serve the built web app from the same origin (no CORS, cookies
   // are first-party). The service worker is served with no-cache so updates land.

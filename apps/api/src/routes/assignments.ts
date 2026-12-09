@@ -13,7 +13,7 @@ import {
 } from '../lib/http-error.js'
 import { notifyRequest } from '../lib/share-requests.js'
 import { buildAssignmentInvitationEmail } from '../lib/share-invitation-email.js'
-import { clientOrigins } from '../lib/env.js'
+import { publicAppUrl } from '../lib/env.js'
 import {
   isEmailConfigured,
   sendCloudflareEmail,
@@ -50,9 +50,7 @@ async function sendAssignmentInvitation(
   ) {
     throw tooManyRequests('Too many invitations sent. Try again later.')
   }
-  const appUrl =
-    clientOrigins[0]?.replace(/\/$/, '') ??
-    'https://persistent.dynamic-solutions.ca'
+  const appUrl = publicAppUrl
   await sendCloudflareEmail({
     to: email,
     ...buildAssignmentInvitationEmail({

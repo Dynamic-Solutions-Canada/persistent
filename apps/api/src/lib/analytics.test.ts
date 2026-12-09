@@ -34,3 +34,16 @@ test('the CSP names the tracker origin only when analytics is on', () => {
   ])
   assert.deepEqual(analyticsCspSources({ CLIENT_ORIGIN: on.CLIENT_ORIGIN }), [])
 })
+
+test('every public address is tracked, so visits to the original host still count', () => {
+  const config = getClientAnalyticsConfig({
+    ...on,
+    CLIENT_ORIGIN:
+      'https://persistent-reminders.app,https://persistent.dynamic-solutions.ca,http://localhost:5173',
+  })
+
+  assert.deepEqual(config?.domains, [
+    'persistent-reminders.app',
+    'persistent.dynamic-solutions.ca',
+  ])
+})

@@ -30,6 +30,11 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   API_PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
+  // The passkey relying-party id (a host name). Existing passkeys are bound to it for good,
+  // so it must not follow the first CLIENT_ORIGIN when the public address moves: production
+  // pins it to the original host, and lib/webauthn.ts lets the other origins use it through
+  // WebAuthn Related Origin Requests. Unset means the first CLIENT_ORIGIN's host name.
+  WEBAUTHN_RP_ID: blankToUndefined(z.string()),
   DEMO_MODE: booleanish,
   // In production a single container can serve the built web app from this dir
   // (same origin as the API). Unset in dev, where Vite serves the web.
@@ -147,6 +152,14 @@ export const androidAppOriginsSetting = renamedSetting(
 export const clientOrigins = env.CLIENT_ORIGIN.split(',')
   .map((value) => value.trim())
   .filter(Boolean)
+
+/**
+ * The public address of the web app (the first CLIENT_ORIGIN, without a trailing slash), for
+ * links in emails. Falls back to the local dev address when none is configured.
+ */
+export const publicAppUrl = (
+  clientOrigins[0] ?? 'http://localhost:5173'
+).replace(/\/$/, '')
 
 export const isProduction = env.NODE_ENV === 'production'
 /** Demo mode returns sign-in codes in the response; never enable in production. */

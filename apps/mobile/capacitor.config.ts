@@ -28,7 +28,9 @@ const config: CapacitorConfig = {
   appName: 'Persistent',
   webDir: '../web/dist',
   server: {
-    url: devUrl ?? 'https://persistent.dynamic-solutions.ca',
+    // Must equal LaunchOrigin.PUBLIC_ORIGIN: an install signed in on the original address keeps
+    // loading it until it signs out (android-plugin/LaunchOrigin.kt).
+    url: devUrl ?? 'https://persistent-reminders.app',
     cleartext: Boolean(devUrl?.startsWith('http:')),
   },
   android: {

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { assertPublicDemoHealth } from './test-lab-transport.mjs'
+import { isProductionHost } from './production-hosts.mjs'
 
 /** A disabled billing account is the enforceable boundary, not an estimated daily quota. */
 export function assertFreeProject(billingEnabled) {
@@ -134,7 +135,7 @@ async function main() {
     origin.protocol !== 'https:' ||
     origin.username ||
     origin.password ||
-    origin.hostname === 'persistent.dynamic-solutions.ca' ||
+    isProductionHost(origin.hostname) ||
     origin.pathname !== '/' ||
     origin.search ||
     origin.hash

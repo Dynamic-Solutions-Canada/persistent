@@ -4,7 +4,7 @@
   "private": true,
   "description": "Persistent Linux tray application",
   "author": "Dynamic Solutions Canada",
-  "homepage": "https://persistent.dynamic-solutions.ca",
+  "homepage": "https://persistent-reminders.app",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "desktopName": "ca.persistent.desktop.desktop",

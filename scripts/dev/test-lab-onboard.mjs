@@ -4,6 +4,7 @@ import { createApp } from '../../apps/api/dist/app.js'
 import { announcements } from '../../apps/api/dist/lib/announcements.js'
 import { prisma } from '../../apps/api/dist/lib/prisma.js'
 import { fetchAfterDnsPropagation } from './test-lab-transport.mjs'
+import { isProductionHost } from './production-hosts.mjs'
 import {
   assertSyntheticAccounts,
   DEMO_EMAIL,
@@ -28,7 +29,7 @@ if (externalOrigin) {
     parsed.pathname !== '/' ||
     parsed.search ||
     parsed.hash ||
-    parsed.hostname === 'persistent.dynamic-solutions.ca'
+    isProductionHost(parsed.hostname)
   ) {
     throw new Error(
       'Public onboarding requires the isolated credential-free HTTPS origin.',

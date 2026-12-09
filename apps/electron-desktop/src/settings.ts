@@ -33,7 +33,7 @@ export interface LinuxSettings {
   x?: number
   y?: number
 }
-export const DEFAULT_SERVER = 'https://persistent.dynamic-solutions.ca'
+export const DEFAULT_SERVER = 'https://persistent-reminders.app'
 const DEFAULTS: LinuxSettings = {
   server: DEFAULT_SERVER,
   notifications: false,

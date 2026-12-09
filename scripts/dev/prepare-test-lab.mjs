@@ -8,6 +8,7 @@ import {
 } from 'node:fs'
 import { resolve, join, basename } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { isProductionHost } from './production-hosts.mjs'
 
 const source = resolve('apps/mobile/android')
 const destination = resolve(
@@ -28,7 +29,7 @@ if (
   parsed.pathname !== '/' ||
   parsed.search ||
   parsed.hash ||
-  parsed.hostname === 'persistent.dynamic-solutions.ca'
+  isProductionHost(parsed.hostname)
 ) {
   throw new Error(
     'Use a credential-free isolated HTTPS demo origin, never production.',

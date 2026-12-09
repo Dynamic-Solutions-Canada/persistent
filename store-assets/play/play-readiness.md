@@ -291,7 +291,7 @@ parties, the user-configured escalation contact, retention, and deletion.
 Contact address is `contact@dynamic-solutions.ca` — use the same one on the Play
 listing, since Google verifies it routes.
 
-Listing URL: `https://persistent.dynamic-solutions.ca/privacy`
+Listing URL: `https://persistent-reminders.app/privacy`
 
 ## 4. Account deletion ✅ DONE
 
@@ -310,7 +310,7 @@ account survives all three.
 You can now truthfully tick "users can request data deletion" in Data Safety.
 
 Play also wants a **public deletion URL**, which it fetches without a session:
-`https://persistent.dynamic-solutions.ca/delete-account`
+`https://persistent-reminders.app/delete-account`
 (`apps/web/src/pages/DeleteAccountPage.tsx`, routed ahead of the auth gate like
 `/privacy`). It states what is deleted, walks through Settings → Delete account,
 and gives an email fallback for anyone who can't sign in.
@@ -491,7 +491,7 @@ GitHub, and never reuse one.
 ## 8. Smaller things 🟢
 
 - `android:allowBackup` is **`false`**, set by `setup-android.mjs` (the Capacitor template ships `true`, and the generated project is gitignored, so it has to be patched rather than edited). Every reminder lives on the server and the app re-syncs from it, so a Google backup only duplicated cloud data the account already held while adding a Data Safety obligation and a second copy of reminder content. Cloud backup only: device-to-device transfer on API 31+ is `android:dataExtractionRules`, left alone because a phone-to-phone copy never reaches Google. **Takes effect in the next build, not in versionCode 47.**
-- The WebView loads the live site from `persistent.dynamic-solutions.ca`. This is allowed, and the substantial native alarm plugin clears Play's minimum-functionality bar comfortably — but it means **a server-side web change alters shipped app behavior without review.** Keep the hosted UI consistent with what you declared.
+- The WebView loads the live site from `persistent-reminders.app` (installs signed in before the move keep `persistent.dynamic-solutions.ca` until they sign out). This is allowed, and the substantial native alarm plugin clears Play's minimum-functionality bar comfortably — but it means **a server-side web change alters shipped app behavior without review.** Keep the hosted UI consistent with what you declared.
 - Content rating questionnaire: the escalation email is a one-way system message, not user-to-user chat, so "users can communicate" is reasonably **no**.
 
 ---

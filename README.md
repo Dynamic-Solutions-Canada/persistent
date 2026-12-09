@@ -17,7 +17,7 @@
 <p align="center">
   <a href="https://github.com/Dynamic-Solutions-Canada/persistent/releases?q=Linux&amp;expanded=true"><img src="assets/badges/linux.svg" alt="Download Persistent for Linux (AppImage)" height="56" align="middle"></a>
   &nbsp;
-  <a href="https://persistent.dynamic-solutions.ca"><img src="assets/badges/web.svg" alt="Open the Persistent web app in your browser" height="56" align="middle"></a>
+  <a href="https://persistent-reminders.app"><img src="assets/badges/web.svg" alt="Open the Persistent web app in your browser" height="56" align="middle"></a>
 </p>
 
 <!-- The main image is the Microsoft Store hero (README-2); the row below uses the Play listing's synthetic-data screenshots. -->
@@ -46,7 +46,7 @@ Most reminder apps fire once and are easy to swipe away. Persistent keeps coming
 - **On every device:** Android, Windows, Linux and the web, in sync on one account, in seven languages.
 - **Simple sign-in:** an email code, a passkey or Google. No password to forget.
 - **Make it yours:** light and dark themes that follow your device, plus color palettes and optional doodle backgrounds.
-- **Your data stays yours:** no ads or third-party trackers. The apps collect no telemetry; the web app counts visits with cookieless, self-hosted analytics, and the service keeps only aggregate usage counts. Download or delete your data any time in **Settings > Account**; see the [privacy policy](https://persistent.dynamic-solutions.ca/privacy).
+- **Your data stays yours:** no ads or third-party trackers. The apps collect no telemetry; the web app counts visits with cookieless, self-hosted analytics, and the service keeps only aggregate usage counts. Download or delete your data any time in **Settings > Account**; see the [privacy policy](https://persistent-reminders.app/privacy).
 
 ## Get it
 
@@ -85,7 +85,7 @@ Mark the download executable and run it. Use `--install` to add a user-level app
 
 ### Web
 
-Open [persistent.dynamic-solutions.ca](https://persistent.dynamic-solutions.ca) in any browser and sign up free. It installs as a web app, with the same account and live data as every other device. For alerts, add the Android, Windows or Linux app.
+Open [persistent-reminders.app](https://persistent-reminders.app) in any browser and sign up free. It installs as a web app, with the same account and live data as every other device. For alerts, add the Android, Windows or Linux app.
 
 ## Developers
 

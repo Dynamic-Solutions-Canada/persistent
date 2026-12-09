@@ -42,7 +42,7 @@ test('settings discard unbounded and unknown web fields without persisting secre
     sessionCookie: 'secret',
     placement: 'unknown',
   })
-  assert.equal(settings.server, 'https://persistent.dynamic-solutions.ca')
+  assert.equal(settings.server, 'https://persistent-reminders.app')
   assert.equal(settings.notifications, false)
   assert.equal(settings.width, 420)
   assert.equal('sessionCookie' in settings, false)

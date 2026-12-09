@@ -43,7 +43,7 @@ public final class NativeCaptureProbe {
         instrumentation = InstrumentationRegistry.getInstrumentation();
         device = UiDevice.getInstance(instrumentation);
         String origin = InstrumentationRegistry.getArguments().getString("demoOrigin", "");
-        if (!origin.matches("https://[a-zA-Z0-9.-]+") || origin.contains("persistent.dynamic-solutions.ca")
+        if (!origin.matches("https://[a-zA-Z0-9.-]+") || origin.contains("persistent.dynamic-solutions.ca") || origin.contains("persistent-reminders.app")
             || !"ca.persistent.app".equals(instrumentation.getTargetContext().getPackageName())) {
             throw new IllegalArgumentException("Disposable isolated demo required.");
         }

@@ -44,8 +44,8 @@ includes the real status area and gesture bar, with no unrelated notification ic
 - **Tags:** Reminders, To-Do Lists, Productivity
 - **Content rating and audience:** preserve the current declarations unless the actual questionnaire and product behavior require a change. Sharing, assignment invitations and user-authored escalation emails must be evaluated against the exact questions; localization alone does not change the answers.
 - **Contact email:** `contact@dynamic-solutions.ca` (required, publicly displayed — same address as the privacy policy)
-- **Privacy policy URL:** `https://persistent.dynamic-solutions.ca/privacy`
-- **Account deletion URL** (Data safety → _Provide a way for users to request account deletion_): `https://persistent.dynamic-solutions.ca/delete-account` — resolves signed out, explains the in-app route and gives an email fallback
+- **Privacy policy URL:** `https://persistent-reminders.app/privacy`
+- **Account deletion URL** (Data safety → _Provide a way for users to request account deletion_): `https://persistent-reminders.app/delete-account` — resolves signed out, explains the in-app route and gives an email fallback
 - **Ads:** No
 - **In-app purchases:** No
 

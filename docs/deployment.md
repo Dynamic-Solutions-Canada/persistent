@@ -1,6 +1,6 @@
 # Deployment
 
-How the production service at `persistent.dynamic-solutions.ca` is run, configured and looked after. Development is in [development](development.md); the parts of the system are in [ARCHITECTURE.md](../ARCHITECTURE.md).
+How the production service at `persistent-reminders.app` is run, configured and looked after. Development is in [development](development.md); the parts of the system are in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## The server
 
@@ -22,6 +22,24 @@ The `Image Check` workflow builds the production image on every change that affe
 Each deploy labels the image with the commit and release it was built from (`org.opencontainers.image.revision` and `.version`): the deploy script exports `DEPLOY_REVISION` and `DEPLOY_VERSION` (the root `package.json` version, which the `release` skill keeps equal to the web app's), and `compose.server.yml` passes them to the build. `docker inspect persistent-api` shows what is running.
 
 The nginx site file is the tracked `nginx.server.conf`, which the deploy installs as `conf.d/persistent.conf` in the shared nginx container. It includes the shared proxy's `cloudflare-real-ip.inc` and `proxy-headers.inc` (from the private apps-nginx repo), so the API sees the visitor's address and `X-Forwarded-Proto: https`; those files must already be on the server, or the deploy's `nginx -t` fails and the old site file is restored.
+
+## Addresses
+
+`persistent-reminders.app` is the public address; `www.persistent-reminders.app` redirects to it. Both are proxied Cloudflare records in the `persistent-reminders.app` zone, pointing at `apps.dynamic-solutions.ca` like the other products on the server.
+
+`persistent.dynamic-solutions.ca`, the original address, is served identically and never redirected, for two reasons:
+
+- **Installed apps still load it.** Android builds before the move have it built in, and later ones keep loading it for an install signed in there until it signs out (`LaunchOrigin` in `apps/mobile/android-plugin`); Windows and Linux installs keep the server address they saved. Every native host treats another host as an external link, so a redirect would open the browser instead of the app.
+- **It is the passkey domain.** Passkeys stay bound to the RP ID they were created under, so `WEBAUTHN_RP_ID` stays `persistent.dynamic-solutions.ca` and the new address uses it through Related Origin Requests ([auth architecture](auth-architecture.md)). Android also checks `assetlinks.json` on that host. Keep the host, its DNS record and `WEBAUTHN_RP_ID` for as long as any passkey exists.
+
+The server's `.env` therefore lists both origins, the public one first, since email links use it:
+
+```bash
+CLIENT_ORIGIN=https://persistent-reminders.app,https://persistent.dynamic-solutions.ca
+WEBAUTHN_RP_ID=persistent.dynamic-solutions.ca
+```
+
+Set `WEBAUTHN_RP_ID` before, or in the same deploy as, moving the new address to the front of `CLIENT_ORIGIN`; otherwise the RP ID follows the first origin and every existing passkey stops working.
 
 ## How production config reaches the container
 
@@ -80,7 +98,7 @@ The Windows and Android apps open the page in the default browser (an Android ap
 
 ### Account deletion
 
-A user deletes their account from **Settings > Account** in any app, or from the public page at `https://persistent.dynamic-solutions.ca/delete-account`, which store listings link to. Deletion asks the user to type their email address, is immediate, and cannot be undone: there is no soft-delete or restore window.
+A user deletes their account from **Settings > Account** in any app, or from the public page at `https://persistent-reminders.app/delete-account`, which store listings link to. Deletion asks the user to type their email address, is immediate, and cannot be undone: there is no soft-delete or restore window.
 
 Deleting the account removes, in one transaction, the user and everything that cascades from it: sessions, passkeys, reminders, occurrences, push registrations, shares and share requests the user created or received, and their sign-in codes. What remains afterwards:
 

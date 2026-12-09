@@ -1,7 +1,7 @@
 import { recipientEmailLocale } from './email-locale.js'
 /** Email invitations and verified-account claiming for reminder sharing. */
 import { prisma } from './prisma.js'
-import { clientOrigins } from './env.js'
+import { publicAppUrl } from './env.js'
 import { isEmailConfigured, sendCloudflareEmail } from './cloudflare-email.js'
 import { HttpError, tooManyRequests } from './http-error.js'
 import { broadcast } from './realtime.js'
@@ -31,8 +31,7 @@ export async function sendShareInvitation(input: {
     throw tooManyRequests('Too many invitations sent. Try again later.')
   }
 
-  const appUrl =
-    clientOrigins[0]?.replace(/\/$/, '') ?? 'https://persistent.app'
+  const appUrl = publicAppUrl
   await sendCloudflareEmail({
     to: input.email,
     ...buildShareInvitationEmail({

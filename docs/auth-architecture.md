@@ -36,8 +36,14 @@ required`), so `authenticate/options` → `startAuthentication` →
   starts a normal session — the same cookie as the email flow.
 - The in-flight challenge is held in a short HttpOnly cookie
   (`persistent_pk_challenge`), validated on verify.
-- **Relying party**: RP ID + allowed origins derive from `CLIENT_ORIGIN`
-  (hostname = RP ID). The native app's origin is `android:apk-key-hash:<…>` (not
+- **Relying party**: the allowed origins are `CLIENT_ORIGIN`; the RP ID is
+  `WEBAUTHN_RP_ID`, or the first origin's hostname when that is unset. Production
+  pins it to `persistent.dynamic-solutions.ca`, the original address, because a
+  passkey only ever works for the RP ID it was created under. Web origins outside
+  that domain (`persistent-reminders.app`) use it through WebAuthn Related Origin
+  Requests: the API serves `/.well-known/webauthn` listing them, and Chrome, Edge
+  and Safari check it before the ceremony. A browser without support refuses the
+  passkey, and the user signs in by email code. The native app's origin is `android:apk-key-hash:<…>` (not
   the https URL), so that origin is also accepted (`ANDROID_APP_ORIGINS` in
   `webauthn.ts`, kept in sync with the cert in `assetlinks.json`). The login UI
   offers passkey first, with email as fallback.
@@ -45,7 +51,8 @@ required`), so `authenticate/options` → `startAuthentication` →
 In optional Devkit host mode, `CLIENT_ORIGIN` lists the checkout's configured
 origins, with the preferred origin first. The default is the derived `*.localhost`
 URL; a machine can add a secondary domain and prefer its remote URL while retaining
-localhost for CORS. WebAuthn derives its relying-party id from the first origin.
+localhost for CORS. WebAuthn derives its relying-party id from the first origin
+unless `WEBAUTHN_RP_ID` is set.
 A passkey registered for another hostname does not become valid merely because a
 database snapshot copied its credential row. Sign in by email code when switching
 development domains. Remote passkey use requires browser-trusted HTTPS.

@@ -17,12 +17,14 @@ import android.text.TextUtils;
 import android.view.Window;
 import androidx.core.view.WindowCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.CapConfig;
 import ca.persistent.app.alarm.AlarmPlugin;
 import ca.persistent.app.alarm.AlarmReceiver;
 import ca.persistent.app.alarm.PendingNavStore;
 import ca.persistent.app.alarm.RequestNotifier;
 import ca.persistent.app.alarm.PasskeyPlugin;
 import ca.persistent.app.alarm.GoogleAuthPlugin;
+import ca.persistent.app.alarm.LaunchConfig;
 import ca.persistent.app.alarm.WebViewSystemInsets;
 
 public class MainActivity extends BridgeActivity {
@@ -35,6 +37,12 @@ public class MainActivity extends BridgeActivity {
         // registers nothing (see flavor/*/FlavorPlugins.java). UpdatePlugin cannot
         // be named here because it is not compiled into the play flavor.
         FlavorPlugins.register(this);
+        // An install still signed in on the original address keeps loading it (LaunchOrigin);
+        // BridgeActivity builds the bridge from this field during super.onCreate.
+        CapConfig launchConfig = LaunchConfig.INSTANCE.legacyOriginConfig(this);
+        if (launchConfig != null) {
+            config = launchConfig;
+        }
         super.onCreate(savedInstanceState);
         drawEdgeToEdge();
         WebViewSystemInsets.attach(getBridge());
