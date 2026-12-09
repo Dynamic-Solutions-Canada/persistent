@@ -1,6 +1,7 @@
 /**
  * Notifications tab: how hard the reminder nags (notification vs alarm), the
- * re-sound interval, which tones it uses, and where it sits in the Android shade.
+ * re-sound interval, which tones it uses, where it sits in the Android shade, and
+ * whether this person's Done asks to be confirmed.
  * All of it describes a firing, so a note — which never has one — gets an
  * explanation instead.
  */
@@ -10,6 +11,7 @@ import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import FormControl from '@mui/joy/FormControl'
 import FormLabel from '@mui/joy/FormLabel'
+import Checkbox from '@mui/joy/Checkbox'
 import { ChoiceButton, ChoiceRow } from '../../components/ChoiceRow.js'
 import {
   persistenceLevels,
@@ -35,9 +37,15 @@ const SHADE_PROMINENCE_LABELS: Record<ShadeProminence, string> = {
 export function NotificationsTab({
   form,
   set,
+  ownsDone,
 }: {
   form: FormState
   set: <K extends keyof FormState>(key: K, value: FormState[K]) => void
+  /**
+   * The person editing is the one whose Done this form's `confirmDone` governs.
+   * False while assigning to someone else, where the control is left out.
+   */
+  ownsDone: boolean
 }) {
   useTranslation()
   return (
@@ -107,6 +115,28 @@ export function NotificationsTab({
                 )}
         </Typography>
       </FormControl>
+
+      {ownsDone && (
+        <FormControl>
+          <Checkbox
+            label={tr('Confirm before marking done')}
+            checked={form.confirmDone}
+            onChange={(e) => set('confirmDone', e.target.checked)}
+          />
+          <Typography level="body-xs" sx={{ mt: 0.5 }}>
+            {tr('Only changes your own Done for this reminder.')}
+          </Typography>
+          <Typography level="body-xs" sx={{ mt: 0.5 }}>
+            {form.confirmDone
+              ? tr(
+                  "Done asks you to confirm first, so a stray tap can't clear this reminder.",
+                )
+              : tr(
+                  'One tap on Done completes this reminder. A checklist with items left still asks first.',
+                )}
+          </Typography>
+        </FormControl>
+      )}
     </Stack>
   )
 }

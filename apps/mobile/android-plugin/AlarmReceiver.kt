@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 
 /**
  * Receives the AlarmManager fire (and the notification "Done"/"Snooze" actions)
@@ -39,6 +40,10 @@ class AlarmReceiver : BroadcastReceiver() {
                     putExtra("shadeProminence", spec.shadeProminence)
                     putExtra("unscheduled", spec.unscheduled)
                     putExtra("editedAtMs", spec.editedAtMs)
+                    // Carried so the service's copy of this spec keeps it: a native
+                    // snooze writes that copy back to the store, and a dropped value
+                    // would quietly turn the confirmation back on until the next sync.
+                    putExtra("confirmDone", spec.confirmDone)
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     context.startForegroundService(serviceIntent)
@@ -55,7 +60,15 @@ class AlarmReceiver : BroadcastReceiver() {
                 // First tap on the notification's "Done": do NOT ack yet. Swap the
                 // notification into a confirm state (Confirm done / Not yet) so an
                 // accidental pocket tap can't dismiss the nag. The alarm keeps ringing.
-                AlarmService.promptConfirm(context, occurrenceId)
+                //
+                // Unless this person turned the confirmation off for the reminder:
+                // then the one tap completes it, held only to the double-tap guard
+                // (the row below slides under the same finger once this one clears).
+                if (AlarmStore.confirmsDone(context, occurrenceId)) {
+                    AlarmService.promptConfirm(context, occurrenceId)
+                } else if (SingleTapDoneGuard.accept(SystemClock.elapsedRealtime())) {
+                    AlarmService.markDone(context, occurrenceId)
+                }
             }
             ACTION_CONFIRM -> {
                 // The deliberate second tap (or the full-screen alarm activity's Done):

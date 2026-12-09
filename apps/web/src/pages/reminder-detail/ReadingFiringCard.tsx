@@ -11,7 +11,11 @@ import Box from '@mui/joy/Box'
 import Stack from '@mui/joy/Stack'
 import Card from '@mui/joy/Card'
 import Typography from '@mui/joy/Typography'
-import { uncheckedTodoCount, type Occurrence } from '@persistent/shared'
+import {
+  doneNeedsConfirm,
+  uncheckedTodoCount,
+  type Occurrence,
+} from '@persistent/shared'
 import {
   useAckOccurrence,
   useSilenceOccurrence,
@@ -122,6 +126,7 @@ export function ReadingFiringCard({
                 reminder,
                 occurrence.checkedItemIds,
               )}
+              confirm={doneNeedsConfirm(reminder, occurrence.checkedItemIds)}
               onDone={() => ack.mutate({ id: occurrence.id, arg: undefined })}
               doneLoading={ack.isPending}
               onSnooze={onSnooze}

@@ -51,11 +51,31 @@ export const sessionUserSchema = z.object({
   timeZone: z.string(),
   /** Optional for profiles written by older servers and offline clients. */
   emailLanguage: localeSchema.optional(),
+  /** What a new reminder's double-confirm starts as. Absent (older server) means on. */
+  confirmDoneDefault: z.boolean().optional(),
   // Older clients and saved profiles omit this; omission grants no admin access.
   isAdmin: z.boolean().optional(),
   createdAt: z.iso.datetime(),
 })
 export type SessionUser = z.infer<typeof sessionUserSchema>
+
+/**
+ * Body for PATCH /api/auth/preferences: the account-owned preferences, each
+ * changed only by an explicit authenticated write. A request names the ones it is
+ * changing and leaves the rest alone.
+ */
+export const accountPreferencesInputSchema = z
+  .object({
+    emailLanguage: localeSchema,
+    confirmDoneDefault: z.boolean(),
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'Name at least one preference to change.',
+  })
+export type AccountPreferencesInput = z.infer<
+  typeof accountPreferencesInputSchema
+>
 
 /** Response for /api/auth/me and successful verify-code. */
 export const authStateSchema = z.object({

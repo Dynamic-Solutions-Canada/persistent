@@ -81,6 +81,11 @@ model User {
   timeZone    String   @default("UTC")
   /// Explicit account email language; independent of per-device interface language.
   emailLanguage String @default("en-US")
+  /// What a NEW reminder's `confirmDone` starts as when its creator states no
+  /// choice: the editor's toggle, an assistant's `create_reminder`, an accepted
+  /// assignment. Account-wide rather than per device, so a reminder created
+  /// anywhere starts the way the user asked. Never rewrites existing reminders.
+  confirmDoneDefault Boolean @default(true)
   /// Read-only aggregate administration. Never editable through profile APIs.
   isAdmin     Boolean  @default(false)
   createdAt   DateTime @default(now())
@@ -198,6 +203,11 @@ model Reminder {
   /// text, and a fresh firing starts with nothing ticked, so hiding hides nothing
   /// until the user ticks something again.
   hideCheckedItems Boolean @default(false)
+  /// Done asks "Confirm done / Not yet" before it acknowledges (the two-tap guard
+  /// against a stray tap, docs/notification-behavior.md §1). False lets one tap
+  /// complete a firing. The OWNER's own choice: a share recipient has theirs on
+  /// `ReminderShare.confirmDone`. Never changes what nags or when.
+  confirmDone Boolean @default(true)
 
   persistence          PersistenceLevel @default(PERSISTENT)
   /// null = no repeating sound; otherwise seconds between sound repeats.
@@ -248,6 +258,10 @@ model Reminder {
 model ReminderShare {
   /// Personal display preference; never copied from subsequent owner edits.
   shadeProminence ShadeProminence @default(INHERIT)
+  /// This recipient's own `Reminder.confirmDone`. Personal like the prominence
+  /// above: a guard against a person's own stray taps is theirs to keep or drop,
+  /// and an owner's edit never overwrites it.
+  confirmDone Boolean @default(true)
   /// Creator of this grant. Null on legacy grants or after inviter account deletion.
   invitedById String?
   invitedBy User? @relation("ShareInviter", fields: [invitedById], references: [id], onDelete: SetNull)

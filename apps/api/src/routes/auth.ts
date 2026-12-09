@@ -24,7 +24,7 @@ import type {
 } from '@simplewebauthn/server'
 import { OAuth2Client } from 'google-auth-library'
 import {
-  accountLanguageInputSchema,
+  accountPreferencesInputSchema,
   deleteAccountSchema,
   googleLoginSchema,
   passkeyListResponseSchema,
@@ -233,11 +233,20 @@ authRouter.get('/me/export', async (request, response) => {
   logger.info('account exported', { userId })
 })
 
-/** Update only the authenticated account's explicit email language. */
+/** Update the authenticated account's own preferences, only the ones the body names. */
 authRouter.patch('/preferences', async (request, response) => {
   const userId = requireUserId(request)
-  const parsed = accountLanguageInputSchema.safeParse(request.body)
-  if (!parsed.success) throw badRequest('Choose a supported email language.')
+  const parsed = accountPreferencesInputSchema.safeParse(request.body)
+  if (!parsed.success) {
+    // The language is the one field a person can get wrong; anything else is a
+    // malformed request from a broken client, so it gets the generic text.
+    const language = parsed.error.issues.some(
+      (issue) => issue.path[0] === 'emailLanguage',
+    )
+    throw badRequest(
+      language ? 'Choose a supported email language.' : 'Request failed.',
+    )
+  }
   const user = await prisma.user.update({
     where: { id: userId },
     data: parsed.data,

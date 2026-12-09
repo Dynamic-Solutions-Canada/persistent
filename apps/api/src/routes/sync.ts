@@ -78,7 +78,7 @@ syncRouter.get('/occurrences', async (request, response) => {
           user: { select: { timeZone: true } },
           shares: {
             where: { recipientId: userId },
-            select: { shadeProminence: true },
+            select: { shadeProminence: true, confirmDone: true },
           },
         },
       },

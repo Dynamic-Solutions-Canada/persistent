@@ -159,6 +159,9 @@ class FcmService : MessagingService() {
             putExtra("shadeProminence", spec.shadeProminence)
             putExtra("unscheduled", spec.unscheduled)
             putExtra("editedAtMs", spec.editedAtMs)
+            // Always true here: a push does not carry the setting, so a firing
+            // learned from one confirms until a sync says otherwise.
+            putExtra("confirmDone", spec.confirmDone)
         }
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)

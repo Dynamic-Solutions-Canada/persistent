@@ -54,7 +54,10 @@ it from becoming the mistake:
 - The one user-facing rule it owns is the **two-tap Done**
   (`docs/notification-behavior.md` §1), implemented by replacing the toast with a
   confirm variant. A toast surface that acked on first click would diverge from
-  every other surface, which is the thing that must never happen.
+  every other surface, which is the thing that must never happen. The one case
+  where it does ack on the first click is when the server's projection says so
+  (`confirmDone: false`, the person's own setting for that reminder), which every
+  surface honours alike; the host never works that out for itself.
 
 The widget receives at most four already-selected, already-formatted Upcoming
 rows through the bridge. Its shared C# contract contains only display strings,

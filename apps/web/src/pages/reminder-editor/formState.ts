@@ -96,6 +96,8 @@ export interface FormState {
   /** This reminder's own tones; each null leaves that one to the device's setting. */
   sounds: ReminderSounds
   shadeProminence: ShadeProminence
+  /** This person's own Done asks to be confirmed (`Reminder.confirmDone`). */
+  confirmDone: boolean
   escalate: boolean
   escalateMode: 'after' | 'at'
   escalateAfterMinutes: string
@@ -117,10 +119,12 @@ export function defaultKindForType(type: ReminderType): ScheduleKind {
 /**
  * A blank form. `note` starts it as a note (When "never"), for the note editor;
  * everything else still defaults so the form stays one shape for both.
+ * `confirmDone` is the account's default for new reminders (Settings > Account).
  */
 export function emptyForm({
   note = false,
-}: { note?: boolean } = {}): FormState {
+  confirmDone = true,
+}: { note?: boolean; confirmDone?: boolean } = {}): FormState {
   return {
     title: '',
     details: '',
@@ -143,6 +147,7 @@ export function emptyForm({
     soundIntervalMinutes: 0, // 0 = sound once (no re-sound)
     sounds: noReminderSounds(),
     shadeProminence: 'INHERIT',
+    confirmDone,
     escalate: false,
     escalateMode: 'after',
     escalateAfterMinutes: '15',
@@ -346,6 +351,7 @@ export function toInput(form: FormState): ReminderInput {
         : null,
     sounds: form.sounds,
     shadeProminence: form.shadeProminence,
+    confirmDone: form.confirmDone,
     // ALARM already rings continuously, so escalation doesn't apply there.
     escalateAfterMinutes:
       escalating && form.escalateMode === 'after'
@@ -436,6 +442,7 @@ export function fromReminder(reminder: Reminder): FormState {
         : 0,
     sounds: reminder.sounds,
     shadeProminence: reminder.shadeProminence,
+    confirmDone: reminder.confirmDone,
     escalate:
       reminder.escalateAfterMinutes != null || reminder.escalateAtTime != null,
     escalateMode: reminder.escalateAtTime != null ? 'at' : 'after',

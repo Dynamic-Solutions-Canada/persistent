@@ -106,6 +106,7 @@ function reminder(
     endDate: null,
     checkedItemIds: [],
     hideCheckedItems: false,
+    confirmDone: true,
     lastOccurrence: null,
     shareCount: 0,
     invitationCount: 0,
@@ -277,4 +278,20 @@ test('a count above the kind cap saves as the cap', () => {
     form({ when: 'scheduled', kind: 'yearly', every: '99' }),
   )
   assert.equal(input.schedule.every, 25)
+})
+
+test('the Done confirmation choice round-trips and starts from the account default', () => {
+  // A new reminder takes whatever Settings > Account says; unset means on.
+  assert.equal(emptyForm().confirmDone, true)
+  assert.equal(emptyForm({ confirmDone: false }).confirmDone, false)
+
+  const saved = reminder(
+    { kind: 'none', timesOfDay: [] },
+    { confirmDone: false },
+  )
+  const loaded = fromReminder(saved)
+  assert.equal(loaded.confirmDone, false)
+  assert.equal(toInput(loaded).confirmDone, false)
+  // Turning it back on is an edit like any other.
+  assert.equal(isFormDirty(loaded, { ...loaded, confirmDone: true }), true)
 })

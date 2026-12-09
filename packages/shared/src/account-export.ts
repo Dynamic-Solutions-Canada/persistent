@@ -45,6 +45,7 @@ export const accountExportReminderSchema = z.object({
   schedule: stored,
   checkedItems: stored,
   hideCheckedItems: z.boolean(),
+  confirmDone: z.boolean(),
   persistence: z.string(),
   soundIntervalSeconds: z.number().int().nullable(),
   sounds: stored,
@@ -73,6 +74,7 @@ export const accountExportSharedWithMeSchema = z.object({
   ownerEmail: z.string(),
   sharedAt: timestamp,
   shadeProminence: z.string(),
+  confirmDone: z.boolean(),
   alerts: z.array(
     z.object({
       scheduledFor: timestamp,
@@ -103,6 +105,7 @@ export const accountExportSchema = z.object({
     displayName: z.string().nullable(),
     timeZone: z.string(),
     emailLanguage: z.string(),
+    confirmDoneDefault: z.boolean(),
     createdAt: timestamp,
   }),
   reminders: z.array(accountExportReminderSchema),

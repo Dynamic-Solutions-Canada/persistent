@@ -72,6 +72,11 @@ export interface ScheduledAlarm {
    * which orders it within its shade stack (visual only).
    */
   editedAtMs: number
+  /**
+   * Whether Done asks "Confirm done / Not yet" before it acknowledges, already
+   * resolved by the server for this device's user (`deviceAlarmSchema.confirmDone`).
+   */
+  confirmDone: boolean
 }
 
 export interface AlarmPluginPlugin {

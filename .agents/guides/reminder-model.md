@@ -33,6 +33,8 @@ on `Reminder.checkedItems`, and the server clears them when it gains a schedule.
 follows the user across devices; it never changes notification content or the
 persistence guarantee.
 
+`Reminder.confirmDone` is whether the owner's Done asks "Confirm done / Not yet" first (on by default). A share recipient's own choice is `ReminderShare.confirmDone`, and `User.confirmDoneDefault` is what a new reminder starts as when its creator states no choice. Read the setting through `doneNeedsConfirm` in `packages/shared`, never the column: a checklist with unticked items always confirms. The rules are in `docs/notification-behavior.md` §1.
+
 ## Repeat rules
 
 The editor's Repeat row offers No repeat, Daily, Weekly, Monthly and Yearly, and each repeating kind takes an "every N" count (`Schedule.every`, absent meaning 1, capped per kind by `EVERY_MAX`) instead of more buttons (GitHub issue #43). Every cycle counts from `startDate`: every N days from that day and every N years on its month and day. Every N weeks and months count from the week or month holding the first chosen day on or after it, so a reminder made after this week's or month's chosen day has passed does not wait a whole extra cycle. Weeks begin on `weekStart`, the editor's locale week start saved with the reminder, because the server has no locale. A day a month or year lacks (the 31st, Feb 29) is skipped, never clamped, and the editor says so. The legacy `interval` and `custom` kinds stay readable and fire as before, but the editor opens them as Daily and Weekly and saves them in that form.
@@ -54,7 +56,7 @@ Notes cannot acquire live occurrences through undo.
 
 Shared reminders keep creator-owned firings and give every participant edit and
 completion access. Members use the same reading-view checklist and firing actions
-as owners. Snooze, de-escalation, and shade prominence are personal; checklist
+as owners. Snooze, de-escalation, shade prominence and the Done confirmation are personal; checklist
 progress and Done are shared. Sharing with an existing account sends a request
 (`ShareRequest`) that grants nothing until accepted; an assignment to one waits
 in `REQUESTED` the same way. Every current member can invite another person.

@@ -18,7 +18,7 @@ on code requests; capped verify attempts per code.
 
 ## Language preferences
 
-`POST /api/auth/request-code` optionally accepts a supported device `locale` for that verification email without changing the account preference. `PATCH /api/auth/preferences` validates the shared account-language schema and updates only the authenticated user's `emailLanguage`; existing accounts default to English. Invitation and escalation delivery reads only the exact recipient address's language preference, with English fallback for unknown recipients. It never returns an existence signal or borrows the sender's language. Interface/region choices are per device and available before sign-in. See [localization](localization.md) for the separate contracts.
+`POST /api/auth/request-code` optionally accepts a supported device `locale` for that verification email without changing the account preference. `PATCH /api/auth/preferences` validates the shared account-preferences schema and updates only the authenticated user's own `emailLanguage` and `confirmDoneDefault` (whether a new reminder starts with the Done confirmation on), whichever the request names; existing accounts default to English and to confirming. Invitation and escalation delivery reads only the exact recipient address's language preference, with English fallback for unknown recipients. It never returns an existence signal or borrows the sender's language. Interface/region choices are per device and available before sign-in. See [localization](localization.md) for the separate contracts.
 
 ## Passkeys (WebAuthn)
 

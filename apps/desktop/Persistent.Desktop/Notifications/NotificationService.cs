@@ -294,6 +294,24 @@ internal static class NotificationService
             switch (action)
             {
                 case ToastNotifier.ActionDone:
+                    if (CompletesOnFirstTap(occurrenceId))
+                    {
+                        // This person turned the confirmation off for the reminder
+                        // (§1), so the one click is the acknowledgement.
+                        if (SingleTapDoneGuard.Accept(Environment.TickCount64))
+                        {
+                            _ = ActAsync(occurrenceId, ToastNotifier.ActionConfirmDone);
+                        }
+                        else if (Presentation.TryGet(occurrenceId, out var refused))
+                        {
+                            // Windows takes a clicked toast down. A refused click
+                            // acknowledged nothing, so the reminder goes straight back up.
+                            RestoreTracked(refused.Occurrence);
+                        }
+
+                        break;
+                    }
+
                     // First tap only arms it (§1). Nothing is acknowledged yet.
                     _ = Presentation.ConfirmAsync(occurrenceId);
                     break;
@@ -332,6 +350,14 @@ internal static class NotificationService
             Logger.Warn(ex, "Handling a toast activation failed");
         }
     }
+
+    /// <summary>
+    /// Whether Done on this toast acknowledges without the "Confirm done" step. Only
+    /// a tracked occurrence whose server projection says so: anything the host is not
+    /// tracking keeps the two-tap guard.
+    /// </summary>
+    private static bool CompletesOnFirstTap(string occurrenceId) =>
+        Presentation.TryGet(occurrenceId, out var tracked) && !tracked.Occurrence.ConfirmDone;
 
     /// <summary>
     /// Send the action, then clear the toast on success. On failure the toast is

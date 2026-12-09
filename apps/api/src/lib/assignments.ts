@@ -96,8 +96,18 @@ export async function activateAssignmentDraft(
     })
     if (claimed.count === 0) return null
 
+    // Double-confirm guards the assignee's own taps, so it starts from THEIR
+    // account default, never from whatever the creator's editor happened to send.
+    const recipient = await transaction.user.findUniqueOrThrow({
+      where: { id: recipientId },
+      select: { confirmDoneDefault: true },
+    })
     const reminder = await transaction.reminder.create({
-      data: { ...toReminderData(parsed.data.reminder), userId: recipientId },
+      data: {
+        ...toReminderData(parsed.data.reminder),
+        confirmDone: recipient.confirmDoneDefault,
+        userId: recipientId,
+      },
     })
     await transaction.reminderAssignment.update({
       where: { id: assignment.id },

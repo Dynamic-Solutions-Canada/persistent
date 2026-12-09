@@ -23,11 +23,22 @@ interface Tracked {
   restoreAt: number | null
 }
 
+/**
+ * How long after one single-click Done another is ignored. Acknowledging removes
+ * the notification and the next one moves up under the pointer, so a double click
+ * would complete two reminders, the second unseen. With "Confirm done" on, that
+ * second click only arms; without it, it is ignored for this long instead
+ * (docs/notification-behavior.md §1). Android, Windows and the web guard the same way.
+ */
+const SINGLE_TAP_GUARD_MS = 1000
+
 export class NotificationEngine {
   private entries = new Map<string, Tracked>()
   private epoch = 0
   private queue: Promise<void> = Promise.resolve()
   private cleanup: Promise<void> = Promise.resolve()
+  /** The instant before which a single-click Done is ignored. */
+  private singleTapBlockedUntil = 0
 
   constructor(
     private surface: NotificationSurface,
@@ -155,13 +166,22 @@ export class NotificationEngine {
         )
         return
       }
-      if (action === 'done' || action === 'cancel') {
+      // The server resolves `confirmDone` for this account; absent keeps the guard.
+      const singleTapDone =
+        action === 'done' && entry.alarm.confirmDone === false
+      if ((action === 'done' && !singleTapDone) || action === 'cancel') {
         entry.confirming = action === 'done'
         await this.present(entry, false)
         return
       }
+      if (singleTapDone && !this.acceptSingleTapDone()) {
+        // A clicked notification is taken down by most daemons. A refused click
+        // acknowledged nothing, so the reminder goes straight back up.
+        await this.present(entry, false)
+        return
+      }
       const write =
-        action === 'confirm' && entry.confirming
+        singleTapDone || (action === 'confirm' && entry.confirming)
           ? 'ack'
           : action === 'silence' && entry.alarm.canSilence && !entry.confirming
             ? 'silence'
@@ -185,6 +205,14 @@ export class NotificationEngine {
       }
       // Silence is refreshed from the server, never locally inferred into a soft reminder.
     })
+  }
+
+  /** Whether a single-click Done may acknowledge now; an accepted one opens a new guard window. */
+  private acceptSingleTapDone(): boolean {
+    const now = this.now()
+    if (now < this.singleTapBlockedUntil) return false
+    this.singleTapBlockedUntil = now + SINGLE_TAP_GUARD_MS
+    return true
   }
 
   /** A daemon restart invalidates all its IDs; the next monitor pass restores live presentation. */

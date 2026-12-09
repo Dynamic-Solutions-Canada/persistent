@@ -7,6 +7,12 @@ namespace Persistent.Desktop.Notifications;
 /// front of the user. The server owns every reminder and occurrence rule; this
 /// record carries only the result needed to present and act on it.
 /// </summary>
+/// <param name="ConfirmDone">
+/// Whether Done arms "Confirm done / Not yet" before it acknowledges. The server
+/// resolves it for this account (the person's own setting, and a checklist with
+/// items left always confirms); the host only obeys. True when the server did not
+/// say, so an older server keeps the two-tap guard.
+/// </param>
 internal sealed record NotificationOccurrence(
     string OccurrenceId,
     string ReminderId,
@@ -16,7 +22,8 @@ internal sealed record NotificationOccurrence(
     bool CanSilence,
     int SoundIntervalSeconds,
     string? BodyTemplate = null,
-    string? BaseBody = null)
+    string? BaseBody = null,
+    bool ConfirmDone = true)
 {
     /// <summary>Only a server-provided presentation marker is translated; reminder text stays unchanged.</summary>
     internal string DisplayBody => BodyTemplate == "escalated"

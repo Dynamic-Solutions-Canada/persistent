@@ -204,7 +204,10 @@ export function HelpPage() {
                   'Marks the reminder complete and clears it <c0>everywhere</c0>, the alarm stops and the notification disappears on all your devices. This is the only action that ends the nag for good. To avoid an accidental tap, Done asks you to <c1>confirm</c1> once before it counts.'
                 }
                 components={{ c0: <b />, c1: <b /> }}
-              />
+              />{' '}
+              {tr(
+                'You can turn the confirmation off for one reminder on its Notifications tab, or for new reminders in Settings under Account. A checklist with items left always asks.',
+              )}
             </Typography>
           </Stack>
           <Stack direction="row" spacing={1} alignItems="flex-start">

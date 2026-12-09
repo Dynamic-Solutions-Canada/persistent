@@ -39,6 +39,7 @@ export async function buildAccountExport(
           displayName: true,
           timeZone: true,
           emailLanguage: true,
+          confirmDoneDefault: true,
           createdAt: true,
         },
       })
@@ -74,6 +75,7 @@ export async function buildAccountExport(
           reminderId: true,
           createdAt: true,
           shadeProminence: true,
+          confirmDone: true,
           reminder: {
             select: { title: true, user: { select: { email: true } } },
           },
@@ -205,6 +207,7 @@ export async function buildAccountExport(
       schedule: reminder.schedule,
       checkedItems: reminder.checkedItems,
       hideCheckedItems: reminder.hideCheckedItems,
+      confirmDone: reminder.confirmDone,
       persistence: reminder.persistence,
       soundIntervalSeconds: reminder.soundIntervalSeconds,
       sounds: reminder.sounds,
@@ -255,6 +258,7 @@ export async function buildAccountExport(
         ownerEmail: share.reminder.user.email,
         sharedAt: share.createdAt.toISOString(),
         shadeProminence: share.shadeProminence,
+        confirmDone: share.confirmDone,
         alerts: rows.alerts
           .filter((alert) => alert.occurrence.reminderId === share.reminderId)
           .map((alert) => ({

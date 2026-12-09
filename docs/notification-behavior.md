@@ -106,7 +106,7 @@ sibling escalation alarm is cancelled, on every one of the user's devices.
 - Native: clears the notification and cancels both the main and `::esc`
   (escalation) on-device alarms; closes the full-screen alarm activity.
 
-**Done is always a two-tap confirm** on every _tap_ surface — the notification, the
+**Done is a two-tap confirm by default** on every _tap_ surface: the notification, the
 full-screen alarm, and the reading dialog opened from the app or a notification.
 The first tap arms the action (swapping
 the controls to _Confirm done_ / _Not yet_, with the alarm still ringing); only
@@ -114,6 +114,17 @@ the confirm tap acknowledges. This guards a persistence-grade reminder against a
 stray pocket tap or misclick clearing it by accident. _Not yet_ restores the
 normal controls and changes nothing. (**Android Auto is the exception**: see §5:
 a dashboard is not a pocket, so a car Done acknowledges directly.)
+
+**The confirmation can be turned off, per reminder and per person** (GitHub issue #44). "Confirm before marking done" on the reminder's Notifications tab is on by default; off, one tap on Done acknowledges. What it does not change:
+
+- **Nothing about persistence.** A swiped notification still comes back, the nag still repeats and the alarm still rings until Done. Only the second tap goes.
+- **It is each person's own.** It guards a person's own stray taps, so the owner's choice lives on the reminder and each share recipient's on their own grant (`ReminderShare.confirmDone`, on by default), like shade prominence. One person turning it off never makes another's Done single-tap. An assigned reminder starts from the assignee's own account default.
+- **A checklist with unticked items still confirms**, whatever the setting. The confirmation is where "3 left" is said (§1a), which is the cue that catches a Done meant to close the view. Once everything is ticked, one tap completes it.
+- **One tap completes one firing.** Completing a firing removes it and the next one lands under the same finger, and a newly-ringing alarm pages into view unannounced (§4b). The armed confirmation used to absorb a tap already on its way; without it, a single-tap Done is ignored for one second after another one was accepted and after an alarm page appears or changes.
+
+The account setting "Confirm Done on new reminders" (Settings > Account, `User.confirmDoneDefault`, on by default) only decides what a NEW reminder starts as: in the editor, from a connected assistant, or from an accepted assignment. It is account-wide so a reminder created anywhere starts the same way, and it never rewrites an existing reminder.
+
+The server resolves all of this into one answer per firing for the device's user (`DeviceAlarm.confirmDone`, from `doneNeedsConfirm` in `packages/shared`), and the hosts only obey it. Absent means confirm, so an older host or server keeps the guard, as does a firing a phone has learned of from a push alone until its next sync.
 
 Done is the terminal action — it is the persistence guarantee being satisfied.
 For a one-time or unscheduled reminder, confirming its only firing removes the
@@ -381,7 +392,9 @@ the same minute. The Android full-screen surface shows all of them:
   their place. A newly-ringing alarm joins the end and pages into view — it is the
   thing that just happened, and it must never ring unseen. It cannot cause an
   accidental Done: an arriving page always shows an un-armed _Done_, so a tap already
-  on its way arms that page rather than confirming anything (§1). Waking the screen
+  on its way arms that page rather than confirming anything (§1). Where the
+  confirmation is off for that reminder, the same tap is ignored instead: a
+  single-tap Done does nothing for a second after a page arrives. Waking the screen
   is not such an event and leaves the page alone.
 - **Only one tone sounds**, and it is the newest ringing alarm's; when that one is
   cleared the sound falls back to the newest of what remains.
@@ -504,7 +517,9 @@ Within that limit it holds the contract:
 - **Done is still a two-tap confirm** (§1). A toast button cannot ask a question,
   so the first Done replaces the toast with a "Mark this done?" variant carrying
   Confirm / Not yet; only Confirm acknowledges, and Not yet restores the original
-  and changes nothing. This is the _mechanism_ differing, not the rule.
+  and changes nothing. This is the _mechanism_ differing, not the rule. A reminder
+  whose confirmation this person turned off acknowledges on the first Done, as on
+  every other surface, with the same one-second double-click guard.
 - **Snooze** is a picker on the toast itself, spanning the same range as every
   other surface (5 min → 1 day); the app setting only chooses which one starts
   selected. A single fixed duration hidden in settings is not the same feature —

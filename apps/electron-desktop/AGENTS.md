@@ -6,7 +6,7 @@ Never expand reminder schedules here or add browser/PWA notifications.
 
 - The hosted page owns reminder management and Snooze. The host owns the reusable
   flyout, local icon toolbar, tray, background notification presentation and audio.
-- Preserve two-step Done and server-approved De-escalate. Keep each occurrence
+- Preserve two-step Done (single-step only where the projection's `confirmDone` is false) and server-approved De-escalate. Keep each occurrence
   independent. Failed reads retain live obligations; 401 and logout clear them.
 - IPC must check the exact sender, main frame and expected origin or packaged URL.
   Never expose cookies, Node or a generic IPC bridge to web content.

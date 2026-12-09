@@ -98,6 +98,7 @@ function toSharedReminder(
     editableReminder: {
       ...toReminder(reminder, reminder.occurrences[0] ?? null),
       shadeProminence: share.shadeProminence,
+      confirmDone: share.confirmDone,
     },
     updatedAt: reminder.updatedAt.toISOString(),
   }

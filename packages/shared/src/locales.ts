@@ -144,11 +144,5 @@ export const nativeLanguageStateSchema = z.object({
 })
 export type NativeLanguageState = z.infer<typeof nativeLanguageStateSchema>
 
-/** Account-owned email language is changed only by an explicit authenticated preference write. */
-export const accountLanguageInputSchema = z.object({
-  emailLanguage: localeSchema,
-})
-export type AccountLanguageInput = z.infer<typeof accountLanguageInputSchema>
-
 /** Resolved device wording sent on same-origin requests, independently of account email language. */
 export const LOCALE_HEADER = 'X-Persistent-Locale'

@@ -105,7 +105,10 @@ A network failure never becomes an empty projection.
 The native surface implements the same outcomes as Windows:
 
 - One notification per occurrence, with server-formatted title and body.
-- Done replaces it with Confirm done / Not yet. Only Confirm posts `ack`.
+- Done replaces it with Confirm done / Not yet. Only Confirm posts `ack`. When the
+  projection says `confirmDone: false` (the person turned the confirmation off for
+  that reminder), Done posts `ack` directly, ignored for one second after another
+  such Done so a double click cannot complete the next notification.
 - Snooze opens the web app's existing full picker, over the current screen, without
   replacing an editor draft. It waits for the authenticated listener and shared
   freshness gate. Duration selection, exact-until and offline queuing stay in the web.

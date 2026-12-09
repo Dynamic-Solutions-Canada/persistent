@@ -134,6 +134,31 @@ test('Done requires a second confirmation; Not yet writes nothing; stale buttons
   assert.equal(f.writes.length, 1)
 })
 
+test('with confirmation off, one Done acknowledges, and a double click cannot complete the next reminder', async () => {
+  const f = fixture()
+  await f.engine.reconcile(
+    new Map([
+      ['one', alarm('one', { confirmDone: false })],
+      ['two', alarm('two', { confirmDone: false })],
+    ]),
+  )
+  await f.engine.action(1, 'done')
+  assert.deepEqual(f.writes, [['one', 'ack']])
+  assert.deepEqual(f.closed, [1])
+  // The second click of a double click lands on the notification that moved up.
+  f.advance(200)
+  await f.engine.action(2, 'done')
+  assert.equal(f.writes.length, 1)
+  // The refused click acknowledged nothing, so the reminder is shown again at once.
+  const reshown = f.shown.at(-1)!
+  assert.equal(reshown.alarm.occurrenceId, 'two')
+  assert.equal(reshown.confirming, false)
+  assert.notEqual(reshown.id, 2)
+  f.advance(1000)
+  await f.engine.action(reshown.id, 'done')
+  assert.deepEqual(f.writes.at(-1), ['two', 'ack'])
+})
+
 test('rejected native actions retain presentation and Snooze opens the existing web picker', async () => {
   const f = fixture()
   f.surface.write = async () => false

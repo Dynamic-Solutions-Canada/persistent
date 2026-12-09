@@ -101,7 +101,7 @@ export async function createReminder(
   // accounts are asked first: a share request grants nothing until accepted.
   const owner = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { email: true, displayName: true },
+    select: { email: true, displayName: true, confirmDoneDefault: true },
   })
   const recipients = new Map<
     string,
@@ -138,6 +138,9 @@ export async function createReminder(
   const reminder = await prisma.reminder.create({
     data: {
       ...toReminderData(input),
+      // A creator who states no choice (an assistant, a client that predates the
+      // toggle) gets the account default rather than the column's.
+      confirmDone: input.confirmDone ?? owner.confirmDoneDefault,
       userId,
       createdByAgent: options.createdByAgent ?? null,
       shareRequests: { create: [...recipients.values()] },
@@ -256,7 +259,11 @@ export async function updateReminder(
             recipientId: userId,
           },
         },
-        data: { shadeProminence: personalShade },
+        data: {
+          shadeProminence: personalShade,
+          // Left alone when the request states no choice (an older client).
+          confirmDone: input.confirmDone,
+        },
       })
     }
     const definitionData = toReminderData(input)
@@ -268,12 +275,19 @@ export async function updateReminder(
         updatedAt: new Date(
           Math.max(Date.now(), current.updatedAt.getTime() + 1),
         ),
-        // A recipient's prominence never overwrites the owner's preference.
+        // A recipient's personal settings never overwrite the owner's.
         shadeProminence:
           userId === ownerId ? definitionData.shadeProminence : undefined,
+        confirmDone:
+          userId === ownerId ? definitionData.confirmDone : undefined,
       },
     })
-    return { reminder, previous: current }
+    return {
+      reminder,
+      previous: current,
+      // What this recipient's grant now holds, for the response below.
+      personalConfirmDone: input.confirmDone ?? share?.confirmDone ?? true,
+    }
   })
   const { reminder } = result
 
@@ -345,7 +359,11 @@ export async function updateReminder(
     reminder: toReminder(
       userId === ownerId
         ? reminder
-        : { ...reminder, shadeProminence: personalShade },
+        : {
+            ...reminder,
+            shadeProminence: personalShade,
+            confirmDone: result.personalConfirmDone,
+          },
     ),
   }
 }

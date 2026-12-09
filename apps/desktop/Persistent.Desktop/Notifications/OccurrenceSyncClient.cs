@@ -130,7 +130,8 @@ internal sealed class OccurrenceSyncClient
                 escalation || ReadBool(alarm, "canSilence"),
                 soundIntervalSeconds,
                 ReadString(alarm, "bodyTemplate", 20),
-                ReadString(alarm, "baseBody", MaxBodyLength));
+                ReadString(alarm, "baseBody", MaxBodyLength),
+                ReadBool(alarm, "confirmDone", absent: true));
 
             // buildDeviceAlarms emits the base first and its escalation twin second,
             // so a due escalation intentionally upgrades the same occurrence here.
@@ -159,10 +160,12 @@ internal sealed class OccurrenceSyncClient
         return result.Length <= maxLength ? result : result[..maxLength];
     }
 
-    private static bool ReadBool(JsonElement element, string property) =>
+    /// <summary>Read a boolean, or <paramref name="absent"/> when it is missing or not a boolean.</summary>
+    private static bool ReadBool(JsonElement element, string property, bool absent = false) =>
         element.TryGetProperty(property, out var value)
         && value.ValueKind is JsonValueKind.True or JsonValueKind.False
-        && value.GetBoolean();
+            ? value.GetBoolean()
+            : absent;
 
     private static int ReadInt(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.TryGetInt32(out int result)

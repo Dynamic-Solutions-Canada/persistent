@@ -1,6 +1,7 @@
 /**
  * The De-escalate / Snooze / Done action row for an active occurrence. Done is a two-step confirm (arm "Confirm
- * done" / "Not yet") so a stray tap can't complete a nagging reminder by accident.
+ * done" / "Not yet") so a stray tap can't complete a nagging reminder by accident,
+ * unless this person turned the confirmation off for the reminder (`confirm`).
  * Shown in the reminder reading view, with the full reminder at hand.
  * ("De-escalate" is the user-facing label for the silence action; it shows only on
  * escalations.)
@@ -22,6 +23,32 @@ import SnoozeIcon from '@mui/icons-material/Snooze'
 import CheckIcon from '@mui/icons-material/Check'
 import type { Occurrence } from '@persistent/shared'
 
+/**
+ * How long after one single-tap Done another is ignored, on any firing.
+ *
+ * Completing a firing removes its card, and the next firing's Done slides under
+ * the same finger. With the confirmation on, a second tap only arms that one;
+ * with it off, a double tap would complete two firings, the second unseen. Long
+ * enough to swallow a double tap, short enough to go unnoticed when working
+ * through a list on purpose. The full-screen alarm guards the same way
+ * (docs/notification-behavior.md §1).
+ */
+const SINGLE_TAP_GUARD_MS = 1000
+
+/** When the last single-tap Done was accepted, shared by every action row. */
+let lastSingleTapDoneAt = 0
+
+/**
+ * Run `onDone` for a Done that completes on its first tap, unless it lands
+ * within the guard window of the previous one.
+ */
+function singleTapDone(onDone: () => void): void {
+  const now = Date.now()
+  if (now - lastSingleTapDoneAt < SINGLE_TAP_GUARD_MS) return
+  lastSingleTapDoneAt = now
+  onDone()
+}
+
 export function OccurrenceActions({
   occurrence,
   onDone,
@@ -31,6 +58,7 @@ export function OccurrenceActions({
   silenceLoading,
   doneLabel = 'Done',
   itemsLeft = 0,
+  confirm = true,
 }: {
   occurrence: Pick<Occurrence, 'status'> & {
     reminder: Pick<Occurrence['reminder'], 'title'>
@@ -48,6 +76,12 @@ export function OccurrenceActions({
   doneLabel?: 'Done' | 'Clear'
   /** Unticked checklist items on this firing; shown on the confirmation when above 0. */
   itemsLeft?: number
+  /**
+   * Whether Done arms a confirmation instead of completing on the first tap.
+   * Pass `doneNeedsConfirm`'s answer, which already keeps the confirmation for a
+   * checklist with items left.
+   */
+  confirm?: boolean
 }) {
   useTranslation()
   const [confirming, setConfirming] = useState(false)
@@ -99,7 +133,12 @@ export function OccurrenceActions({
               color="success"
               sx={{ flex: { xs: 1, sm: '0 0 auto' }, minHeight: 44 }}
               startDecorator={<CheckIcon />}
-              onClick={() => setConfirming(true)}
+              loading={!confirm && doneLoading}
+              onClick={
+                confirm
+                  ? () => setConfirming(true)
+                  : () => singleTapDone(onDone)
+              }
             >
               {tr(doneLabel)}
             </Button>

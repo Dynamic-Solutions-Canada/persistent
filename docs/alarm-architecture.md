@@ -433,7 +433,10 @@ drives them lives in `apps/web/src/native`.
   first's tone, and clearing the first left the survivor ringing the _cleared_ alarm's
   tone, because `continuousAlarm` was already true and so nothing re-started it.
 - Stops **only** on **Done**, a deliberate **two-tap confirm** on every surface
-  (notification, full-screen `AlarmActivity`, and the in-app card): the first tap
+  (notification, full-screen `AlarmActivity`, and the in-app card) unless this
+  person turned the confirmation off for the reminder (`AlarmSpec.confirmDone`,
+  read from `AlarmStore` at the tap by `AlarmStore.confirmsDone`, and held to
+  `SingleTapDoneGuard`; `notification-behavior.md` §1): the first tap
   swaps the controls to _Confirm done_ / _Not yet_ (the alarm keeps ringing) so an
   accidental pocket tap can't dismiss the nag; the confirm tap cancels the service
   - sound and `POST`s the ack (queued offline via `PendingAckStore` on native).

@@ -146,7 +146,13 @@ export function ReminderEditorPage({
     [reminders.data, shared, id],
   )
   const [form, setForm] = useState<FormState>(() =>
-    existing ? fromReminder(existing) : emptyForm({ note: variant === 'note' }),
+    existing
+      ? fromReminder(existing)
+      : emptyForm({
+          note: variant === 'note',
+          // Absent on a profile saved by an older server, which keeps the guard.
+          confirmDone: user?.confirmDoneDefault ?? true,
+        }),
   )
   // The state the editor was opened in, to tell edits from the untouched form.
   const [original, setOriginal] = useState<FormState>(form)
@@ -710,7 +716,13 @@ export function ReminderEditorPage({
               </TabPanel>
 
               <TabPanel value="nagging" keepMounted>
-                <NotificationsTab form={form} set={set} />
+                <NotificationsTab
+                  form={form}
+                  set={set}
+                  // An assignee's Done follows their own account default, so
+                  // there is nothing here for the person assigning to choose.
+                  ownsDone={Boolean(id) || draftMode !== 'assign'}
+                />
               </TabPanel>
 
               <TabPanel value="escalation" keepMounted>

@@ -20,6 +20,7 @@ import {
   withTodoItemText,
   withTodoOrder,
   uncheckedTodoCount,
+  doneNeedsConfirm,
 } from './reminders.js'
 
 const base = {
@@ -706,4 +707,26 @@ test('uncheckedTodoCount counts unticked checklist items and ignores other types
     0,
   )
   assert.equal(uncheckedTodoCount({ type: 'NONE', typeData }, []), 0)
+})
+
+test('doneNeedsConfirm keeps the confirmation unless it is off and nothing is left unticked', () => {
+  const plain = { type: 'NONE' as const, typeData: {} }
+  // On, and on for a row written before the setting existed.
+  assert.equal(doneNeedsConfirm({ ...plain, confirmDone: true }, []), true)
+  assert.equal(doneNeedsConfirm(plain, []), true)
+  assert.equal(doneNeedsConfirm({ ...plain, confirmDone: false }, []), false)
+
+  const checklist = {
+    type: 'TODO' as const,
+    typeData: {
+      items: [
+        { id: 'a', text: 'Milk' },
+        { id: 'b', text: 'Bread' },
+      ],
+    },
+    confirmDone: false,
+  }
+  // Items left: the confirmation is where "1 left" is said, so it stays.
+  assert.equal(doneNeedsConfirm(checklist, ['a']), true)
+  assert.equal(doneNeedsConfirm(checklist, ['a', 'b']), false)
 })

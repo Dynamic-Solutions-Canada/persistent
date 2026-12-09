@@ -150,6 +150,9 @@ function optimisticReminder(input: ReminderInput, id = tempId()): Reminder {
     // Likewise not a form field: a new checklist starts expanded, and an edit's
     // optimistic row carries the stored value over (see the update default).
     hideCheckedItems: false,
+    // The editor always states it; anything else creating a reminder (which
+    // leaves the choice to the server) shows guarded until the server's row lands.
+    confirmDone: input.confirmDone ?? true,
     lastOccurrence: null,
     shareCount: 0,
     invitationCount: 0,

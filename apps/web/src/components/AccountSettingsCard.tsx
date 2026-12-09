@@ -1,6 +1,7 @@
 /**
  * The first card on Settings > Account: who is signed in, the account's time
- * zone, Shared with me, sign-out and email language. Passkeys, the data download
+ * zone, Shared with me, sign-out, email language and the new-reminder Done
+ * confirmation default. Passkeys, the data download
  * and deletion follow it as their own cards (`pages/settings/AccountPage.tsx`).
  */
 import { useTranslation, Trans } from 'react-i18next'
@@ -12,6 +13,7 @@ import Typography from '@mui/joy/Typography'
 import Button from '@mui/joy/Button'
 import Link from '@mui/joy/Link'
 import { EmailLanguageSelect } from '../localization/EmailLanguageSelect.js'
+import { ConfirmDoneDefaultSwitch } from './ConfirmDoneDefaultSwitch.js'
 import { useAuth } from '../auth/useAuth.js'
 import { SHARED_WITH_ME_PATH } from '../pages/settings/settingsRoutes.js'
 
@@ -41,6 +43,7 @@ export function AccountSettingsCard() {
           {tr('Sign out')}
         </Button>
         <EmailLanguageSelect />
+        <ConfirmDoneDefaultSwitch />
       </Stack>
     </Card>
   )

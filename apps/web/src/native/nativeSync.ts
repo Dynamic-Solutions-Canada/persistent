@@ -105,6 +105,8 @@ function toScheduledAlarm(alarm: DeviceAlarm): ScheduledAlarm {
     shadeProminence: alarm.shadeProminence,
     unscheduled: alarm.unscheduled ?? false,
     editedAtMs: alarm.editedAtMs ?? 0,
+    // Absent from an older server, which keeps the two-tap guard.
+    confirmDone: alarm.confirmDone ?? true,
   }
 }
 

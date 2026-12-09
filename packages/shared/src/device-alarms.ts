@@ -71,6 +71,13 @@ export const deviceAlarmSchema = z.object({
    * one leads. Visual only; optional so a host tolerates an older server.
    */
   editedAtMs: z.number().optional(),
+  /**
+   * Whether Done on this firing must be confirmed with a second tap, already
+   * resolved for the device's user (their own setting, plus the checklist rule in
+   * `doneNeedsConfirm`). A host only obeys it. Optional, and absent means confirm:
+   * an older server, or a host that predates the field, keeps the two-tap guard.
+   */
+  confirmDone: z.boolean().optional(),
 })
 
 export type DeviceAlarm = z.infer<typeof deviceAlarmSchema>

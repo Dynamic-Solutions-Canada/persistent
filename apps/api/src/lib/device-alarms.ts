@@ -17,6 +17,8 @@ import type { Reminder } from '../generated/prisma/client.js'
 import {
   type DeviceAlarm,
   type Locale,
+  type TypeData,
+  doneNeedsConfirm,
   message,
   ESC_SUFFIX,
 } from '@persistent/shared'
@@ -95,10 +97,8 @@ export function buildDeviceAlarms(
   const alarm = reminder.persistence === 'ALARM' || ringing
   // Only the unticked checklist items: the device re-pulls this list whenever a tick
   // lands (the `/check` sync nudge), and re-posts the nag when the text drifts.
-  const body = notificationBody(
-    reminder,
-    toCheckedItemIds(occurrence.checkedItems),
-  )
+  const checkedItemIds = toCheckedItemIds(occurrence.checkedItems)
+  const body = notificationBody(reminder, checkedItemIds)
 
   const main: DeviceAlarm = {
     occurrenceId: occurrence.id,
@@ -118,6 +118,18 @@ export function buildDeviceAlarms(
     shadeProminence: reminder.shadeProminence,
     unscheduled: isUnscheduled(reminder),
     editedAtMs: reminder.updatedAt.getTime(),
+    // Resolved here so no host re-derives the rule: the caller has already put the
+    // device user's own setting on `reminder` (`reminderForActor`), and unticked
+    // checklist items keep the confirmation whatever it says. A tick re-pulls this
+    // list (the `/check` sync nudge), so the answer follows the checklist.
+    confirmDone: doneNeedsConfirm(
+      {
+        type: reminder.type,
+        typeData: (reminder.typeData ?? {}) as TypeData,
+        confirmDone: reminder.confirmDone,
+      },
+      checkedItemIds,
+    ),
     ...firingSounds(reminder.sounds, alarm),
   }
   const alarms: DeviceAlarm[] = [main]

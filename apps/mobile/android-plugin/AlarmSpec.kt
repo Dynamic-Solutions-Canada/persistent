@@ -41,6 +41,11 @@ data class AlarmSpec(
     // When the reminder was last edited (epoch ms, 0 = unknown): orders it within its
     // shade stack (visual only; see ShadeOrder).
     val editedAtMs: Long = 0L,
+    // Whether Done asks "Confirm done / Not yet" before it acknowledges. Resolved by
+    // the server for this device's user (their own setting, and a checklist with
+    // items left always confirms), so this side only obeys it. True when unknown:
+    // an older server, or a firing learned from a push, keeps the two-tap guard.
+    val confirmDone: Boolean = true,
     // Optional display metadata from a newer server, never an inferred alarm rule.
     val bodyTemplate: String = "",
     val baseBody: String = ""
@@ -58,7 +63,8 @@ data class AlarmSpec(
         nagSoundTitle = stored.nagSoundTitle,
         shadeProminence = if (alarm) shadeProminence else stored.shadeProminence,
         unscheduled = stored.unscheduled,
-        editedAtMs = stored.editedAtMs
+        editedAtMs = stored.editedAtMs,
+        confirmDone = stored.confirmDone
     )
 
     fun toJson(): JSONObject = JSONObject()
@@ -80,6 +86,7 @@ data class AlarmSpec(
         .put("shadeProminence", shadeProminence)
         .put("unscheduled", unscheduled)
         .put("editedAtMs", editedAtMs)
+        .put("confirmDone", confirmDone)
 
     companion object {
         fun fromJson(json: JSONObject?): AlarmSpec? {
@@ -104,7 +111,8 @@ data class AlarmSpec(
                 canSilence = json.optBoolean("canSilence", false),
                 shadeProminence = json.optString("shadeProminence", "INHERIT"),
                 unscheduled = json.optBoolean("unscheduled", false),
-                editedAtMs = json.optLong("editedAtMs", 0L)
+                editedAtMs = json.optLong("editedAtMs", 0L),
+                confirmDone = json.optBoolean("confirmDone", true)
             )
         }
     }

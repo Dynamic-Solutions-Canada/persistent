@@ -263,7 +263,8 @@ class AlarmService : Service() {
                         canSilence = intent.getBooleanExtra("canSilence", false),
                         shadeProminence = intent.getStringExtra("shadeProminence") ?: "INHERIT",
                         unscheduled = intent.getBooleanExtra("unscheduled", false),
-                        editedAtMs = intent.getLongExtra("editedAtMs", 0L)
+                        editedAtMs = intent.getLongExtra("editedAtMs", 0L),
+                        confirmDone = intent.getBooleanExtra("confirmDone", true)
                     )
                 )
             }

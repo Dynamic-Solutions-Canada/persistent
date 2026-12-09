@@ -193,6 +193,22 @@ object AlarmStore {
     fun find(context: Context, occurrenceId: String): AlarmSpec? =
         all(context).firstOrNull { it.occurrenceId == occurrenceId }
 
+    /**
+     * Whether Done on this firing must be confirmed with a second tap
+     * ([AlarmSpec.confirmDone]). Read from the store at the moment of the tap rather
+     * than carried on the notification, so a setting changed since it was posted
+     * applies without re-posting anything.
+     *
+     * The firing's own entry answers; its pending escalation entry stands in when
+     * that is all the store holds. A firing the store has never seen (learned from a
+     * push alone, or outliving a cleared session) confirms: the guard is the safe side.
+     */
+    fun confirmsDone(context: Context, occurrenceId: String): Boolean {
+        val baseId = occurrenceId.removeSuffix(AlarmReceiver.ESC_SUFFIX)
+        val spec = find(context, baseId) ?: find(context, baseId + AlarmReceiver.ESC_SUFFIX)
+        return spec?.confirmDone ?: true
+    }
+
     // --- Sound de-dup ---------------------------------------------------------
     // When did each occurrence last actually play its sound (epoch ms). Used to
     // debounce a near-simultaneous second alert for the SAME occurrence — e.g. the

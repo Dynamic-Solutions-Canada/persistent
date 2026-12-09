@@ -37,6 +37,8 @@ export function toSessionUser(user: User): SessionUser {
     displayName: user.displayName,
     timeZone: user.timeZone,
     emailLanguage: normalizeLocaleOverride(user.emailLanguage) ?? 'en-US',
+    // Rows from mocks or older selects may lack the column; absent keeps the guard.
+    confirmDoneDefault: user.confirmDoneDefault ?? true,
     isAdmin: user.isAdmin,
     createdAt: user.createdAt.toISOString(),
   }
@@ -72,6 +74,9 @@ export function toReminder(
     // the reminder gains a schedule, since ticks belong to occurrences then.
     checkedItemIds: toCheckedItemIds(row.checkedItems),
     hideCheckedItems: row.hideCheckedItems,
+    // The row's own value: callers serving a share recipient overlay theirs
+    // (`reminderForActor`). Absent on older mocks, which keeps the guard.
+    confirmDone: row.confirmDone ?? true,
     lastOccurrence: lastOccurrence
       ? {
           status: lastOccurrence.status,

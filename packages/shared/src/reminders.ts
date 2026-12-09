@@ -457,6 +457,23 @@ export function uncheckedTodoCount(
 }
 
 /**
+ * Whether Done must be confirmed (the "Confirm done / Not yet" second tap) on
+ * this firing, for the person whose `confirmDone` this is.
+ *
+ * A checklist with unticked items always confirms, whatever the setting: the
+ * confirmation is where "3 items left" is said, and that is the cue that catches
+ * a Done meant to close the view (docs/notification-behavior.md §1). A missing
+ * `confirmDone` (an older server or cached row) keeps the guard.
+ */
+export function doneNeedsConfirm(
+  reminder: { type: ReminderType; typeData: TypeData; confirmDone?: boolean },
+  checkedItemIds: readonly string[],
+): boolean {
+  if (reminder.confirmDone !== false) return true
+  return uncheckedTodoCount(reminder, checkedItemIds) > 0
+}
+
+/**
  * Description for notifications + list cards: the type's own content (a
  * medication's doses, a todo's checklist) then details.
  *
@@ -542,6 +559,12 @@ export const reminderSchema = z.object({
   // nothing ticked — so a remembered "hidden" hides nothing until the user ticks
   // something, and a long list stays collapsed the way they left it.
   hideCheckedItems: z.boolean().default(false),
+  // Whether Done asks "Confirm done / Not yet" before it acknowledges. The
+  // viewer's own choice: the owner's on a reminder they own, the recipient's on
+  // one shared with them. Defaulted so a reminder cached before the field
+  // existed keeps the guard. Read it through `doneNeedsConfirm`, which also
+  // applies the checklist rule.
+  confirmDone: z.boolean().default(true),
   // Status of the most recent occurrence at or before now (done/snoozed/etc.),
   // for the list view. Null when nothing has fired yet.
   lastOccurrence: z
@@ -656,6 +679,11 @@ export const reminderInputSchema = z
     // what every reminder written before this field existed means.
     sounds: reminderSoundsSchema.default(noReminderSounds()),
     shadeProminence: shadeProminenceSchema.default('INHERIT'),
+    // The writer's own double-confirm choice. Deliberately NOT defaulted: omitted
+    // means "no opinion", which the server resolves to the account default on
+    // create and to the stored value on update. A client that predates the field
+    // therefore never resets it by saving something else.
+    confirmDone: z.boolean().optional(),
     // Minutes after firing before escalating to an alarm (up to ~1 year).
     escalateAfterMinutes: z
       .number()

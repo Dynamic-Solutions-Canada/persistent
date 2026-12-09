@@ -615,7 +615,10 @@ short picker rather than the feature.
 - **Done is a two-tap confirm** (§1). A toast button cannot ask a question, so the
   first Done re-shows the _same tag_ as a "Mark this done?" variant with Confirm /
   Not yet; only Confirm acks. Windows replaces a toast sharing a tag and group, so
-  it reads as the buttons changing in place.
+  it reads as the buttons changing in place. When the projection carries
+  `confirmDone: false` for an occurrence (the person turned the confirmation off
+  for that reminder), the first Done acks directly, behind `SingleTapDoneGuard`.
+  The host still decides nothing: it reads the server's answer.
 - **Undo done is available in the hosted History view.** The server restores the
   selected occurrence and invalidates the alarm projection, so the existing host
   refresh recreates its notification. It adds no native scheduling rule.

@@ -53,6 +53,35 @@ test('a plain PERSISTENT occurrence yields one notification alarm', () => {
   assert.equal(main!.fireAtMs, scheduledFor.getTime())
 })
 
+test('Done confirms unless the reminder turned it off, on the escalation alarm too', () => {
+  assert.equal(buildDeviceAlarms(occurrence(), null)[0]!.confirmDone, true)
+  const single = occurrence({
+    reminder: reminder({ confirmDone: false, escalateAfterMinutes: 30 }),
+  })
+  const escalateAt = new Date(scheduledFor.getTime() + 30 * 60_000)
+  assert.deepEqual(
+    buildDeviceAlarms(single, escalateAt).map((alarm) => alarm.confirmDone),
+    [false, false],
+  )
+})
+
+test('a checklist with items left keeps the confirmation until the last tick', () => {
+  const checklist = reminder({
+    confirmDone: false,
+    type: 'TODO',
+    typeData: {
+      items: [
+        { id: 'a', text: 'Milk' },
+        { id: 'b', text: 'Bread' },
+      ],
+    },
+  })
+  const partly = occurrence({ reminder: checklist, checkedItems: ['a'] })
+  assert.equal(buildDeviceAlarms(partly, null)[0]!.confirmDone, true)
+  const finished = occurrence({ reminder: checklist, checkedItems: ['a', 'b'] })
+  assert.equal(buildDeviceAlarms(finished, null)[0]!.confirmDone, false)
+})
+
 test('ALARM persistence rings (alarm tone)', () => {
   const alarms = buildDeviceAlarms(
     occurrence({ reminder: reminder({ persistence: 'ALARM' }) }),

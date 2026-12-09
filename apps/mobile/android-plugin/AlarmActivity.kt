@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -39,6 +40,8 @@ import ca.persistent.app.alarm.AlarmUi.addStacked
  * That is safe even mid-confirm — `confirming` is per-occurrence and the arriving
  * page renders un-armed, so a tap already on its way lands on that page's *Done*
  * (which only arms) and can never become an acknowledgement of either reminder.
+ * Where Done is a single tap (`AlarmSpec.confirmDone` off) the same tap is refused
+ * by `SingleTapDoneGuard` instead, for a second after a page arrives.
  * Refusing to move instead was worse: `willPresentAlarmSurface` suppresses both the
  * heads-up banner and the full-screen intent whenever this surface is expected to
  * show the alarm, so a new alarm that this surface then declined to show would ring
@@ -113,6 +116,9 @@ class AlarmActivity : Activity() {
                     // confirm on a page the user never left.
                     val current = alarms.getOrNull(position)?.occurrenceId ?: return
                     confirming.retainAll { it == current }
+                    // A page that has only just come into view: a tap already on its
+                    // way must not complete it where Done is a single tap.
+                    SingleTapDoneGuard.surfaceChanged(SystemClock.elapsedRealtime())
                     updateIndicator()
                 }
             })
@@ -208,6 +214,10 @@ class AlarmActivity : Activity() {
 
         alarms = next
         pager.adapter?.notifyDataSetChanged()
+        // The pages were just rebuilt and may have moved under the finger (a new
+        // alarm paging in, the next one taking a handled one's place). Said here as
+        // well as in onPageSelected, which is not dispatched when the position holds.
+        SingleTapDoneGuard.surfaceChanged(SystemClock.elapsedRealtime())
 
         val target = when {
             preferId != null && alarms.any { it.occurrenceId == preferId } ->
@@ -300,7 +310,9 @@ class AlarmActivity : Activity() {
             // Done is a two-step confirm here too (matching the notification + in-app
             // button): the first tap swaps the buttons into "Confirm done" / "Not yet"
             // so a stray tap on the full-screen surface can't ack the alarm. The alarm
-            // keeps ringing until the deliberate second tap. Both states live in a
+            // keeps ringing until the deliberate second tap. A reminder whose owner
+            // turned the confirmation off completes on the first tap instead, behind
+            // SingleTapDoneGuard. Both states live in a
             // swappable container so toggling rebuilds just the buttons.
             val actions = LinearLayout(this@AlarmActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -316,7 +328,13 @@ class AlarmActivity : Activity() {
                 actions.removeAllViews()
                 actions.addView(
                     AlarmUi.pillButton(this@AlarmActivity, "Done", AlarmUi.ButtonStyle.DONE, topMarginDp = 28f) {
-                        showConfirm()
+                        // Asked of the store at the tap, like the shade's Done, so a
+                        // changed setting applies to a page already showing.
+                        if (AlarmStore.confirmsDone(this@AlarmActivity, spec.occurrenceId)) {
+                            showConfirm()
+                        } else if (SingleTapDoneGuard.accept(SystemClock.elapsedRealtime())) {
+                            sendAction(AlarmReceiver.ACTION_CONFIRM, spec.occurrenceId)
+                        }
                     }
                 )
                 actions.addView(
