@@ -100,6 +100,7 @@ const clientMetadataDocumentSchema = z.object({
   client_uri: z.string().max(2000).optional(),
   logo_uri: z.string().max(2000).optional(),
   token_endpoint_auth_method: z.string().optional(),
+  token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
 })
 
 /** A validated metadata document and how long it may be cached. */
@@ -256,10 +257,7 @@ export async function fetchClientMetadataDocument(
       'Client metadata document client_id does not match its URL.',
     )
   }
-  if (
-    document.token_endpoint_auth_method !== undefined &&
-    document.token_endpoint_auth_method !== 'none'
-  ) {
+  if (!canAuthenticateAsPublicClient(document)) {
     throw new ClientMetadataError('Only public clients are supported.')
   }
   if (!document.redirect_uris.every(isAcceptableRedirectUri)) {
@@ -274,6 +272,27 @@ export async function fetchClientMetadataDocument(
     logoUri: httpsOrNull(document.logo_uri),
     expiresAt: new Date(Date.now() + cacheLifetimeMs(cacheControl)),
   }
+}
+
+/**
+ * Whether a client can use our token endpoint without a secret (`none`, the only
+ * method we advertise). A client may prefer another method and still list `none`
+ * among those it supports: ChatGPT's document prefers `private_key_jwt` and
+ * supports `none`, and follows the method our metadata offers.
+ */
+export function canAuthenticateAsPublicClient(document: {
+  token_endpoint_auth_method?: string
+  token_endpoint_auth_methods_supported?: string[]
+}): boolean {
+  if (
+    document.token_endpoint_auth_method === undefined ||
+    document.token_endpoint_auth_method === 'none'
+  ) {
+    return true
+  }
+  return (
+    document.token_endpoint_auth_methods_supported?.includes('none') ?? false
+  )
 }
 
 /** Keep an optional link only when it is https. */

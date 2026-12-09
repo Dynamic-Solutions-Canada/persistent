@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   cacheLifetimeMs,
+  canAuthenticateAsPublicClient,
   isAcceptableRedirectUri,
   isClientMetadataUrl,
   isPublicAddress,
@@ -81,4 +82,33 @@ test('documents are cached by max-age, within a day, and not at all when uncache
   assert.equal(cacheLifetimeMs('public, max-age=999999'), 24 * 60 * 60 * 1000)
   assert.equal(cacheLifetimeMs('no-store'), 0)
   assert.equal(cacheLifetimeMs(undefined), 60 * 60 * 1000)
+})
+
+test('a client that prefers another token method but supports none is accepted as public', () => {
+  assert.equal(canAuthenticateAsPublicClient({}), true)
+  assert.equal(
+    canAuthenticateAsPublicClient({ token_endpoint_auth_method: 'none' }),
+    true,
+  )
+  // ChatGPT's published client document (2026-12-09).
+  assert.equal(
+    canAuthenticateAsPublicClient({
+      token_endpoint_auth_method: 'private_key_jwt',
+      token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+    }),
+    true,
+  )
+  assert.equal(
+    canAuthenticateAsPublicClient({
+      token_endpoint_auth_method: 'private_key_jwt',
+    }),
+    false,
+  )
+  assert.equal(
+    canAuthenticateAsPublicClient({
+      token_endpoint_auth_method: 'client_secret_basic',
+      token_endpoint_auth_methods_supported: ['client_secret_basic'],
+    }),
+    false,
+  )
 })

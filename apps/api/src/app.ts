@@ -177,6 +177,26 @@ export function createApp() {
     }
     // `dotfiles: 'allow'` so /.well-known/assetlinks.json (passkey app linking)
     // is served instead of falling through to the SPA handler.
+    // The app's icons are its public face: directories that list Persistent (the
+    // Claude and ChatGPT ones) show them from their own sites, which helmet's
+    // default `Cross-Origin-Resource-Policy: same-origin` forbids. Icons only; the
+    // rest keeps the default. `/favicon.ico` answers with the PNG icon, since the
+    // build has no .ico and directories look for one at the origin.
+    app.use(
+      /^\/(?:icon[\w-]*|maskable-icon[\w-]*|apple-touch-icon)\.(?:png|svg)$/,
+      (_request, response, next) => {
+        response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+        next()
+      },
+    )
+    const faviconPath = path.join(webDir, 'icon-192.png')
+    if (existsSync(faviconPath)) {
+      app.get('/favicon.ico', (_request, response) => {
+        response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+        response.setHeader('Cache-Control', 'public, max-age=86400')
+        response.type('png').sendFile(faviconPath)
+      })
+    }
     app.use(express.static(webDir, { index: false, dotfiles: 'allow' }))
     // SPA fallback. Express 5 (path-to-regexp v8) rejects the bare '*' string
     // route, so match with a RegExp and skip API/WS paths.

@@ -69,7 +69,7 @@ An unauthenticated or expired call to `/mcp` returns 401 with `WWW-Authenticate:
 
 Agents arrive with no prior relationship, so both open mechanisms are supported:
 
-- **Client ID Metadata Documents (CIMD)**, preferred by the 2026-07-28 spec and by Claude when advertised together with `none` auth. The `client_id` is an HTTPS URL; on first use the server fetches the JSON document there and checks that its `client_id` matches the URL exactly and that the requested `redirect_uri` is one it lists. Claude Code's own document declares `http://localhost/callback` and `http://127.0.0.1/callback`; loopback redirects match ignoring the port.
+- **Client ID Metadata Documents (CIMD)**, preferred by the 2026-07-28 spec and by Claude when advertised together with `none` auth. The `client_id` is an HTTPS URL; on first use the server fetches the JSON document there and checks that its `client_id` matches the URL exactly and that the requested `redirect_uri` is one it lists. Claude Code's own document declares `http://localhost/callback` and `http://127.0.0.1/callback`; loopback redirects match ignoring the port. The client must be able to use the token endpoint without a secret: a document whose `token_endpoint_auth_method` is absent or `none`, or which lists `none` in `token_endpoint_auth_methods_supported`, is accepted (ChatGPT's prefers `private_key_jwt` and supports `none`, and follows the `none` our metadata offers).
 - **Dynamic Client Registration (RFC 7591)**, deprecated by the spec but still what many clients send. `POST /oauth/register` takes JSON, registers a public client (`token_endpoint_auth_method: none`) and returns its id.
 - No Anthropic-held confidential client in v1; it is optional in the directory and Claude Code does not use it.
 
@@ -200,6 +200,8 @@ Settings > Account has an **AI assistants** section after Passkeys, in the same 
 4. **ChatGPT plugin directory**, from the package in `integrations/chatgpt-plugin/` (listing text, OpenAI sign-in settings, review test cases; `build.sh` makes the ZIP), with the steps in `store-assets/chatgpt/listing.md`. Its domain challenge is served from `OPENAI_APPS_CHALLENGE`.
 5. **Gemini:** Google's Connected Apps Platform is an application-only preview (`store-assets/google/listing.md`; challenge from `GOOGLE_CONNECTED_APPS_CHALLENGE`). Until then, Gemini users add the `/mcp` URL as a custom app.
 6. **Official MCP Registry** as `app.persistent-reminders/persistent` (`server.json` at the repo root), which other directories read. The namespace is proven over HTTP: `MCP_REGISTRY_AUTH` holds the public key line served at `/.well-known/mcp-registry-auth`, and the private key is in `~/.secrets/persistent/mcp-registry/`. Publish with `MCP_PRIVATE_KEY=$(cat ~/.secrets/persistent/mcp-registry/private-key.hex) mcp-publisher login http --domain persistent-reminders.app`, then `mcp-publisher publish`; bump `version` in `server.json` for each publish.
+
+The app's icons (`/icon*.png`, `/icon.svg`, `/maskable-icon*.png`, `/apple-touch-icon.png`) are served with `Cross-Origin-Resource-Policy: cross-origin` so directories can show them, and `/favicon.ico` answers with the PNG icon; every other file keeps helmet's same-origin policy.
 
 Help has an "AI assistants" section (`/help#ai-assistants`), which the discovery documents link to. Help needs a session, so the directory listing still needs public documentation (the website's Persistent pages).
 
