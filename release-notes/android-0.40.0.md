@@ -1,0 +1,4 @@
+- Done's extra "Confirm done" tap is now optional: turn off "Confirm before marking done" on a reminder's Notifications tab. A checklist with items left still asks first.
+- Choose what new reminders start with in Settings > Account.
+- The Persistent icon in the status bar is larger.
+- Connect an AI assistant such as Claude, Gemini or ChatGPT to manage your reminders, in Settings > Account.

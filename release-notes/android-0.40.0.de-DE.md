@@ -1,0 +1,4 @@
+- Das zusätzliche Tippen auf „Erledigen bestätigen“ bei Erledigt ist jetzt optional: Schalte „Vor dem Erledigen bestätigen“ auf dem Tab Benachrichtigungen einer Erinnerung aus. Eine Checkliste mit offenen Punkten fragt weiterhin nach.
+- Lege unter Einstellungen > Konto fest, womit neue Erinnerungen starten.
+- Das Persistent-Symbol in der Statusleiste ist größer.
+- Verbinde unter Einstellungen > Konto einen KI-Assistenten wie Claude, Gemini oder ChatGPT, um deine Erinnerungen zu verwalten.

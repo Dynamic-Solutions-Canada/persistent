@@ -1,0 +1,4 @@
+- El toque adicional de «Confirmar finalización» en Hecho ahora es opcional: desactiva «Confirmar antes de marcar como hecho» en la pestaña Notificaciones de un recordatorio. Una lista con elementos pendientes sigue pidiendo confirmación.
+- Elige cómo empiezan los recordatorios nuevos en Configuración > Cuenta.
+- El icono de Persistent en la barra de estado es más grande.
+- Conecta un asistente de IA como Claude, Gemini o ChatGPT para gestionar tus recordatorios, en Configuración > Cuenta.

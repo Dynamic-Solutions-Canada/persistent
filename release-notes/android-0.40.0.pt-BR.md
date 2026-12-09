@@ -1,0 +1,4 @@
+- O toque extra de “Confirmar conclusão” em Concluído agora é opcional: desative “Confirmar antes de marcar como concluído” na aba Notificações de um lembrete. Uma lista com itens pendentes ainda pede confirmação.
+- Escolha como os novos lembretes começam em Configurações > Conta.
+- O ícone do Persistent na barra de status está maior.
+- Conecte um assistente de IA como Claude, Gemini ou ChatGPT para gerenciar seus lembretes, em Configurações > Conta.

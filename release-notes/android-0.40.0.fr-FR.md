@@ -1,0 +1,4 @@
+- L’appui supplémentaire « Confirmer la fin » de Terminé est maintenant facultatif : désactivez « Confirmer avant de marquer comme terminé » dans l’onglet Notifications d’un rappel. Une liste avec des éléments restants demande toujours une confirmation.
+- Choisissez le réglage des nouveaux rappels dans Paramètres > Compte.
+- L’icône de Persistent dans la barre d’état est plus grande.
+- Connectez un assistant IA comme Claude, Gemini ou ChatGPT pour gérer vos rappels, dans Paramètres > Compte.
