@@ -170,7 +170,6 @@
   "Track reminders you made for someone else.": "他の人のために作成したリマインダーを確認できます。",
   "View assignments": "割り当てを表示",
   "Settings": "設定",
-  "Appearance, sounds, notifications, and account": "外観、サウンド、通知、アカウント",
   "Administration": "管理",
   "Appearance": "外観",
   "Theme": "テーマ",
@@ -183,7 +182,6 @@
   "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.": "最初の通知では通知音が鳴り、繰り返し間隔を設定したリマインダーの 2 回目以降では繰り返しの通知音が鳴ります。アラームは連続して 1 つの音を鳴らすため、この設定は適用されません。",
   "Alarm sound": "アラーム音",
   "These are this device's tones. A single reminder can override them on its Notifications tab.": "このデバイスのサウンドです。リマインダーごとに「通知」タブで上書きできます。",
-  "Choosing sounds is available in the Android app.": "サウンドの選択は Android アプリで利用できます。",
   "Notification shade": "通知欄",
   "Default prominence": "標準の表示方法",
   "Normal": "通常",
@@ -1080,5 +1078,12 @@
   "Show in full": "すべて表示",
   "First 3 lines": "最初の3行",
   "Hide": "非表示",
-  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "各リマインダーのカードに詳細をどれだけ表示するか。リマインダーを開くと常にすべて表示されます。"
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "各リマインダーのカードに詳細をどれだけ表示するか。リマインダーを開くと常にすべて表示されます。",
+  "Language and appearance": "言語と外観",
+  "Language, formats, theme and lists": "言語、形式、テーマ、リスト",
+  "Sounds and notification shade": "サウンドと通知欄",
+  "Notifications, startup and window": "通知、起動、ウィンドウ",
+  "Sign-in, passkeys and your data": "サインイン、パスキー、データ",
+  "Persistent on your other devices, and our other apps": "他のデバイスの Persistent と、その他のアプリ",
+  "Version {{v0}}, help, privacy and support": "バージョン {{v0}}、ヘルプ、プライバシー、サポート"
 }

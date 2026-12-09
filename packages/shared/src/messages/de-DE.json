@@ -170,7 +170,6 @@
   "Track reminders you made for someone else.": "Verfolge Erinnerungen, die du für andere erstellt hast.",
   "View assignments": "Zuweisungen anzeigen",
   "Settings": "Einstellungen",
-  "Appearance, sounds, notifications, and account": "Darstellung, Töne, Benachrichtigungen und Konto",
   "Administration": "Verwaltung",
   "Appearance": "Darstellung",
   "Theme": "Design",
@@ -183,7 +182,6 @@
   "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.": "Der Benachrichtigungston erklingt beim ersten Hinweis, der Wiederholungston bei jeder konfigurierten Wiederholung. Alarme spielen einen Dauerton; für sie gilt diese Einstellung nicht.",
   "Alarm sound": "Alarmton",
   "These are this device's tones. A single reminder can override them on its Notifications tab.": "Dies sind die Töne dieses Geräts. Einzelne Erinnerungen können sie unter Benachrichtigungen überschreiben.",
-  "Choosing sounds is available in the Android app.": "Töne lassen sich in der Android-App auswählen.",
   "Notification shade": "Benachrichtigungsbereich",
   "Default prominence": "Standardanzeige",
   "Normal": "Normal",
@@ -1080,5 +1078,12 @@
   "Show in full": "Vollständig anzeigen",
   "First 3 lines": "Erste 3 Zeilen",
   "Hide": "Ausblenden",
-  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Wie viel der Details jeder Erinnerung ihre Karte zeigt. Beim Öffnen einer Erinnerung wird immer alles angezeigt."
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Wie viel der Details jeder Erinnerung ihre Karte zeigt. Beim Öffnen einer Erinnerung wird immer alles angezeigt.",
+  "Language and appearance": "Sprache und Darstellung",
+  "Language, formats, theme and lists": "Sprache, Formate, Design und Listen",
+  "Sounds and notification shade": "Töne und Benachrichtigungsbereich",
+  "Notifications, startup and window": "Benachrichtigungen, Start und Fenster",
+  "Sign-in, passkeys and your data": "Anmeldung, Passkeys und Ihre Daten",
+  "Persistent on your other devices, and our other apps": "Persistent auf Ihren anderen Geräten und unsere anderen Apps",
+  "Version {{v0}}, help, privacy and support": "Version {{v0}}, Hilfe, Datenschutz und Support"
 }

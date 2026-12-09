@@ -170,7 +170,6 @@
   "Track reminders you made for someone else.": "Sigue los recordatorios que creaste para otra persona.",
   "View assignments": "Ver asignaciones",
   "Settings": "Configuración",
-  "Appearance, sounds, notifications, and account": "Apariencia, sonidos, notificaciones y cuenta",
   "Administration": "Administración",
   "Appearance": "Apariencia",
   "Theme": "Tema",
@@ -183,7 +182,6 @@
   "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.": "El sonido de notificación se reproduce la primera vez; el de insistencia, en cada repetición de los recordatorios con intervalo configurado. Las alarmas reproducen un tono continuo, por lo que esta opción no se aplica a ellas.",
   "Alarm sound": "Sonido de alarma",
   "These are this device's tones. A single reminder can override them on its Notifications tab.": "Estos son los sonidos de este dispositivo. Cada recordatorio puede sustituirlos en su pestaña Notificaciones.",
-  "Choosing sounds is available in the Android app.": "La elección de sonidos está disponible en la aplicación de Android.",
   "Notification shade": "Panel de notificaciones",
   "Default prominence": "Visibilidad predeterminada",
   "Normal": "Normal",
@@ -1080,5 +1078,12 @@
   "Show in full": "Mostrar completos",
   "First 3 lines": "Primeras 3 líneas",
   "Hide": "Ocultar",
-  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Cuánto de los detalles de cada recordatorio muestra su tarjeta. Al abrir un recordatorio siempre se muestra todo."
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Cuánto de los detalles de cada recordatorio muestra su tarjeta. Al abrir un recordatorio siempre se muestra todo.",
+  "Language and appearance": "Idioma y apariencia",
+  "Language, formats, theme and lists": "Idioma, formatos, tema y listas",
+  "Sounds and notification shade": "Sonidos y panel de notificaciones",
+  "Notifications, startup and window": "Notificaciones, inicio y ventana",
+  "Sign-in, passkeys and your data": "Inicio de sesión, claves de acceso y tus datos",
+  "Persistent on your other devices, and our other apps": "Persistent en tus otros dispositivos y nuestras otras aplicaciones",
+  "Version {{v0}}, help, privacy and support": "Versión {{v0}}, ayuda, privacidad y soporte"
 }

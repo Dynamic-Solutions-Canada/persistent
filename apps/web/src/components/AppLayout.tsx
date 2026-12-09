@@ -15,7 +15,7 @@
 import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import type { ReactNode } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useLocation } from 'react-router-dom'
 import Box from '@mui/joy/Box'
 import { safeAreaInset } from '../lib/safeArea.js'
 import { bottomNavHeight } from '../lib/fixedControlSizes.js'
@@ -31,9 +31,11 @@ import { AlarmPermissionsBanner } from './AlarmPermissionsBanner.js'
 import { useSettings } from '../settings/useSettings.js'
 import { useAppTheme } from '../settings/useAppTheme.js'
 import { themeSx } from '../settings/themes.js'
+import { isSettingsPath } from '../pages/settings/settingsRoutes.js'
 
 export function AppLayout({ children }: { children: ReactNode }) {
   useTranslation()
+  const { pathname } = useLocation()
   const { doodles, doodleColor } = useSettings()
   const theme = useAppTheme()
   return (
@@ -116,7 +118,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }}
       >
         <AlarmPermissionsBanner />
-        <NativeAppsPromoBanner />
+        {/* Settings has its own Apps page with the same downloads; there the
+            banner would only push the short Settings index below the fold. */}
+        {!isSettingsPath(pathname) && <NativeAppsPromoBanner />}
         {children}
       </Box>
       <BottomNav />

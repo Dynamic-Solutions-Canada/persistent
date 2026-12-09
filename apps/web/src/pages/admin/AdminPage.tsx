@@ -2,7 +2,7 @@
 import { useTranslation } from 'react-i18next'
 import { tr } from '../../localization/i18n.js'
 import { useState } from 'react'
-import { Link as RouterLink, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import Stack from '@mui/joy/Stack'
 import Skeleton from '@mui/joy/Skeleton'
 import Button from '@mui/joy/Button'
@@ -20,6 +20,7 @@ import {
 } from '@persistent/shared'
 import { useAuth } from '../../auth/useAuth.js'
 import { useAdminStats } from '../../data/admin.js'
+import { ParentPageLink } from '../../components/ParentPageLink.js'
 import { SectionHeading } from '../../components/SectionHeading.js'
 import { formatDateTime } from '../../lib/datetime.js'
 import { ApiError } from '../../lib/apiClient.js'
@@ -59,15 +60,7 @@ export function AdminPage() {
 
   return (
     <Stack spacing={1.5}>
-      <Button
-        component={RouterLink}
-        to="/settings"
-        variant="plain"
-        color="neutral"
-        sx={{ alignSelf: 'flex-start' }}
-      >
-        {tr('Back to Settings')}
-      </Button>
+      <ParentPageLink to="/settings">{tr('Back to Settings')}</ParentPageLink>
       <SectionHeading
         title={tr('Administration')}
         subtitle={tr('Aggregate account activity and feature adoption')}

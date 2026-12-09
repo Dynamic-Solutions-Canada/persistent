@@ -2,12 +2,13 @@
  * Help / how it works. Plain-language explanation of the persistence model and
  * the Done/De-escalate/Snooze actions (the user-facing side of
  * docs/notification-behavior.md), plus the basics of creating reminders. Reached
- * from the top-bar help icon and a link in Settings.
+ * from the top-bar help icon and a link in Settings > About.
  */
 import { useTranslation, Trans } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import type { ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
+import { SETTINGS_PAGE } from './settings/settingsRoutes.js'
 import Stack from '@mui/joy/Stack'
 import Card from '@mui/joy/Card'
 import Typography from '@mui/joy/Typography'
@@ -37,7 +38,9 @@ function NotificationsOnThisDevice() {
             i18nKey={
               'For alarms to ring reliably, Android needs Persistent to send notifications, set exact alarms, show full-screen alarms, display over other apps, and run in the background. Anything missing is listed at the top of the app, with a button that explains it before opening Android settings. You can set notification and alarm sounds and the default shade prominence in <c0>Settings</c0>.'
             }
-            components={{ c0: <Link component={RouterLink} to="/settings" /> }}
+            components={{
+              c0: <Link component={RouterLink} to={SETTINGS_PAGE.device} />,
+            }}
           />
         </Typography>
       </Section>
@@ -58,7 +61,9 @@ function NotificationsOnThisDevice() {
             i18nKey={
               'The desktop companion keeps notifications visible, restores them after dismissal, repeats configured nags, and loops alarm audio for Alarm reminders and escalations. Done, Snooze, and De-escalate work directly from the notification. This requires the PC to be awake with Persistent running; it catches up after reconnecting but cannot wake a sleeping or shut-down PC. Turn it on in <c0>Settings</c0>.'
             }
-            components={{ c0: <Link component={RouterLink} to="/settings" /> }}
+            components={{
+              c0: <Link component={RouterLink} to={SETTINGS_PAGE.device} />,
+            }}
           />
         </Typography>
       </Section>
@@ -72,7 +77,9 @@ function NotificationsOnThisDevice() {
           i18nKey={
             'The browser is for managing reminders and does not send notifications. Install the Android app for reliable alarms, or the Windows companion for persistent alerts while your PC is awake. Both are linked in <c0>Settings</c0>.'
           }
-          components={{ c0: <Link component={RouterLink} to="/settings" /> }}
+          components={{
+            c0: <Link component={RouterLink} to={SETTINGS_PAGE.apps} />,
+          }}
         />
       </Typography>
     </Section>

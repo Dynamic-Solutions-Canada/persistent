@@ -16,7 +16,7 @@
   when selected in the reading dialog; its focused PATCH updates only that text.
   Received shares follow the same placement: active firings on Current, future or
   paused definitions on Upcoming, never-scheduled notes on Notes, and completed
-  firings on History. Settings links to the full Shared with me list. Use the
+  firings on History. Settings > Account links to the full Shared with me list. Use the
   server's next firing instant for received schedules because the owner may have
   a different time zone. The Notes tab is always shown and carries its own New
   note button, which opens the note editor (the reminder editor's note mode).
@@ -142,7 +142,7 @@ ReminderSoundsField.tsx`). The reminder one is not a device preference wearing a
   Back", and Back from the root screen closes the flyout. The first new message
   type added made the tray app close itself the instant it opened. Unknown messages
   must do nothing.
-- **The Windows tray app's own settings render on this Settings page**
+- **The Windows tray app's own settings render on Settings > This device**
   (`native/desktop-settings/`), so there is one Settings screen per product
   rather than one per host. They are a _third_ storage category, distinct from both
   above: the host owns them, per machine, and this page holds no copy. It renders

@@ -25,6 +25,14 @@ import { AssignmentsPage } from './pages/AssignmentsPage.js'
 import { HistoryPage } from './pages/HistoryPage.js'
 import { SettingsPage } from './pages/SettingsPage.js'
 import { PromotedAppsPage } from './pages/PromotedAppsPage.js'
+import { AppearanceSettingsPage } from './pages/settings/AppearanceSettingsPage.js'
+import { DeviceSettingsPage } from './pages/settings/DeviceSettingsPage.js'
+import { AccountPage } from './pages/settings/AccountPage.js'
+import { AboutPage } from './pages/settings/AboutPage.js'
+import {
+  SETTINGS_PAGE,
+  SHARED_WITH_ME_PATH,
+} from './pages/settings/settingsRoutes.js'
 import { AdminPage } from './pages/admin/AdminPage.js'
 import { ReceivedSharesPage } from './pages/ReceivedSharesPage.js'
 import { HelpPage } from './pages/HelpPage.js'
@@ -126,9 +134,22 @@ export function App() {
             />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/settings/apps" element={<PromotedAppsPage />} />
+            <Route
+              path={SETTINGS_PAGE.appearance}
+              element={<AppearanceSettingsPage />}
+            />
+            <Route
+              path={SETTINGS_PAGE.device}
+              element={<DeviceSettingsPage />}
+            />
+            <Route path={SETTINGS_PAGE.account} element={<AccountPage />} />
+            <Route path={SETTINGS_PAGE.apps} element={<PromotedAppsPage />} />
+            <Route path={SETTINGS_PAGE.about} element={<AboutPage />} />
             <Route path="/admin" element={<AdminPage />} />
-            <Route path="/settings/shared" element={<ReceivedSharesPage />} />
+            <Route
+              path={SHARED_WITH_ME_PATH}
+              element={<ReceivedSharesPage />}
+            />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/delete-account" element={<DeleteAccountPage />} />

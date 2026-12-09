@@ -23,11 +23,17 @@ import { apiDownload } from '../lib/apiClient.js'
 import { AlarmPlugin, isNative } from '../native/alarmBridge.js'
 import { desktopPlatform } from '../native/desktopBridge.js'
 import { useHostSettings } from '../native/useHostSettings.js'
+import {
+  EXPORT_ANCHOR,
+  SETTINGS_PATH,
+} from '../pages/settings/settingsRoutes.js'
 
-/** This section's anchor, so a link from a native app lands on it. */
-const EXPORT_ANCHOR = 'export'
-/** The page a native app opens in the browser: Settings, scrolled to this section. */
-const EXPORT_PAGE_PATH = `/settings#${EXPORT_ANCHOR}`
+/**
+ * The page a native app opens in the browser. Installed hosts allow exactly this
+ * URL out, so it stays `/settings#export`; the Settings index forwards it to the
+ * Account page, scrolled to this section.
+ */
+const EXPORT_PAGE_PATH = `${SETTINGS_PATH}#${EXPORT_ANCHOR}`
 
 /** Where the download can happen on this surface. */
 type ExportSurface =
@@ -71,7 +77,8 @@ export function AccountExportSection() {
   const [error, setError] = useState<string | null>(null)
   const section = useRef<HTMLDivElement>(null)
 
-  // A native app's link opens Settings at #export; bring this section into view.
+  // A native app's link lands here at #export (forwarded from Settings); bring
+  // this section into view.
   useEffect(() => {
     if (window.location.hash === `#${EXPORT_ANCHOR}`) {
       section.current?.scrollIntoView({ block: 'center' })

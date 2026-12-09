@@ -170,7 +170,6 @@
   "Track reminders you made for someone else.": "Acompanhe lembretes que você criou para outra pessoa.",
   "View assignments": "Ver atribuições",
   "Settings": "Configurações",
-  "Appearance, sounds, notifications, and account": "Aparência, sons, notificações e conta",
   "Administration": "Administração",
   "Appearance": "Aparência",
   "Theme": "Tema",
@@ -183,7 +182,6 @@
   "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.": "O som de notificação toca no primeiro aviso; o som de repetição toca nos avisos seguintes dos lembretes com intervalo configurado. Alarmes tocam um som contínuo, então isso não se aplica a eles.",
   "Alarm sound": "Som de alarme",
   "These are this device's tones. A single reminder can override them on its Notifications tab.": "Estes são os sons deste dispositivo. Um lembrete pode substituí-los na aba Notificações.",
-  "Choosing sounds is available in the Android app.": "A escolha de sons está disponível no aplicativo Android.",
   "Notification shade": "Painel de notificações",
   "Default prominence": "Destaque padrão",
   "Normal": "Normal",
@@ -1080,5 +1078,12 @@
   "Show in full": "Mostrar completos",
   "First 3 lines": "Primeiras 3 linhas",
   "Hide": "Ocultar",
-  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Quanto dos detalhes de cada lembrete o cartão mostra. Ao abrir um lembrete, tudo é sempre exibido."
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "Quanto dos detalhes de cada lembrete o cartão mostra. Ao abrir um lembrete, tudo é sempre exibido.",
+  "Language and appearance": "Idioma e aparência",
+  "Language, formats, theme and lists": "Idioma, formatos, tema e listas",
+  "Sounds and notification shade": "Sons e painel de notificações",
+  "Notifications, startup and window": "Notificações, inicialização e janela",
+  "Sign-in, passkeys and your data": "Login, chaves de acesso e seus dados",
+  "Persistent on your other devices, and our other apps": "Persistent nos seus outros dispositivos e nossos outros apps",
+  "Version {{v0}}, help, privacy and support": "Versão {{v0}}, ajuda, privacidade e suporte"
 }

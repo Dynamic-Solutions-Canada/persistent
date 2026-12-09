@@ -170,7 +170,6 @@
   "Track reminders you made for someone else.": "Track reminders you made for someone else.",
   "View assignments": "View assignments",
   "Settings": "Settings",
-  "Appearance, sounds, notifications, and account": "Appearance, sounds, notifications, and account",
   "Administration": "Administration",
   "Appearance": "Appearance",
   "Theme": "Theme",
@@ -183,7 +182,6 @@
   "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.": "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.",
   "Alarm sound": "Alarm sound",
   "These are this device's tones. A single reminder can override them on its Notifications tab.": "These are this device's tones. A single reminder can override them on its Notifications tab.",
-  "Choosing sounds is available in the Android app.": "Choosing sounds is available in the Android app.",
   "Notification shade": "Notification shade",
   "Default prominence": "Default prominence",
   "Normal": "Normal",
@@ -1080,5 +1078,12 @@
   "Show in full": "Show in full",
   "First 3 lines": "First 3 lines",
   "Hide": "Hide",
-  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "How much of each reminder's details its card shows. Opening a reminder always shows everything."
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "How much of each reminder's details its card shows. Opening a reminder always shows everything.",
+  "Language and appearance": "Language and appearance",
+  "Language, formats, theme and lists": "Language, formats, theme and lists",
+  "Sounds and notification shade": "Sounds and notification shade",
+  "Notifications, startup and window": "Notifications, startup and window",
+  "Sign-in, passkeys and your data": "Sign-in, passkeys and your data",
+  "Persistent on your other devices, and our other apps": "Persistent on your other devices, and our other apps",
+  "Version {{v0}}, help, privacy and support": "Version {{v0}}, help, privacy and support"
 }

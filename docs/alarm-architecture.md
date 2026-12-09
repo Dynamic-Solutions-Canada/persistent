@@ -579,7 +579,8 @@ model:
    `components/backAwareDialogStack.ts`, since `BackAwareModal` tracks dialogs as
    history entries rather than routes).
 2. On a detail screen opened from a notification, go **up one level** to the list.
-   Saved editor links open a dialog. Help/Privacy/Delete-account go back to Settings.
+   Saved editor links open a dialog. Help/Privacy/Delete-account and the Settings
+   pages (`pages/settings/settingsRoutes.ts`) go back to the Settings index.
 3. On a bottom-nav tab other than the first, go to the first tab.
 4. On the first tab, leave the app.
 

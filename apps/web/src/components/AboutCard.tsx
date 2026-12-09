@@ -1,5 +1,5 @@
 /**
- * The About card in Settings (BRAND-8), the web app's one About surface, which
+ * The About card on Settings > About (BRAND-8), the web app's one About surface, which
  * every native host also shows. Items in BRAND-8 order: name and version,
  * tagline, updates, source code, privacy, support, licence and third-party
  * notices. "Open logs folder" is omitted on the web (LOG-8): the maintainer reads
@@ -42,7 +42,8 @@ export function AboutCard() {
       <Stack spacing={1.5}>
         {/* 1-2: name, version and the store tagline. */}
         <Stack spacing={0.5}>
-          <Typography level="title-sm">{tr('About')}</Typography>
+          {/* The product name is a brand, never translated; the page heading says About. */}
+          <Typography level="title-sm">Persistent</Typography>
           <Typography level="body-sm">
             <Trans
               i18nKey={'Version <v0/>'}
@@ -57,8 +58,15 @@ export function AboutCard() {
           <AppUpdateInformation />
         </Stack>
 
-        {/* 4-7: source, privacy, support, licence and notices. */}
-        <Stack spacing={0.75} component="ul" sx={{ m: 0, pl: 0 }}>
+        {/* 4-7: source, privacy, support, licence and notices, as one wrapping
+            row of links rather than a column of one link per line. */}
+        <Stack
+          direction="row"
+          useFlexGap
+          flexWrap="wrap"
+          component="ul"
+          sx={{ m: 0, pl: 0, columnGap: 2, rowGap: 0.75 }}
+        >
           {[
             <ExternalLink
               key="source"

@@ -170,7 +170,6 @@
   "Track reminders you made for someone else.": "跟踪你为他人创建的提醒。",
   "View assignments": "查看分配",
   "Settings": "设置",
-  "Appearance, sounds, notifications, and account": "外观、声音、通知和账户",
   "Administration": "管理",
   "Appearance": "外观",
   "Theme": "主题",
@@ -183,7 +182,6 @@
   "The notification sound plays the first time a reminder notifies you; the nag sound plays on each repeat after that, for reminders with a nag interval set. Alarms ring one continuous tone, so this doesn't apply to them.": "通知声音会在首次提醒时播放；对于设置了重复间隔的提醒，后续每次重复会播放重复提醒声音。闹钟持续播放同一个声音，因此不适用此设置。",
   "Alarm sound": "闹钟声音",
   "These are this device's tones. A single reminder can override them on its Notifications tab.": "这些是此设备的声音。单条提醒可以在其“通知”选项卡中覆盖这些设置。",
-  "Choosing sounds is available in the Android app.": "可在 Android 应用中选择声音。",
   "Notification shade": "通知栏",
   "Default prominence": "默认显示方式",
   "Normal": "正常",
@@ -1080,5 +1078,12 @@
   "Show in full": "全部显示",
   "First 3 lines": "前 3 行",
   "Hide": "隐藏",
-  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "每个提醒的卡片显示多少详细信息。打开提醒时始终显示全部内容。"
+  "How much of each reminder's details its card shows. Opening a reminder always shows everything.": "每个提醒的卡片显示多少详细信息。打开提醒时始终显示全部内容。",
+  "Language and appearance": "语言和外观",
+  "Language, formats, theme and lists": "语言、格式、主题和列表",
+  "Sounds and notification shade": "声音和通知栏",
+  "Notifications, startup and window": "通知、启动和窗口",
+  "Sign-in, passkeys and your data": "登录、通行密钥和你的数据",
+  "Persistent on your other devices, and our other apps": "其他设备上的 Persistent，以及我们的其他应用",
+  "Version {{v0}}, help, privacy and support": "版本 {{v0}}、帮助、隐私和支持"
 }

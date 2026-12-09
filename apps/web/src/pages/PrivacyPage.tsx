@@ -199,10 +199,10 @@ export function PrivacyPage() {
 
         <Section title="Deleting your account">
           <Typography level="body-sm">
-            Open <strong>Settings → Delete account</strong> in the app or on the
-            web. Deletion is immediate and permanent: your account, reminders,
-            history, passkeys, sessions, and device registrations are all
-            removed, and there is no restore window. If someone assigned a
+            Open <strong>Settings → Account → Delete account</strong> in the app
+            or on the web. Deletion is immediate and permanent: your account,
+            reminders, history, passkeys, sessions, and device registrations are
+            all removed, and there is no restore window. If someone assigned a
             reminder to you, their status record remains without your email
             address after you delete your account.
           </Typography>

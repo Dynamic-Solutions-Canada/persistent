@@ -36,7 +36,11 @@ test('screens opened from Settings go back to Settings', () => {
     '/help',
     '/privacy',
     '/delete-account',
+    '/settings/appearance',
+    '/settings/device',
+    '/settings/account',
     '/settings/apps',
+    '/settings/about',
   ]) {
     assert.equal(
       parentRoute(child),
@@ -44,6 +48,10 @@ test('screens opened from Settings go back to Settings', () => {
       `${child} should return to Settings`,
     )
   }
+})
+
+test('Shared with me goes back to Account, where it is opened', () => {
+  assert.equal(parentRoute('/settings/shared'), '/settings/account')
 })
 
 test('an unknown screen falls back to the list rather than trapping the user', () => {

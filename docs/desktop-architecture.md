@@ -197,7 +197,7 @@ detection — the same rule that already governs `hasNativeUpdater()`.
 - The adaptive app promo **banner** shows only Android here, because advertising
   the Windows app inside itself is pointless. Its title-bar **button** is hidden,
   because the flyout is a ~420px column and a permanent fixture costs real space.
-  The permanent Apps card in Settings links both stores for reference.
+  Settings > Apps links both stores for reference.
 
 Host-side, `AppFlyout.OnWebMessageReceived` ignores any message whose source is
 not the app origin. Web content is not a privileged caller.
@@ -206,8 +206,8 @@ not the app origin. Web content is not a privileged caller.
 
 **There is one Settings screen, and it is the page's.** Windows notifications and
 their default snooze, start-at-sign-in, flyout size and placement, and the pin are all shown
-by `apps/web/src/native/desktop-settings/`, alongside the theme, sounds and time
-format the user already goes there for. They remain **host** settings in every
+by `apps/web/src/native/desktop-settings/` on Settings > This device, beside the
+theme and time format the user already goes to Settings for. They remain **host** settings in every
 other respect: the host owns `settings.json`, applies them, and is the only writer.
 The page renders what it is handed and posts back what the user changed.
 

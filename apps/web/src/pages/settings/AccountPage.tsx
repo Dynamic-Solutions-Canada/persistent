@@ -1,0 +1,38 @@
+/**
+ * Settings > Account (`/settings/account`): the signed-in account, then passkeys,
+ * the data download and, last and apart, account deletion.
+ *
+ * Native hosts open `/settings#export`; the Settings index forwards that here
+ * with the same anchor, and `AccountExportSection` scrolls itself into view.
+ */
+import { useTranslation } from 'react-i18next'
+import Card from '@mui/joy/Card'
+import { tr } from '../../localization/i18n.js'
+import { AccountSettingsCard } from '../../components/AccountSettingsCard.js'
+import { PasskeysSection } from '../../components/PasskeysSection.js'
+import { AccountExportSection } from '../../components/AccountExportSection.js'
+import { DeleteAccountSection } from '../../components/DeleteAccountSection.js'
+import { SettingsSubpage } from './SettingsSubpage.js'
+
+export function AccountPage() {
+  useTranslation()
+
+  return (
+    <SettingsSubpage
+      title={tr('Account')}
+      subtitle={tr('Sign-in, passkeys and your data')}
+    >
+      <AccountSettingsCard />
+      <Card variant="outlined">
+        <PasskeysSection />
+      </Card>
+      <Card variant="outlined">
+        <AccountExportSection />
+      </Card>
+      {/* Keep the irreversible action at the bottom, apart from everyday controls. */}
+      <Card variant="outlined">
+        <DeleteAccountSection />
+      </Card>
+    </SettingsSubpage>
+  )
+}

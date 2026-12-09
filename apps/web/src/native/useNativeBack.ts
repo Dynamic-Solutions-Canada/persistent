@@ -42,6 +42,11 @@ import {
 } from './desktopBridge.js'
 import { hasOpenBackAwareDialog } from '../components/backAwareDialogStack.js'
 import { runBackInterceptor } from './backInterceptor.js'
+import {
+  SETTINGS_PAGE,
+  SETTINGS_PAGE_PATHS,
+  SHARED_WITH_ME_PATH,
+} from '../pages/settings/settingsRoutes.js'
 
 /** The bottom-nav destinations. The first is the one Back falls back to. */
 // '/notes' is a tab root whether or not its tab is currently offered (BottomNav hides
@@ -55,7 +60,7 @@ const SETTINGS_CHILDREN = [
   '/help',
   '/privacy',
   '/delete-account',
-  '/settings/apps',
+  ...SETTINGS_PAGE_PATHS,
 ]
 
 /**
@@ -68,6 +73,8 @@ const SETTINGS_CHILDREN = [
 export function parentRoute(pathname: string): string | null {
   if (TAB_ROUTES.includes(pathname)) return null
   if (SETTINGS_CHILDREN.includes(pathname)) return '/settings'
+  // Shared with me is opened from Settings > Account.
+  if (pathname === SHARED_WITH_ME_PATH) return SETTINGS_PAGE.account
   // Legacy editor URLs and notification detail links sit directly under the list.
   return HOME_ROUTE
 }

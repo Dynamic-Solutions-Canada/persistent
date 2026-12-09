@@ -4,7 +4,7 @@
  * logged-out visitor (they check it), so App.tsx routes this ahead of the auth
  * gate exactly like /privacy.
  *
- * The deletion itself lives in Settings (DeleteAccountSection -> DELETE /api/auth/me).
+ * The deletion itself lives in Settings > Account (DeleteAccountSection -> DELETE /api/auth/me).
  * This page exists to explain the route and to give someone who cannot sign in a
  * way to ask. Keep it factually in sync with that endpoint.
  */
@@ -43,7 +43,7 @@ export function DeleteAccountPage() {
               and sign in.
             </Typography>
             <Typography level="body-sm">
-              2. Go to <strong>Settings</strong>.
+              2. Go to <strong>Settings</strong>, then <strong>Account</strong>.
             </Typography>
             <Typography level="body-sm">
               3. Scroll to <strong>Delete account</strong> and tap it.
