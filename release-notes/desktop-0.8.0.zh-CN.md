@@ -1,0 +1,1 @@
+Persistent 启用了新地址 persistent-reminders.app。应用现在会自动切换过去并保持登录状态，新安装的应用从一开始就使用新地址。
