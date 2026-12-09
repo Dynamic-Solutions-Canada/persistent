@@ -8,6 +8,7 @@
  * - GET  /api/auth/me/export     : download a copy of the account's data (rate-limited).
  * - DELETE /api/auth/me          — permanently delete the account and all its data.
  */
+import { sessionMoveTarget } from './session-move.js'
 import { Prisma } from '../generated/prisma/client.js'
 import { Router } from 'express'
 import {
@@ -138,7 +139,10 @@ authRouter.post('/verify-code', async (request, response) => {
 
 // Public config so the client knows which auth methods to offer.
 authRouter.get('/config', (_request, response) => {
-  response.json({ googleClientId: env.GOOGLE_WEB_CLIENT_ID || null })
+  response.json({
+    googleClientId: env.GOOGLE_WEB_CLIENT_ID || null,
+    moveTo: sessionMoveTarget(),
+  })
 })
 
 const googleClient = new OAuth2Client()

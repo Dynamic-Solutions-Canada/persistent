@@ -1085,5 +1085,8 @@
   "Notifications, startup and window": "通知、启动和窗口",
   "Sign-in, passkeys and your data": "登录、通行密钥和你的数据",
   "Persistent on your other devices, and our other apps": "其他设备上的 Persistent，以及我们的其他应用",
-  "Version {{v0}}, help, privacy and support": "版本 {{v0}}、帮助、隐私和支持"
+  "Version {{v0}}, help, privacy and support": "版本 {{v0}}、帮助、隐私和支持",
+  "Persistent has a new address": "Persistent 启用了新地址",
+  "Persistent now lives at persistent-reminders.app. This installed app keeps working, but it can't move there by itself. To switch, open the new address, install Persistent from there, then remove this one.": "Persistent 现在位于 persistent-reminders.app。这个已安装的应用仍可继续使用，但无法自行迁移。要切换，请打开新地址并从那里安装 Persistent，然后删除这个应用。",
+  "Open the new address": "打开新地址"
 }

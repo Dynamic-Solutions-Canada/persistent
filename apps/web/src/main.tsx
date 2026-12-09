@@ -22,6 +22,11 @@ import { initializeSessionNetwork } from './auth/sessionNetwork.js'
 import { startAnalytics } from './lib/analytics.js'
 import { isNative } from './native/alarmBridge.js'
 import { reportForegroundPaints } from './native/desktopBridge.js'
+import { applyCarriedPreferences } from './auth/sessionMove.js'
+
+// Preferences carried from the original address must land before anything reads them
+// (auth/sessionMove.ts): the settings provider, the theme and the first native sync.
+applyCarriedPreferences()
 
 // Auto-apply SW updates, and keep *looking* for them: a page that is opened once
 // and left running for days never navigates, so it would otherwise never notice a

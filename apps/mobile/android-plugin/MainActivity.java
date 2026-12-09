@@ -37,9 +37,10 @@ public class MainActivity extends BridgeActivity {
         // registers nothing (see flavor/*/FlavorPlugins.java). UpdatePlugin cannot
         // be named here because it is not compiled into the play flavor.
         FlavorPlugins.register(this);
-        // An install still signed in on the original address keeps loading it (LaunchOrigin);
+        // An install still signed in on the original address keeps loading it, and the first
+        // launch after a move opens with its carried preferences (LaunchConfig);
         // BridgeActivity builds the bridge from this field during super.onCreate.
-        CapConfig launchConfig = LaunchConfig.INSTANCE.legacyOriginConfig(this);
+        CapConfig launchConfig = LaunchConfig.INSTANCE.launchConfig(this);
         if (launchConfig != null) {
             config = launchConfig;
         }

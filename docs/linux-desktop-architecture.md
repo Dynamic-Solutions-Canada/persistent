@@ -150,6 +150,8 @@ hosted page and then clears profile storage, HTTP cache and auth cache.
 An online sign-in confirmation resumes native delivery only after the hosted app
 has completed prior-account cleanup, including on first sign-in and account changes.
 
+**Moving to the public address.** When the hosted page on `https://persistent.dynamic-solutions.ca` sends `moveOrigin` (`session-move.ts`), the host copies the profile's `persistent_auth` cookie to `https://persistent-reminders.app`, reads it back, saves that as the server, reconnects background delivery and loads the new address with the page's carried-preferences fragment. Both addresses are fixed in the host; any other configured server ignores the message, and a failed copy changes nothing. The copy holds the same secret, so the identity watcher sees no account change. An install whose settings never named a server (it predates the public address) starts on the original address while its profile holds a session there, instead of opening the new one signed out.
+
 This follows Windows' authenticated profile model. There is no new FCM subscription,
 server device identity, credential mirror or reminder scheduling API. The hosted
 session reports the Linux app/platform through the existing client-usage contract.

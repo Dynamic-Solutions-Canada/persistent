@@ -190,6 +190,29 @@ an empty state.
 request; `requireUser` rejects anonymous callers; `requireUserId(request)`
 returns the id inside handlers.
 
+## Moving sessions to the public address
+
+The public address moved from `persistent.dynamic-solutions.ca` to `persistent-reminders.app`. A session cookie is host-only, so a session started on the original address is invisible on the new one, but the server accepts a session's secret on either host. Moving a user therefore means getting a session into a cookie on the new address, and every surface does it without asking the user to sign in again.
+
+**The switch.** `MOVE_SESSIONS_TO` (an origin in `CLIENT_ORIGIN`, unset by default) turns the move on. `GET /api/auth/config` reports it as `moveTo`; with it unset nothing moves, which is also how a development checkout behaves. The original address keeps answering in full: the passkey domain, older native builds and old links need it.
+
+**Browser tabs: a one-time handoff.** Browsers never let a page copy a cookie to another site, so the server hands a fresh session over:
+
+1. A signed-in page on the original address navigates the tab to `https://<target>/api/auth/move/start?path=<path>`, carrying the device's preferences in the URL fragment (below).
+2. `start` runs only on the target host. It sets a random state in a short `persistent_move` cookie (HttpOnly, Secure, SameSite=Lax, path `/api/auth/move`, two minutes) and redirects to `https://<original>/api/auth/move/issue` with the state's SHA-256 hash, never the state.
+3. `issue` runs only on the original host and reads that host's session cookie. When it is valid, it creates a code (32 random bytes, kept in memory as its hash, single use, 60 seconds) bound to the user and the state hash, and redirects to `https://<target>/api/auth/move/complete` with the code. Without a session it redirects there without one.
+4. `complete` runs only on the target host. It reads and clears the state cookie, consumes the code, and starts a new session for that user only when the code is unexpired and its bound hash matches the hash of this browser's state. Any failure skips the session and lands on the path signed out, never in a loop.
+
+The new address starts the flow, and the code is bound to a state only that browser holds, so a link or form cannot sign a victim into someone else's account, and a code read from a log is useless without the state. The hosts and the target are fixed by configuration, never by a parameter; `path` must be root-relative (the `navigate.path` rule, and never `/api`). `start` and `issue` are rate-limited per client address, and no code or state is logged. The original session is not revoked: an installed web app in the same browser profile still uses it. Codes live in the API process, which is a single container; a restart between `issue` and `complete` costs that one move, and the page tries again on its next load.
+
+**Which pages move.** `useSessionMove` (`apps/web/src/auth/sessionMove.ts`) runs on the original address only when `moveTo` is set, the page is online and no offline write is queued:
+
+- A browser tab moves through the handoff. A browser that reports no Related Origin support (`PublicKeyCredential.getClientCapabilities().relatedOrigins === false`) stays, because its passkeys would stop working on the new address.
+- An installed web app (display mode `standalone`) stays: Chrome's installed-app migration covers only same-site origins. It shows a one-time notice offering to install from the new address.
+- A native host is asked to move itself (`moveOrigin`, [host bridge contract](host-bridge-contract.md)). Each host copies its own session cookie to the new address, so nothing crosses the server. An older host ignores the request and stays where it is.
+
+**Device preferences.** Display, language and sound choices are kept per origin. The moving page encodes its `preference` keys from `lib/deviceStorage.ts` as `#persistent-move=<base64url JSON>`, which never reaches the server. On the new address `applyCarriedPreferences()` runs before the settings provider: it accepts only registered `preference` keys with string values under a size cap, writes a key only when this origin has none, and removes the fragment.
+
 ## Offline reopening
 
 A previously signed-in account may reopen its saved personal data offline for up

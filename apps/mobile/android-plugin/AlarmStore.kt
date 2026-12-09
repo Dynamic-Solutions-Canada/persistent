@@ -19,6 +19,8 @@ object AlarmStore {
     private const val KEY_NOTIFICATION_SOUND = "notification_sound_uri"
     private const val KEY_NAG_SOUND = "nag_sound_uri"
     private const val KEY_AUTH_COOKIE = "auth_cookie"
+    // The carry fragment the next launch opens with, after a move to the public address.
+    private const val KEY_LAUNCH_FRAGMENT = "launch_fragment"
     // Occurrences this phone has already put in the shade. Lets a keep-alive restore
     // after process death come back quietly, while a reminder the phone never showed
     // still gets its banner on first appearance. Pruned to the stored set.
@@ -53,6 +55,27 @@ object AlarmStore {
             .putString(KEY_NAG_SOUND, nagSoundUri)
             .putString(KEY_AUTH_COOKIE, authCookie)
             .apply()
+    }
+
+    /**
+     * Point the mirrored session at a new origin after its cookie was copied there, keeping the
+     * cookie (it is the same secret) and remembering the carry fragment for the next launch.
+     * Written synchronously, because the activity restarts and reads it straight away.
+     *
+     * @return whether the write reached storage.
+     */
+    fun moveOrigin(context: Context, origin: String, launchFragment: String?): Boolean =
+        prefs(context).edit()
+            .putString(KEY_API_BASE_URL, origin)
+            .putString(KEY_LAUNCH_FRAGMENT, launchFragment ?: "")
+            .commit()
+
+    /** The carry fragment saved by [moveOrigin], removed as it is read, or null. */
+    fun takeLaunchFragment(context: Context): String? {
+        val fragment = prefs(context).getString(KEY_LAUNCH_FRAGMENT, "") ?: ""
+        if (fragment.isEmpty()) return null
+        prefs(context).edit().remove(KEY_LAUNCH_FRAGMENT).apply()
+        return fragment
     }
 
     /**

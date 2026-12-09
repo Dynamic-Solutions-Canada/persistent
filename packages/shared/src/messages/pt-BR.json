@@ -1085,5 +1085,8 @@
   "Notifications, startup and window": "Notificações, inicialização e janela",
   "Sign-in, passkeys and your data": "Login, chaves de acesso e seus dados",
   "Persistent on your other devices, and our other apps": "Persistent nos seus outros dispositivos e nossos outros apps",
-  "Version {{v0}}, help, privacy and support": "Versão {{v0}}, ajuda, privacidade e suporte"
+  "Version {{v0}}, help, privacy and support": "Versão {{v0}}, ajuda, privacidade e suporte",
+  "Persistent has a new address": "O Persistent tem um novo endereço",
+  "Persistent now lives at persistent-reminders.app. This installed app keeps working, but it can't move there by itself. To switch, open the new address, install Persistent from there, then remove this one.": "O Persistent agora está em persistent-reminders.app. Este app instalado continua funcionando, mas não consegue mudar sozinho. Para trocar, abra o novo endereço, instale o Persistent de lá e depois remova este.",
+  "Open the new address": "Abrir o novo endereço"
 }

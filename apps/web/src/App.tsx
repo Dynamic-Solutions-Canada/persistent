@@ -40,6 +40,8 @@ import { PrivacyPage } from './pages/PrivacyPage.js'
 import { ThirdPartyNoticesPage } from './pages/ThirdPartyNoticesPage.js'
 import { DeleteAccountPage } from './pages/DeleteAccountPage.js'
 import { DirectBuildMigrationNotice } from './native/DirectBuildMigrationNotice.js'
+import { SessionMoveNotice } from './auth/SessionMoveNotice.js'
+import { useSessionMove } from './auth/useSessionMove.js'
 import { PermissionOnboarding } from './native/permissions/PermissionOnboarding.js'
 import { DesktopNotificationSnooze } from './native/DesktopNotificationSnooze.js'
 import { DesktopWidgetSync } from './native/DesktopWidgetSync.js'
@@ -52,6 +54,13 @@ export function App() {
   useTranslation()
   const { user, loading, error, refreshSession } = useAuth()
   const navigate = useNavigate()
+  // Moves this page to the public address when the server asks (auth/sessionMove.ts).
+  const moveNoticeTarget = useSessionMove(
+    loading || error ? null : Boolean(user),
+  )
+  const moveNotice = moveNoticeTarget ? (
+    <SessionMoveNotice target={moveNoticeTarget} />
+  ) : null
 
   // Let native code (notification taps) drive navigation.
   useEffect(() => registerNavHandler((path) => navigate(path)), [navigate])
@@ -86,15 +95,18 @@ export function App() {
   // of the gate as well as inside the app shell below.
   if (!user) {
     return (
-      <Routes>
-        <Route path="/privacy" element={<PrivacyPage />} />
-        <Route path="/delete-account" element={<DeleteAccountPage />} />
-        <Route
-          path="/third-party-notices"
-          element={<ThirdPartyNoticesPage />}
-        />
-        <Route path="*" element={<SignInPage />} />
-      </Routes>
+      <>
+        {moveNotice}
+        <Routes>
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/delete-account" element={<DeleteAccountPage />} />
+          <Route
+            path="/third-party-notices"
+            element={<ThirdPartyNoticesPage />}
+          />
+          <Route path="*" element={<SignInPage />} />
+        </Routes>
+      </>
     )
   }
 
@@ -103,6 +115,7 @@ export function App() {
       <AppLayout>
         <ReminderDialogProvider>
           <DirectBuildMigrationNotice />
+          {moveNotice}
           <PermissionOnboarding />
           <DesktopWidgetSync />
           <DesktopNotificationSnooze />

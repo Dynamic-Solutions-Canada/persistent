@@ -1085,5 +1085,8 @@
   "Notifications, startup and window": "通知、起動、ウィンドウ",
   "Sign-in, passkeys and your data": "サインイン、パスキー、データ",
   "Persistent on your other devices, and our other apps": "他のデバイスの Persistent と、その他のアプリ",
-  "Version {{v0}}, help, privacy and support": "バージョン {{v0}}、ヘルプ、プライバシー、サポート"
+  "Version {{v0}}, help, privacy and support": "バージョン {{v0}}、ヘルプ、プライバシー、サポート",
+  "Persistent has a new address": "Persistent のアドレスが変わりました",
+  "Persistent now lives at persistent-reminders.app. This installed app keeps working, but it can't move there by itself. To switch, open the new address, install Persistent from there, then remove this one.": "Persistent は persistent-reminders.app に移りました。インストール済みのこのアプリは引き続き使えますが、自動では移行できません。切り替えるには、新しいアドレスを開いてそこから Persistent をインストールし、このアプリを削除してください。",
+  "Open the new address": "新しいアドレスを開く"
 }

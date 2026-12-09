@@ -66,6 +66,11 @@ export type AuthState = z.infer<typeof authStateSchema>
 /** Public auth config the client reads to decide which methods to offer. */
 export const authConfigSchema = z.object({
   googleClientId: z.string().nullable(),
+  /**
+   * The public origin a page on the original address should move to, or null when moving is
+   * off. Optional so an older server's config still parses.
+   */
+  moveTo: z.string().nullable().optional(),
 })
 export type AuthConfig = z.infer<typeof authConfigSchema>
 

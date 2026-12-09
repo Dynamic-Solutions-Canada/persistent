@@ -71,4 +71,47 @@ Check(DisplayScale.Rescale(1140, 144, 96) == 760, "A size saved at 150% keeps it
 Check(DisplayScale.Rescale(760, 96, 192) == 1520, "A size saved at 100% keeps its apparent size at 200%.");
 Check(DisplayScale.Rescale(1140, 0, 96) == 1140, "A size saved before its DPI was recorded is used as it is.");
 
+// The page-requested session move (moveOrigin): only the original address moves, to a fixed target.
+Check(SessionMovePolicy.AppliesTo("https://persistent.dynamic-solutions.ca"), "The original address moves.");
+Check(SessionMovePolicy.AppliesTo("https://PERSISTENT.dynamic-solutions.ca/"), "Host case and a trailing slash still match.");
+foreach (var other in new[] {
+    "https://persistent-reminders.app",
+    "https://persistent.dynamic-solutions.ca.evil.example",
+    "https://user@persistent.dynamic-solutions.ca",
+    "http://persistent.dynamic-solutions.ca",
+    "https://persistent.dynamic-solutions.ca:8443",
+    "https://persistent.dynamic-solutions.ca/app",
+    "https://reminders.example.com",
+    "",
+    null,
+})
+{
+    Check(!SessionMovePolicy.AppliesTo(other), $"Never moved: {other ?? "(null)"}");
+}
+
+Check(SessionMovePolicy.ValidCarry("persistent-move=eyJhIjoiYiJ9") == "persistent-move=eyJhIjoiYiJ9", "A base64url carry is kept.");
+foreach (var bad in new[] {
+    null,
+    "",
+    "persistent-move=",
+    "other=eyJhIjoiYiJ9",
+    "persistent-move=eyJ hIjoiYiJ9",
+    "persistent-move=abc+/=",
+    "persistent-move=abc#x",
+    "persistent-move=" + new string('a', SessionMovePolicy.MaxCarryLength),
+})
+{
+    string preview = bad is null ? "(null)" : bad[..Math.Min(bad.Length, 40)];
+    Check(SessionMovePolicy.ValidCarry(bad) is null, $"Carry rejected: {preview}");
+}
+Check(SessionMovePolicy.TargetUrl(null) == "https://persistent-reminders.app/", "Without a carry the target root loads.");
+Check(SessionMovePolicy.TargetUrl("persistent-move=abc") == "https://persistent-reminders.app/#persistent-move=abc", "The carry rides in the fragment.");
+Check(FlyoutUrlPolicy.IsAppUrl(SessionMovePolicy.TargetUrl("persistent-move=abc"), SessionMovePolicy.TargetOrigin),
+    "The target page is the app origin once the server is switched, so it stays in the flyout.");
+
+var moveNow = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+Check(SessionMovePolicy.CopyExpires(1_800_100_000, false, moveNow) == 1_800_100_000, "A persistent cookie keeps its own expiry.");
+Check(SessionMovePolicy.CopyExpires(-1, true, moveNow) == 1_800_000_000 + 7 * 24 * 3600, "A session cookie gets the server's seven days.");
+Check(SessionMovePolicy.CopyExpires(1_799_000_000, false, moveNow) == 1_800_000_000 + 7 * 24 * 3600, "A lapsed expiry is not copied.");
+
 Console.WriteLine("Host tests passed.");

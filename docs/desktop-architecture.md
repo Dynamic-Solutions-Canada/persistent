@@ -561,6 +561,16 @@ is written to `settings.json`, so a refreshed session is picked up automatically
 and signing out simply makes every call fail. `/ws` authenticates from that cookie
 on the HTTP upgrade, exactly as a browser would.
 
+**Moving to the public address.** When the hosted page on
+`https://persistent.dynamic-solutions.ca` sends `moveOrigin`, `SessionMove.cs`
+copies the profile's `persistent_auth` cookie to `https://persistent-reminders.app`,
+reads it back, saves that as the server (the same switch the Connection page makes)
+and reloads the flyout there with the page's carried-preferences fragment. Both
+addresses are fixed in the host (`SessionMovePolicy.cs`); any other configured
+server ignores the message, and a failed copy changes nothing. Notifications follow
+on their next reconnect, since they read the server and cookie per call and the
+original address keeps answering meanwhile.
+
 **What it is allowed to know.** The socket carries invalidation signals, not a C#
 reminder model. The host then requests
 `/api/sync/occurrences?alarmsOnly=true`, whose `alarms` array is the same

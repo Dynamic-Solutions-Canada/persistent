@@ -51,3 +51,46 @@ test('same-token replacement is quiet, another account resets delivery, and logo
     session.dispose()
   }
 })
+
+test('a session moved to the public address is the same account, so delivery is not fenced', async () => {
+  const changes: boolean[] = []
+  const emitter = new EventEmitter()
+  let origin = 'https://persistent.dynamic-solutions.ca'
+  const value = 'synthetic-moved'
+  const cookie = (domain: string) => ({
+    name: 'persistent_auth',
+    value,
+    httpOnly: true,
+    domain,
+  })
+  const cookies = Object.assign(emitter, {
+    get: async () => [cookie(new URL(origin).hostname)],
+  }) as unknown as Session['cookies']
+  const session = new ProfileSession(
+    cookies,
+    () => origin,
+    () => {},
+  )
+  await session.watch((paused) => changes.push(paused))
+  try {
+    // The copy lands while the host still watches the original address, then the server switches.
+    emitter.emit(
+      'changed',
+      {},
+      cookie('persistent-reminders.app'),
+      'explicit',
+      false,
+    )
+    origin = 'https://persistent-reminders.app'
+    emitter.emit(
+      'changed',
+      {},
+      cookie('persistent-reminders.app'),
+      'explicit',
+      false,
+    )
+    assert.deepEqual(changes, [])
+  } finally {
+    session.dispose()
+  }
+})

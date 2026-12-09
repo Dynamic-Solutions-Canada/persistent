@@ -29,7 +29,7 @@ The nginx site file is the tracked `nginx.server.conf`, which the deploy install
 
 `persistent.dynamic-solutions.ca`, the original address, is served identically and never redirected, for two reasons:
 
-- **Installed apps still load it.** Android builds before the move have it built in, and later ones keep loading it for an install signed in there until it signs out (`LaunchOrigin` in `apps/mobile/android-plugin`); Windows and Linux installs keep the server address they saved. Every native host treats another host as an external link, so a redirect would open the browser instead of the app.
+- **Installed apps still load it.** Android builds before 0.37.0 have it built in, and Windows and Linux installs keep the server address they saved, until a host new enough to move itself is asked to (below). Every native host treats another host as an external link, so a redirect would open the browser instead of the app.
 - **It is the passkey domain.** Passkeys stay bound to the RP ID they were created under, so `WEBAUTHN_RP_ID` stays `persistent.dynamic-solutions.ca` and the new address uses it through Related Origin Requests ([auth architecture](auth-architecture.md)). Android also checks `assetlinks.json` on that host. Keep the host, its DNS record and `WEBAUTHN_RP_ID` for as long as any passkey exists.
 
 The server's `.env` therefore lists both origins, the public one first, since email links use it:
@@ -40,6 +40,8 @@ WEBAUTHN_RP_ID=persistent.dynamic-solutions.ca
 ```
 
 Set `WEBAUTHN_RP_ID` before, or in the same deploy as, moving the new address to the front of `CLIENT_ORIGIN`; otherwise the RP ID follows the first origin and every existing passkey stops working.
+
+`MOVE_SESSIONS_TO=https://persistent-reminders.app` moves signed-in pages from the original address to the public one without signing anyone in again: browser tabs through a one-time server handoff, and the Android, Windows and Linux hosts by copying their own session ([auth architecture](auth-architecture.md#moving-sessions-to-the-public-address)). It is off while unset. Turn it on only once the host releases that can move themselves are out, since an older host simply stays where it is, and turn it off again to stop every move at once; nothing else needs to change back.
 
 ## How production config reaches the container
 

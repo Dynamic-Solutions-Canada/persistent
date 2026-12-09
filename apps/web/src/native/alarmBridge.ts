@@ -148,6 +148,13 @@ export interface AlarmPluginPlugin {
    */
   openInBrowser(options: { url: string }): Promise<void>
   /**
+   * Move this install to the public address (docs/host-bridge-contract.md): the host copies
+   * its session cookie there and restarts on it, loading `#<carry>` so device preferences
+   * follow. It refuses unless the page is on the original address. Missing from older hosts,
+   * which reject with `UNIMPLEMENTED` and stay where they are.
+   */
+  moveOrigin(options: { carry: string }): Promise<{ moved: boolean }>
+  /**
    * Set the device default shade prominence (for reminders set to INHERIT) and
    * re-post any live notifications so the change applies immediately.
    */

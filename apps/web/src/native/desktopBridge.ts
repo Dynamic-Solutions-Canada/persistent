@@ -356,6 +356,15 @@ export function clearWidgetSnapshot(): void {
   })
 }
 
+/**
+ * Ask the host to move to the public address, copying its own session there and loading
+ * `#<carry>` so device preferences follow (docs/host-bridge-contract.md). The host decides
+ * whether it applies; an older host ignores it and stays where it is.
+ */
+export function requestHostOriginMove(carry: string): void {
+  postToHost({ type: 'moveOrigin', carry })
+}
+
 /** Clear native desktop notifications before the departing session is removed. */
 export function notifyHostSignedOut(): void {
   postToHost({ type: 'signedOut' })

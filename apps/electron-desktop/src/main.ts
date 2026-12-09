@@ -25,6 +25,15 @@ import { NotificationEngine } from './notification-engine.js'
 import { LinuxNotifications, statusNotifierAvailable } from './notifications.js'
 import { Autostart, SettingsStore } from './settings.js'
 import { HostedWindow } from './hosted-window.js'
+import {
+  LEGACY_SERVER,
+  copySessionCookie,
+  hasSession,
+  moveTarget,
+  moveUrl,
+  startupServer,
+  validCarry,
+} from './session-move.js'
 import { KwinFlyoutPlacement } from './kwin-placement.js'
 import { activationAnchor } from './window-placement.js'
 import { RecoveryWindows } from './recovery-window.js'
@@ -116,6 +125,19 @@ async function start(): Promise<void> {
   const store = new SettingsStore(app.getPath('userData'), log)
   initializeNativeText(store.current.locale, app.getPreferredSystemLanguages())
   const profile = session.fromPartition('persist:persistent')
+  // An install that never saved a server predates the public address; keep it where its
+  // session is instead of opening the new address signed out (session-move.ts).
+  if (!store.savedServer) {
+    let legacySession = false
+    try {
+      legacySession = await hasSession(profile.cookies, LEGACY_SERVER)
+    } catch (error) {
+      log('Original-address session check failed', error)
+    }
+    const server = startupServer(false, store.current.server, legacySession)
+    if (server !== store.current.server)
+      store.save({ ...store.current, server })
+  }
   const authentication = new ProfileSession(
     profile.cookies,
     () => store.current.server,
@@ -279,6 +301,31 @@ async function start(): Promise<void> {
     }
   }
 
+  /**
+   * Move this install from the original address to the public one, keeping its session
+   * (`moveOrigin`, docs/host-bridge-contract.md). Ignored unless the install is on exactly the
+   * original address; nothing changes unless the copied session cookie reads back.
+   *
+   * The cookie-identity watcher does not fence this as an account change: the copy holds the
+   * same secret, so its identity is unchanged once the watched origin follows the new server.
+   */
+  async function moveSession(carryValue: unknown): Promise<void> {
+    const target = moveTarget(store.current.server)
+    if (!target) return
+    const carry = validCarry(carryValue)
+    if (!(await copySessionCookie(profile.cookies))) {
+      log(
+        'Session move skipped: the session could not be copied to the public address',
+      )
+      return
+    }
+    store.save({ ...store.current, server: target })
+    // Background delivery reads the server per call; reconnect so /ws follows it now.
+    client.resume()
+    log('Session moved to the public address')
+    await window.load(moveUrl(carry))
+  }
+
   /** Native registration failure corrects the toggle instead of leaving an enabled but inert surface. */
   async function enableNotifications(enabled: boolean): Promise<boolean> {
     if (!enabled) {
@@ -357,6 +404,9 @@ async function start(): Promise<void> {
             return
           case 'openHostSettings':
             recovery.open()
+            return
+          case 'moveOrigin':
+            await moveSession((message as { carry?: unknown }).carry)
             return
           case 'close':
             window.requestClose()

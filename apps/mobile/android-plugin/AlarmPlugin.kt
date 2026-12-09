@@ -294,6 +294,52 @@ class AlarmPlugin : Plugin() {
             .onFailure { call.reject("no browser to open the page") }
     }
 
+    /**
+     * Move this install from the original address to the public one without signing out
+     * (docs/host-bridge-contract.md). The page asks only when the server says so, online, with
+     * no write queued. The host copies its own session cookie to the public origin, reads it
+     * back, points the mirrored sync session there, and restarts the activity, whose launch
+     * rule ([LaunchOrigin]) then picks the public origin and opens `#<carry>` once.
+     * Rejects, changing nothing, when the page is not on the original address or no session
+     * cookie can be copied.
+     */
+    @PluginMethod
+    fun moveOrigin(call: PluginCall) {
+        if (!OriginMove.isMovableFrom(bridge.appUrl)) {
+            call.reject("not on the original address")
+            return
+        }
+        val carry = OriginMove.validCarry(call.getString("carry"))
+        val source = java.net.URI(bridge.appUrl).let { "${it.scheme}://${it.host}" }
+        val target = LaunchOrigin.PUBLIC_ORIGIN
+
+        activity.runOnUiThread {
+            val cookies = android.webkit.CookieManager.getInstance()
+            val secret = OriginMove.sessionSecret(cookies.getCookie(source))
+            if (secret == null) {
+                call.reject("no session to move")
+                return@runOnUiThread
+            }
+            cookies.setCookie(target, OriginMove.cookieForTarget(secret)) { stored ->
+                cookies.flush()
+                val copied = OriginMove.sessionSecret(cookies.getCookie(target))
+                if (!stored || copied != secret) {
+                    android.util.Log.w("PersistLaunch", "session move refused: cookie copy did not stick")
+                    call.reject("could not copy the session")
+                    return@setCookie
+                }
+                if (!AlarmStore.moveOrigin(context, target, carry)) {
+                    call.reject("could not save the new address")
+                    return@setCookie
+                }
+                android.util.Log.i("PersistLaunch", "session moved to the public address; restarting")
+                call.resolve(JSObject().put("moved", true))
+                // Restart after the reply is delivered; onCreate then loads the public origin.
+                activity.window.decorView.postDelayed({ activity.recreate() }, 250)
+            }
+        }
+    }
+
     /** Older web bundles' entry point; new ones call [openPermissionSettings] after explaining. */
     @PluginMethod
     fun requestOverlayPermission(call: PluginCall) {

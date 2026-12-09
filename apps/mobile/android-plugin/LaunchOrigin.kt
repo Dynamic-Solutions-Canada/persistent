@@ -7,8 +7,9 @@ package ca.persistent.app.alarm
  * The public address moved, but an install that is signed in on the original one keeps
  * loading it: its session cookie belongs to that origin, so loading the new address would sign
  * it out. Every other install (fresh, signed out, or signed in on the new address) loads the
- * bundled address. A sign-out clears the mirrored session (AlarmStore.clearSession), so the
- * install moves at its next cold start. Both addresses serve the same app, and the passkey
+ * bundled address. The install moves when the page asks (`AlarmPlugin.moveOrigin` copies the
+ * session to the public origin and repoints the mirrored session there), or when a sign-out
+ * clears the mirrored session (AlarmStore.clearSession), at its next cold start. Both addresses serve the same app, and the passkey
  * domain is the original host either way, so nothing else depends on the choice.
  *
  * Pure, for the JVM tests; [LaunchConfig] applies it.

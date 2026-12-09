@@ -86,6 +86,9 @@ services:
       # Passkey relying-party id; pinned to the original host so existing passkeys keep
       # working after the public address moved. See lib/webauthn.ts.
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      # Public origin that signed-in pages on the original address move to (unset = off).
+      # See routes/session-move.ts.
+      MOVE_SESSIONS_TO: ${MOVE_SESSIONS_TO:-}
       # Old name of ANDROID_APP_ORIGINS, read for one release only.
       ANDROID_APP_ORIGIN: ${ANDROID_APP_ORIGIN:-}
       # Initial administrators: verified accounts created with these addresses start as

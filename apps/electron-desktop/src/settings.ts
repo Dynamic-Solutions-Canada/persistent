@@ -102,6 +102,12 @@ export function validatedSettings(
 
 export class SettingsStore {
   current: LinuxSettings
+  /**
+   * Whether the settings file named a server. An install that never saved one predates the
+   * public address, and `main.ts` uses this to keep it on the original address while its
+   * session lives there (`session-move.ts`).
+   */
+  readonly savedServer: boolean = false
   private file: string
   constructor(
     directory: string,
@@ -112,9 +118,12 @@ export class SettingsStore {
     this.current = validatedSettings(null)
     if (existsSync(this.file)) {
       try {
-        this.current = validatedSettings(
-          JSON.parse(readFileSync(this.file, 'utf8')),
-        )
+        const saved: unknown = JSON.parse(readFileSync(this.file, 'utf8'))
+        this.savedServer =
+          typeof saved === 'object' &&
+          saved !== null &&
+          typeof (saved as { server?: unknown }).server === 'string'
+        this.current = validatedSettings(saved)
       } catch (error) {
         this.log(
           'Saved Linux settings could not be read; using defaults',

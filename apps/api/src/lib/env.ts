@@ -35,6 +35,12 @@ const envSchema = z.object({
   // pins it to the original host, and lib/webauthn.ts lets the other origins use it through
   // WebAuthn Related Origin Requests. Unset means the first CLIENT_ORIGIN's host name.
   WEBAUTHN_RP_ID: blankToUndefined(z.string()),
+  // The public origin signed-in pages on the original address move to without signing in
+  // again (routes/session-move.ts). Must be one of the https origins in CLIENT_ORIGIN, with
+  // exactly one other to move from; unset, or anything else, leaves every page where it is.
+  MOVE_SESSIONS_TO: blankToUndefined(
+    z.url('MOVE_SESSIONS_TO must be an origin'),
+  ),
   DEMO_MODE: booleanish,
   // In production a single container can serve the built web app from this dir
   // (same origin as the API). Unset in dev, where Vite serves the web.

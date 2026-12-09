@@ -210,6 +210,30 @@ public sealed partial class AppFlyout : Window
     public static void Reload() => _instance?.NavigateToApp();
 
     /// <summary>
+    /// Move the session to the public address and load it there, the same switch the
+    /// Connection page makes when the user saves a server: the setting changes, then the
+    /// flyout reloads. Notifications follow on their next reconnect, since they read the
+    /// server and the session cookie per call and the original address keeps answering
+    /// meanwhile. Runs on the UI thread; a move that does not happen changes nothing.
+    /// </summary>
+    /// <param name="carry">The page's preferences fragment, already validated, or null.</param>
+    private async Task MoveSessionAsync(string? carry)
+    {
+        if (!_webViewReady) return;
+        bool moved;
+        try
+        {
+            moved = await SessionMove.TryMoveAsync(WebView.CoreWebView2.CookieManager);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn(ex, "Session move failed");
+            return;
+        }
+        if (moved) NavigateToApp(SessionMovePolicy.TargetUrl(carry));
+    }
+
+    /// <summary>
     /// Re-read the pin setting after the page changed it. The pin is the one
     /// setting with two controls (this title-bar toggle and the one on the page's
     /// Settings screen), so each has to answer the other, or the flyout ends up
@@ -492,7 +516,15 @@ public sealed partial class AppFlyout : Window
         NavigateToApp();
     }
 
-    private void NavigateToApp()
+    /// <summary>
+    /// Load the app from the configured server, signed-out window first until the page says
+    /// otherwise.
+    /// </summary>
+    /// <param name="url">
+    /// A page on the configured server to load instead of its root: only the session move
+    /// passes one, to carry the device preferences in its fragment.
+    /// </param>
+    private void NavigateToApp(string? url = null)
     {
         if (!_webViewReady) return;
         SetSignedIn(false);
@@ -502,7 +534,7 @@ public sealed partial class AppFlyout : Window
         _pageListening = false;
         try
         {
-            WebView.CoreWebView2.Navigate(SettingsManager.Current.EffectiveServerUrl);
+            WebView.CoreWebView2.Navigate(url ?? SettingsManager.Current.EffectiveServerUrl);
         }
         catch (Exception ex)
         {
@@ -612,6 +644,16 @@ public sealed partial class AppFlyout : Window
                     // returns, long before the apply below gets to read it.
                     var settings = patch.Clone();
                     DispatcherQueue.TryEnqueue(() => _ = ApplyHostSettingsAsync(settings));
+                    break;
+
+                // The page on the original address asking this PC to move its session to the
+                // public one (SessionMove). The target is fixed by the host, never taken from
+                // the page; an unreadable carry is dropped and the session still moves.
+                case "moveOrigin":
+                    string? carry = root.TryGetProperty("carry", out var carryValue) && carryValue.ValueKind == JsonValueKind.String
+                        ? SessionMovePolicy.ValidCarry(carryValue.GetString())
+                        : null;
+                    DispatcherQueue.TryEnqueue(() => _ = MoveSessionAsync(carry));
                     break;
 
                 // The page asking for the native window, which still owns the server

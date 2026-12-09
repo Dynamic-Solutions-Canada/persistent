@@ -339,11 +339,18 @@ export class HostedWindow {
         )
   }
 
-  async load(): Promise<void> {
+  /**
+   * Load the hosted app, from its root or from another URL on the configured server.
+   *
+   * @param url A URL on the configured server (the session move's first page, with carried
+   *   preferences in its fragment); anything else loads the server root instead.
+   */
+  async load(url?: string): Promise<void> {
     this.setSignedIn(false)
     this.setStatus('loading')
+    const target = url && this.trusted(url) ? url : this.store.current.server
     try {
-      await this.webContents.loadURL(this.store.current.server)
+      await this.webContents.loadURL(target)
       this.setStatus('ready')
     } catch (error) {
       this.log(

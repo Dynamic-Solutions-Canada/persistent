@@ -47,6 +47,8 @@ export const PERMISSION_GUIDE_OFFERED_KEY =
 export const PLAY_MIGRATION_NOTICE_SEEN_KEY =
   'persistent-play-migration-notice-seen'
 export const LIST_VIEW_KEY = 'persistent.lists.view'
+/** The installed-app notice about the new address was seen (`auth/SessionMoveNotice.tsx`). */
+export const MOVE_NOTICE_SEEN_KEY = 'persistent.move.installed-notice-seen'
 
 /** Every key, with its kind. A key missing here is a bug: reset could not see it. */
 export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
@@ -75,6 +77,11 @@ export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
     key: LIST_VIEW_KEY,
     kind: 'preference',
     holds: 'each list’s sort, grouping and filters',
+  },
+  {
+    key: MOVE_NOTICE_SEEN_KEY,
+    kind: 'preference',
+    holds: 'new-address notice seen',
   },
   { key: OFFLINE_SESSION_KEY, kind: 'session', holds: 'offline identity' },
   { key: QUERY_CACHE_KEY, kind: 'cache', holds: 'offline data' },
