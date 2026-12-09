@@ -27,6 +27,8 @@ The nginx site file is the tracked `nginx.server.conf`, which the deploy install
 
 `persistent-reminders.app` is the public address; `www.persistent-reminders.app` redirects to it. Both are proxied Cloudflare records in the `persistent-reminders.app` zone, pointing at `apps.dynamic-solutions.ca` like the other products on the server.
 
+Email (sign-in codes, invitations, escalations) goes out from `noreply@mail.persistent-reminders.app` (`CLOUDFLARE_EMAIL_FROM_EMAIL` in the server's `.env`) through Cloudflare Email Sending. `mail.persistent-reminders.app` is onboarded as a sending domain in the Cloudflare dashboard (Email Service > Email Sending), which added its bounce MX, SPF, DKIM and `p=reject` DMARC records to the zone; Gmail reports DKIM, SPF and DMARC passing. The earlier sender, `mail.dynamic-solutions.ca`, stays onboarded; Persistent no longer uses it.
+
 `persistent.dynamic-solutions.ca`, the original address, is served identically and never redirected, for two reasons:
 
 - **Installed apps still load it.** Android builds before 0.37.0 have it built in, and Windows and Linux installs keep the server address they saved, until a host new enough to move itself is asked to (below). Every native host treats another host as an external link, so a redirect would open the browser instead of the app.
