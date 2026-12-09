@@ -244,6 +244,10 @@ Offline access cannot discover a session revocation on another device until
 reconnection. Shared and creator assignment projections remain unavailable
 offline; received firings are filtered out of personal occurrence feeds.
 
+## AI assistants (OAuth and MCP)
+
+An AI assistant reaches an account only through the OAuth 2.1 server and the MCP endpoint at `/mcp`, both described in [agent access](agent-access-architecture.md). The user signs in with any method above on the consent page and approves the assistant; the assistant then holds a bearer token bound to the canonical MCP URL. Bearer tokens authenticate `/mcp` and nothing else: the session resolver never reads them, so no `/api` route accepts one, and `/mcp` never reads the session cookie. Tokens are opaque and stored as SHA-256 hashes like sessions, and Settings > Account lists each connected assistant with Disconnect, which revokes it at once.
+
 ## Data isolation
 
 Every account-owned model is user-scoped. A reminder owner may grant another
@@ -328,7 +332,7 @@ ahead of the auth gate so it resolves for a signed-out visitor.
 
 ## Account export
 
-`GET /api/auth/me/export` returns the signed-in account's data as a JSON attachment (`AccountExport` in `packages/shared/src/account-export.ts`, built by `apps/api/src/lib/account-export.ts`). Every query is scoped by the authenticated user id, through the same grants as the app: owned rows by `userId`, received shares by `recipientId`, assignments by `creatorId` or `recipientId`. A reminder shared with the user contributes only its title, its owner's address and the user's own alert state. Secrets are never selected: no session hash, passkey credential id or public key, push endpoint, sign-in code or admin flag.
+`GET /api/auth/me/export` returns the signed-in account's data as a JSON attachment (`AccountExport` in `packages/shared/src/account-export.ts`, built by `apps/api/src/lib/account-export.ts`). Every query is scoped by the authenticated user id, through the same grants as the app: owned rows by `userId`, received shares by `recipientId`, assignments by `creatorId` or `recipientId`. A reminder shared with the user contributes only its title, its owner's address and the user's own alert state. Secrets are never selected: no session hash, passkey credential id or public key, push endpoint, sign-in code, OAuth token or client registration, or admin flag. Connected AI assistants appear by name, scopes and dates.
 
 A full copy of an account is the most valuable thing a stolen session can take, so the endpoint allows three exports per account per hour, far stricter than ordinary reads, and logs each one ("account exported", with the account id only). The response is `Cache-Control: no-store`.
 

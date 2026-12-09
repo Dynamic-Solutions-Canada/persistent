@@ -1,0 +1,84 @@
+/**
+ * The checks that fence Client ID Metadata Document fetches: which client ids
+ * are document URLs, which addresses a fetch may connect to, which redirect URIs
+ * an assistant may register, and how long a document is cached.
+ */
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  cacheLifetimeMs,
+  isAcceptableRedirectUri,
+  isClientMetadataUrl,
+  isPublicAddress,
+} from './client-metadata-document.js'
+
+test('only https URLs with a path, default port and no extras are metadata documents', () => {
+  assert.equal(
+    isClientMetadataUrl('https://claude.ai/oauth/claude-code-client-metadata'),
+    true,
+  )
+  assert.equal(isClientMetadataUrl('https://example.com/'), false)
+  assert.equal(isClientMetadataUrl('http://example.com/client.json'), false)
+  assert.equal(
+    isClientMetadataUrl('https://example.com:8443/client.json'),
+    false,
+  )
+  assert.equal(
+    isClientMetadataUrl('https://user@example.com/client.json'),
+    false,
+  )
+  assert.equal(
+    isClientMetadataUrl('https://example.com/client.json?a=1'),
+    false,
+  )
+  assert.equal(isClientMetadataUrl('https://127.0.0.1/client.json'), false)
+  assert.equal(isClientMetadataUrl('https://[::1]/client.json'), false)
+  assert.equal(
+    isClientMetadataUrl('3f1c2b9e-1111-4222-8333-944455556666'),
+    false,
+  )
+})
+
+test('a metadata fetch may never reach private, loopback or link-local addresses', () => {
+  for (const address of [
+    '127.0.0.1',
+    '10.1.2.3',
+    '172.16.0.1',
+    '192.168.1.10',
+    '169.254.169.254',
+    '100.64.0.1',
+    '0.0.0.0',
+    '::1',
+    'fd00::1',
+    'fe80::1',
+    '::ffff:127.0.0.1',
+  ]) {
+    assert.equal(isPublicAddress(address), false, address)
+  }
+  assert.equal(isPublicAddress('8.8.8.8'), true)
+  assert.equal(isPublicAddress('2606:4700:4700::1111'), true)
+  assert.equal(isPublicAddress('not-an-ip'), false)
+})
+
+test('assistants may register https redirects and loopback http, nothing else', () => {
+  assert.equal(
+    isAcceptableRedirectUri('https://claude.ai/api/mcp/auth_callback'),
+    true,
+  )
+  assert.equal(isAcceptableRedirectUri('http://localhost/callback'), true)
+  assert.equal(isAcceptableRedirectUri('http://127.0.0.1:3118/callback'), true)
+  assert.equal(isAcceptableRedirectUri('http://example.com/callback'), false)
+  assert.equal(
+    isAcceptableRedirectUri('https://example.com/cb#fragment'),
+    false,
+  )
+  assert.equal(isAcceptableRedirectUri('javascript:alert(1)'), false)
+  assert.equal(isAcceptableRedirectUri('not a url'), false)
+})
+
+test('documents are cached by max-age, within a day, and not at all when uncacheable', () => {
+  assert.equal(cacheLifetimeMs('max-age=600'), 600_000)
+  assert.equal(cacheLifetimeMs('public, max-age=999999'), 24 * 60 * 60 * 1000)
+  assert.equal(cacheLifetimeMs('no-store'), 0)
+  assert.equal(cacheLifetimeMs(undefined), 60 * 60 * 1000)
+})

@@ -194,17 +194,20 @@ never poll in components.
 
 Event types (`packages/shared/src/ws-events.ts`):
 
-| Event                | Meaning                                   | Client reaction                                                                                                                 |
-| -------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `occurrence.fired`   | an occurrence became due                  | invalidate active/upcoming/history occurrences + reminders                                                                      |
-| `occurrence.changed` | status changed (ack/undo/snooze/escalate) | invalidate active/upcoming/history occurrences + reminders (a confirmed one-time or unscheduled reminder drops out of Upcoming) |
-| `reminder.changed`   | a reminder was created/updated/deleted    | invalidate reminders + occurrences (active/upcoming/history)                                                                    |
-| `share.changed`      | a grant or invitation changed             | invalidate received reminders, owner reminder sharing counts, and owner share lists; reset received caches after access removal |
-| `assignment.changed` | an invitation or assignee firing changed  | invalidate the creator's status view and assignee assignment labels                                                             |
-| `request.changed`    | a request to this user arrived or ended   | invalidate the incoming requests list                                                                                           |
-| `dismiss`            | clear a shown notification everywhere     | native clients close it                                                                                                         |
-| `silence`            | stop an escalation alarm but keep nagging | native clients downgrade the alarm                                                                                              |
-| `ping`               | heartbeat                                 | ignored                                                                                                                         |
+| Event                  | Meaning                                       | Client reaction                                                                                                                 |
+| ---------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `occurrence.fired`     | an occurrence became due                      | invalidate active/upcoming/history occurrences + reminders                                                                      |
+| `occurrence.changed`   | status changed (ack/undo/snooze/escalate)     | invalidate active/upcoming/history occurrences + reminders (a confirmed one-time or unscheduled reminder drops out of Upcoming) |
+| `reminder.changed`     | a reminder was created/updated/deleted        | invalidate reminders + occurrences (active/upcoming/history)                                                                    |
+| `share.changed`        | a grant or invitation changed                 | invalidate received reminders, owner reminder sharing counts, and owner share lists; reset received caches after access removal |
+| `assignment.changed`   | an invitation or assignee firing changed      | invalidate the creator's status view and assignee assignment labels                                                             |
+| `request.changed`      | a request to this user arrived or ended       | invalidate the incoming requests list                                                                                           |
+| `connectedApp.changed` | an AI assistant was connected or disconnected | invalidate the connected-apps list in Settings > Account                                                                        |
+| `dismiss`              | clear a shown notification everywhere         | native clients close it                                                                                                         |
+| `silence`              | stop an escalation alarm but keep nagging     | native clients downgrade the alarm                                                                                              |
+| `ping`                 | heartbeat                                     | ignored                                                                                                                         |
+
+An AI assistant's writes through `/mcp` run the same reminder operations as the REST routes (`apps/api/src/lib/reminder-operations/`), so they emit exactly the same events, dismissals and native sync nudges as the user acting in the app ([agent access](agent-access-architecture.md)).
 
 After a local Done action settles, the web client also invalidates the active,
 upcoming, and history occurrence feeds and the reminder list. This refreshes

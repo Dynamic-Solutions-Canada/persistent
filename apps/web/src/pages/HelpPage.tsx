@@ -1,12 +1,13 @@
 /**
  * Help / how it works. Plain-language explanation of the persistence model and
  * the Done/De-escalate/Snooze actions (the user-facing side of
- * docs/notification-behavior.md), plus the basics of creating reminders. Reached
+ * docs/notification-behavior.md), plus the basics of creating reminders and how
+ * to connect an AI assistant (`#ai-assistants`). Reached
  * from the top-bar help icon and a link in Settings > About.
  */
 import { useTranslation, Trans } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { SETTINGS_PAGE } from './settings/settingsRoutes.js'
 import Stack from '@mui/joy/Stack'
@@ -18,9 +19,28 @@ import { SectionHeading } from '../components/SectionHeading.js'
 import { isNative } from '../native/alarmBridge.js'
 import { desktopPlatform, isDesktopHost } from '../native/desktopBridge.js'
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  id,
+  children,
+}: {
+  title: string
+  /** Anchor for links into Help, such as `/help#ai-assistants`. */
+  id?: string
+  children: ReactNode
+}) {
+  const card = useRef<HTMLDivElement>(null)
+
+  // A link to `/help#<id>` lands at the top (useScrollReset), so the section
+  // brings itself into view, as AccountExportSection does for `#export`.
+  useEffect(() => {
+    if (id && window.location.hash === `#${id}`) {
+      card.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [id])
+
   return (
-    <Card variant="outlined">
+    <Card variant="outlined" id={id} ref={card}>
       <Typography level="title-sm">{title}</Typography>
       {children}
     </Card>
@@ -235,6 +255,19 @@ export function HelpPage() {
             }
             components={{ c0: <b /> }}
           />
+        </Typography>
+      </Section>
+
+      <Section title={tr('AI assistants')} id="ai-assistants">
+        <Typography level="body-sm">
+          {tr(
+            'You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.',
+          )}
+        </Typography>
+        <Typography level="body-sm">
+          {tr(
+            'An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.',
+          )}
         </Typography>
       </Section>
 

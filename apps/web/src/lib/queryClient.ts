@@ -82,6 +82,7 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   auth: ['auth'] as const,
   announcements: ['announcements'] as const,
+  connectedApps: ['connected-apps'] as const,
   promotedApps: ['promoted-apps'] as const,
   reminders: ['reminders'] as const,
   receivedShares: ['shares', 'received'] as const,
@@ -152,6 +153,8 @@ function optimisticReminder(input: ReminderInput, id = tempId()): Reminder {
     lastOccurrence: null,
     shareCount: 0,
     invitationCount: 0,
+    // Only the server records who created a reminder; a person is creating this one.
+    createdByAgent: null,
     createdAt: now,
     updatedAt: now,
   }
@@ -291,6 +294,7 @@ export function registerMutationDefaults(): void {
               hideCheckedItems: r.hideCheckedItems,
               shareCount: r.shareCount,
               invitationCount: r.invitationCount,
+              createdByAgent: r.createdByAgent,
             }
           : r
       return optimisticChecklistChange<Reminder>(

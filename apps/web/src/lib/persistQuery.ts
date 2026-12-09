@@ -56,6 +56,10 @@ const EXCLUDED_PREFIXES = [
   'admin',
   'announcements',
   'promoted-apps',
+  // A pending AI assistant connection is one-off, and the connected assistants
+  // are revocable access; neither should be restored from an offline cache.
+  'oauth-request',
+  'connected-apps',
 ]
 
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {

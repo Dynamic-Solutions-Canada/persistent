@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "persistent": {
+      "type": "http",
+      "url": "https://persistent-reminders.app/mcp"
+    }
+  }
+}

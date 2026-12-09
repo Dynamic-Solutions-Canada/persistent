@@ -1,6 +1,6 @@
 /**
  * Settings > Account (`/settings/account`): the signed-in account, then passkeys,
- * the data download and, last and apart, account deletion.
+ * the AI assistants connected to the account, the data download and, last and apart, account deletion.
  *
  * Native hosts open `/settings#export`; the Settings index forwards that here
  * with the same anchor, and `AccountExportSection` scrolls itself into view.
@@ -10,6 +10,7 @@ import Card from '@mui/joy/Card'
 import { tr } from '../../localization/i18n.js'
 import { AccountSettingsCard } from '../../components/AccountSettingsCard.js'
 import { PasskeysSection } from '../../components/PasskeysSection.js'
+import { ConnectedAppsSection } from '../../components/ConnectedAppsSection.js'
 import { AccountExportSection } from '../../components/AccountExportSection.js'
 import { DeleteAccountSection } from '../../components/DeleteAccountSection.js'
 import { SettingsSubpage } from './SettingsSubpage.js'
@@ -20,11 +21,14 @@ export function AccountPage() {
   return (
     <SettingsSubpage
       title={tr('Account')}
-      subtitle={tr('Sign-in, passkeys and your data')}
+      subtitle={tr('Sign-in, passkeys, AI assistants and your data')}
     >
       <AccountSettingsCard />
       <Card variant="outlined">
         <PasskeysSection />
+      </Card>
+      <Card variant="outlined">
+        <ConnectedAppsSection />
       </Card>
       <Card variant="outlined">
         <AccountExportSection />

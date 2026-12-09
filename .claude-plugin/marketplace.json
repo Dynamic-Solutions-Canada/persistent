@@ -1,0 +1,13 @@
+{
+  "name": "persistent",
+  "description": "Persistent, the reminder app that nags until you confirm it's done, for Claude Code.",
+  "owner": { "name": "Dynamic Solutions Canada" },
+  "plugins": [
+    {
+      "name": "persistent",
+      "source": "./integrations/claude-plugin",
+      "description": "Read and manage your Persistent reminders from Claude Code.",
+      "category": "productivity"
+    }
+  ]
+}

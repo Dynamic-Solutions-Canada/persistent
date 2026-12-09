@@ -34,6 +34,9 @@ import { appReleaseRouter } from './routes/app-release.js'
 import { adminRouter } from './routes/admin.js'
 import { clientUsageRouter } from './routes/client-usage.js'
 import { announcementsRouter } from './routes/announcements.js'
+import { oauthRouter } from './routes/oauth.js'
+import { oauthConsentRouter } from './routes/oauth-consent.js'
+import { mcpRouter } from './routes/mcp.js'
 import {
   analyticsCspSources,
   getClientAnalyticsConfig,
@@ -90,6 +93,12 @@ export function createApp() {
     response.json({ analytics: getClientAnalyticsConfig(env) })
   })
 
+  // Agent access (docs/agent-access-architecture.md): the OAuth server and the MCP
+  // endpoint authenticate with bearer tokens only, so they sit before the session
+  // resolver and never read the cookie. No /api route accepts a bearer token.
+  app.use(oauthRouter)
+  app.use(mcpRouter)
+
   // Resolve the session cookie into request.userId for every API request.
   app.use(attachUser)
 
@@ -106,6 +115,7 @@ export function createApp() {
   app.use('/api/admin', adminRouter)
   app.use('/api/client-usage', clientUsageRouter)
   app.use('/api/announcements', announcementsRouter)
+  app.use('/api/oauth', oauthConsentRouter)
 
   // 404 for unknown API routes.
   app.use('/api', (request, response) => {
@@ -157,7 +167,12 @@ export function createApp() {
     // SPA fallback. Express 5 (path-to-regexp v8) rejects the bare '*' string
     // route, so match with a RegExp and skip API/WS paths.
     app.get(/.*/, (request, response, next) => {
-      if (request.path.startsWith('/api') || request.path === '/ws')
+      if (
+        request.path.startsWith('/api') ||
+        request.path === '/ws' ||
+        request.path === '/mcp' ||
+        request.path.startsWith('/oauth/')
+      )
         return next()
       // A missing file is a 404, not the app shell, so a broken deploy fails visibly.
       if (looksLikeFilePath(request.path)) {

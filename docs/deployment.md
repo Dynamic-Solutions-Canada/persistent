@@ -102,7 +102,7 @@ The Windows and Android apps open the page in the default browser (an Android ap
 
 A user deletes their account from **Settings > Account** in any app, or from the public page at `https://persistent-reminders.app/delete-account`, which store listings link to. Deletion asks the user to type their email address, is immediate, and cannot be undone: there is no soft-delete or restore window.
 
-Deleting the account removes, in one transaction, the user and everything that cascades from it: sessions, passkeys, reminders, occurrences, push registrations, shares and share requests the user created or received, and their sign-in codes. What remains afterwards:
+Deleting the account removes, in one transaction, the user and everything that cascades from it: sessions, passkeys, reminders, occurrences, push registrations, shares and share requests the user created or received, connected AI assistants and their tokens, and their sign-in codes. Registered assistant clients are not personal data and stay until the hourly prune removes unused ones. What remains afterwards:
 
 - **Assignments the user received:** the creator keeps the progress record; an active assignment, or one still waiting for the user to accept, becomes declined, and the recipient's address is replaced by "(deleted account)".
 - **Reminders shared with the user by others:** they stay with their owners; only the user's access is removed.

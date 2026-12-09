@@ -13,6 +13,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - `apps/mobile` is the Capacitor (Android) wrapper of the built web app plus a custom native alarm plugin: the real persistence guarantee. See `docs/alarm-architecture.md`.
 - `apps/desktop` is the WinUI 3 (C#) Windows tray app showing the hosted PWA in a WebView2 flyout, with optional session-bound notifications built from the server-computed alarm projection, so it duplicates no reminder rules. See `docs/desktop-architecture.md`.
 - `apps/electron-desktop` is the Electron Linux tray host of the same UI and alarm projection, shipped only as an x64 and ARM64 AppImage. See `docs/linux-desktop-architecture.md`.
+- `apps/api` also serves AI assistants: an OAuth 2.1 server and a remote MCP endpoint at `/mcp` whose tools reuse the routes' reminder operations, packaged for Claude Code in `.claude-plugin/` and `integrations/claude-plugin/`. See `docs/agent-access-architecture.md`.
 - `packages/shared` is the single source of truth for request and response shapes; never duplicate them elsewhere.
 
 The overview, subsystem documents and the list of where data lives are in `ARCHITECTURE.md`. Nested `AGENTS.md` files hold area rules; list them with `git ls-files '*AGENTS.md'` and read the ones for the folders you touch.
@@ -77,6 +78,7 @@ Only the `release` skill bumps the version (with notes in `release-notes/`) and 
 | `docs/notification-behavior.md`                   | Changing the user-facing done, silence or snooze guarantee                   | every surface                                                                                |
 | `docs/desktop-architecture.md`                    | Changing the Windows tray app                                                | `apps/desktop/**`                                                                            |
 | `docs/linux-desktop-architecture.md`              | Changing the Linux tray host                                                 | `apps/electron-desktop/**`                                                                   |
+| `docs/agent-access-architecture.md`               | Changing the OAuth server, MCP tools, consent page or connected apps         | `apps/api/src/lib/oauth/**`, `apps/api/src/lib/mcp/**`, `integrations/**`                    |
 | `docs/localization.md`                            | Changing copy, catalogs or locale handling                                   | `packages/shared/src/messages/**`, all UIs                                                   |
 | `ARCHITECTURE.md`                                 | Orienting, or changing where the product stores data                         | repo-wide                                                                                    |
 | `docs/development.md`                             | Running, testing or releasing                                                | repo-wide                                                                                    |

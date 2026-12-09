@@ -30,7 +30,11 @@ import { apiFetch } from '../lib/apiClient.js'
 import { BrandMark } from '../components/BrandMark.js'
 import { GoogleSignInButton } from '../components/GoogleSignInButton.js'
 
-export function SignInPage() {
+/**
+ * @param intro Replaces the tagline when sign-in serves a specific purpose, such
+ *   as connecting an AI assistant (`/connect/:id`).
+ */
+export function SignInPage({ intro }: { intro?: string } = {}) {
   useTranslation()
   const { requestCode, verifyCode, loginWithPasskey, offline } = useAuth()
   const [step, setStep] = useState<'email' | 'code'>('email')
@@ -119,7 +123,7 @@ export function SignInPage() {
           Persistent
         </Typography>
         <Typography level="body-sm" sx={{ mb: 2 }}>
-          {tr("Reminders that won't let you forget.")}
+          {intro ?? tr("Reminders that won't let you forget.")}
         </Typography>
 
         {offline && (

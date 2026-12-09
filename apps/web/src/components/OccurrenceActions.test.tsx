@@ -45,6 +45,7 @@ test('Done only arms confirmation, Not yet cancels, and Confirm done completes',
     escalatedAt: null,
     supersededAt: null,
     checkedItemIds: [],
+    acknowledgedByAgent: null,
     reminder: {
       title: 'Test reminder',
       details: null,

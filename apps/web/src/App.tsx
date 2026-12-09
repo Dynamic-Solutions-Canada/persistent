@@ -5,7 +5,13 @@
 import { useTranslation } from 'react-i18next'
 import { tr } from './localization/i18n.js'
 import { useEffect } from 'react'
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import {
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import Button from '@mui/joy/Button'
@@ -49,11 +55,13 @@ import { clearWidgetSnapshot } from './native/desktopBridge.js'
 import { registerNavHandler } from './native/navTo.js'
 import { useNativeBack } from './native/useNativeBack.js'
 import { useScrollReset } from './lib/useScrollReset.js'
+import { ConnectPage } from './pages/ConnectPage.js'
 
 export function App() {
   useTranslation()
   const { user, loading, error, refreshSession } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   // Moves this page to the public address when the server asks (auth/sessionMove.ts).
   const moveNoticeTarget = useSessionMove(
     loading || error ? null : Boolean(user),
@@ -104,9 +112,29 @@ export function App() {
             path="/third-party-notices"
             element={<ThirdPartyNoticesPage />}
           />
+          <Route
+            path="/connect/:id"
+            element={
+              <SignInPage
+                intro={tr(
+                  'Sign in to connect an AI assistant to your reminders.',
+                )}
+              />
+            }
+          />
           <Route path="*" element={<SignInPage />} />
         </Routes>
       </>
+    )
+  }
+
+  // An AI assistant's consent screen stands alone: no app shell, startup data or
+  // onboarding between the person and the decision they came here to make.
+  if (location.pathname.startsWith('/connect/')) {
+    return (
+      <Routes>
+        <Route path="/connect/:id" element={<ConnectPage />} />
+      </Routes>
     )
   }
 

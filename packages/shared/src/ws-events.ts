@@ -31,6 +31,9 @@ export const wsEventSchema = z.discriminatedUnion('type', [
   // A share or assignment request to this user arrived, was withdrawn, or was
   // answered on another device: refetch GET /api/requests.
   z.object({ type: z.literal('request.changed') }),
+  // An AI assistant was connected to or disconnected from this account: refetch
+  // GET /api/oauth/grants.
+  z.object({ type: z.literal('connectedApp.changed') }),
   // An announcement was dismissed on another device belonging to this account.
   z.object({ type: z.literal('announcement.viewed') }),
   // Clear a shown notification across all of this user's open clients.

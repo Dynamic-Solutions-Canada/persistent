@@ -80,6 +80,8 @@ export function toReminder(
       : null,
     shareCount: sharing.shareCount,
     invitationCount: sharing.invitationCount,
+    // Rows from mocks or older selects may lack the column; absent reads as a person.
+    createdByAgent: row.createdByAgent ?? null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
@@ -111,6 +113,7 @@ export function toOccurrence(
     escalatedAt: row.escalatedAt?.toISOString() ?? null,
     supersededAt: row.supersededAt?.toISOString() ?? null,
     checkedItemIds: toCheckedItemIds(row.checkedItems),
+    acknowledgedByAgent: row.acknowledgedByAgent ?? null,
     reminder: {
       title: row.reminder.title,
       details: row.reminder.details,

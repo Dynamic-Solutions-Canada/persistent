@@ -555,6 +555,9 @@ export const reminderSchema = z.object({
   // and single-reminder mutation responses have no summary until the list refetches.
   shareCount: z.number().int().nonnegative().default(0),
   invitationCount: z.number().int().nonnegative().default(0),
+  // The connected AI assistant that created this reminder, by the name it had
+  // then; null when a person created it (docs/agent-access-architecture.md).
+  createdByAgent: z.string().nullable().default(null),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -794,6 +797,9 @@ export const occurrenceSchema = z.object({
   // blank — yesterday's ticks say nothing about today's. Ids of since-deleted
   // items may linger here; read them through `todoProgress`, which filters.
   checkedItemIds: z.array(z.string()).default([]),
+  // The connected AI assistant that marked this firing done, by the name it had
+  // then; null when a person did or it is not done.
+  acknowledgedByAgent: z.string().nullable().default(null),
   // Denormalized parent projection for Current and History previews. The saved
   // collapse setting belongs here so History applies it to that firing's ticks.
   reminder: reminderSchema.pick({

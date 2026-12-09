@@ -154,6 +154,16 @@ export const accountExportSchema = z.object({
         createdAt: timestamp,
       }),
     ),
+    /** AI assistants connected to the account, including disconnected ones. */
+    connectedAssistants: z.array(
+      z.object({
+        name: z.string(),
+        scopes: z.array(z.string()),
+        connectedAt: timestamp,
+        lastUsedAt: optionalTimestamp,
+        disconnectedAt: optionalTimestamp,
+      }),
+    ),
   }),
   dismissedAnnouncements: z.array(
     z.object({ announcementId: z.string(), dismissedAt: timestamp }),

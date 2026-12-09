@@ -1,6 +1,7 @@
 /**
  * The reading view's heading: type icon, title (editable in the dialog when the
- * viewer may edit), a paused chip, who shared it, and the schedule line.
+ * viewer may edit), a paused chip, who shared it, which AI assistant added it
+ * (docs/agent-access-architecture.md), and the schedule line.
  *
  * In the dialog the heading stays at its edge while the contents below are inset
  * (`lib/readingDialogInset.ts`). A timeless reminder (a note, or "no date or
@@ -77,6 +78,11 @@ export function ReadingHeading({
             i18nKey={'Shared by <v0/>'}
             components={{ v0: <>{received.ownerName}</> }}
           />
+        </Typography>
+      )}
+      {reminder.createdByAgent && (
+        <Typography level="body-sm" sx={{ mt: 0.5, color: 'text.tertiary' }}>
+          {tr('Added by {{v0}}', { v0: reminder.createdByAgent })}
         </Typography>
       )}
       <ScheduleLine access={access} timeFormat={timeFormat} />

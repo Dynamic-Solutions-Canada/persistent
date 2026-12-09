@@ -101,6 +101,7 @@ model User {
   occurrences   ReminderOccurrence[]
   subscriptions PushSubscription[]
   passkeys      Passkey[]
+  oauthGrants   OAuthGrant[]
 }
 
 /// One durable dismissal per account and announcement, shared across devices.
@@ -222,6 +223,9 @@ model Reminder {
   escalateEmailAfterMinutes Int?
 
   active    Boolean   @default(true)
+  /// The connected AI assistant (its client name, copied at the time) that created
+  /// this reminder through the MCP endpoint; null when the user created it.
+  createdByAgent String?
   /// Calendar date (YYYY-MM-DD) in the user's time zone; anchor for interval schedules.
   startDate String
   endDate   String?
@@ -368,6 +372,9 @@ model ReminderOccurrence {
   /// string array). Per-occurrence so a repeating checklist starts each firing
   /// blank. Ticking every item does not acknowledge — only Done does.
   checkedItems Json             @default("[]")
+  /// The connected AI assistant (client name, copied at the time) that marked this
+  /// firing done through the MCP endpoint; null when a person did. Undo clears it.
+  acknowledgedByAgent String?
   createdAt    DateTime         @default(now())
 
   reminder Reminder @relation(fields: [reminderId], references: [id], onDelete: Cascade)
@@ -413,4 +420,117 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// How an OAuth client identified itself: registered through Dynamic Client
+/// Registration (RFC 7591), or a Client ID Metadata Document fetched from its
+/// https `client_id` URL. See docs/agent-access-architecture.md.
+enum OAuthClientKind {
+  REGISTERED
+  METADATA_DOCUMENT
+}
+
+/// An AI assistant that can ask a user for access. Public clients only (PKCE, no
+/// secret). For METADATA_DOCUMENT the id is the document URL and the other fields
+/// are the cached document, refreshed after `metadataExpiresAt`.
+model OAuthClient {
+  id                String          @id
+  kind              OAuthClientKind
+  name              String
+  redirectUris      String[]
+  clientUri         String?
+  logoUri           String?
+  metadataExpiresAt DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  grants OAuthGrant[]
+
+  @@index([kind, createdAt])
+}
+
+/// A validated /oauth/authorize request waiting for the user's consent. The
+/// browser only ever carries its id, so the return target cannot be tampered with.
+model OAuthAuthorizationRequest {
+  id            String   @id
+  clientId      String
+  redirectUri   String
+  scopes        String[]
+  state         String?
+  codeChallenge String
+  resource      String
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+/// A user's approval of one client: the "connected app" in Settings. Revoking it
+/// ends every token issued under it at once.
+model OAuthGrant {
+  id         String    @id @default(cuid())
+  userId     String
+  clientId   String
+  /// The client's name when approved, kept for Settings and attribution even if the
+  /// client's metadata later changes.
+  clientName String
+  scopes     String[]
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+
+  user   User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client OAuthClient              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  codes  OAuthAuthorizationCode[]
+  tokens OAuthToken[]
+
+  @@index([userId])
+  @@index([clientId])
+}
+
+/// A single-use authorization code (60 s), stored as a hash.
+model OAuthAuthorizationCode {
+  id            String    @id @default(cuid())
+  codeHash      String    @unique
+  grantId       String
+  redirectUri   String
+  codeChallenge String
+  resource      String
+  scopes        String[]
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  grant OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId])
+  @@index([expiresAt])
+}
+
+enum OAuthTokenKind {
+  ACCESS
+  REFRESH
+}
+
+/// An access or refresh token, stored as a hash. A rotated refresh token keeps its
+/// row with `revokedAt` set until it expires, so presenting it again is detected as
+/// reuse and revokes the whole grant.
+model OAuthToken {
+  id        String         @id @default(cuid())
+  kind      OAuthTokenKind
+  tokenHash String         @unique
+  grantId   String
+  /// The authorization code this token chain descends from, so replaying that code
+  /// revokes what it issued.
+  codeId    String?
+  scopes    String[]
+  resource  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime       @default(now())
+
+  grant OAuthGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@index([grantId])
+  @@index([expiresAt])
 }

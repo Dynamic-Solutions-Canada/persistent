@@ -13,7 +13,7 @@ import Link from '@mui/joy/Link'
 // Also the contact address on the Play listing — Google verifies it routes.
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
-const LAST_UPDATED = '19 November 2026'
+const LAST_UPDATED = '9 December 2026'
 
 function Section({
   title,
@@ -151,6 +151,18 @@ export function PrivacyPage() {
             reminder content.
           </Typography>
           <Typography level="body-sm">
+            <strong>AI assistants you connect.</strong> If you connect an
+            assistant such as Claude, Gemini or ChatGPT, it can read your
+            reminders, notes and history, including medication reminders and
+            reminders shared with you, and can change reminders that are yours
+            alone. What it reads is then held by that assistant&apos;s provider
+            under its own privacy policy. We store only the connection (the
+            assistant&apos;s name and when it was used), one-way hashes of its
+            access tokens, and which reminders it created or completed; never
+            your conversation with it. You can disconnect an assistant at any
+            time in Settings &gt; Account.
+          </Typography>
+          <Typography level="body-sm">
             <strong>Google Sign-In</strong> is used only if you choose it, and
             returns your email address and profile name.
           </Typography>
@@ -191,9 +203,9 @@ export function PrivacyPage() {
             Open <strong>Settings → Account → Download my data</strong> in a web
             browser to download a JSON file with your account, reminders and
             their history, sharing, assignments, and the names and dates of your
-            passkeys and signed-in devices. It never contains sign-in secrets.
-            The Windows, Android and Linux apps either open this in your browser
-            or tell you how to.
+            passkeys, signed-in devices and connected AI assistants. It never
+            contains sign-in secrets. The Windows, Android and Linux apps either
+            open this in your browser or tell you how to.
           </Typography>
         </Section>
 

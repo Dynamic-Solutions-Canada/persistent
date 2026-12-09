@@ -1,0 +1,9 @@
+{
+  "name": "persistent",
+  "description": "Read and manage your Persistent reminders: list what is nagging, create and change reminders, snooze and mark them done.",
+  "author": { "name": "Dynamic Solutions Canada" },
+  "homepage": "https://persistent-reminders.app",
+  "repository": "https://github.com/Dynamic-Solutions-Canada/persistent",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "keywords": ["reminders", "todo", "medication", "mcp"]
+}

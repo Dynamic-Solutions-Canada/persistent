@@ -87,6 +87,16 @@ Mark the download executable and run it. Use `--install` to add a user-level app
 
 Open [persistent-reminders.app](https://persistent-reminders.app) in any browser and sign up free. It installs as a web app, with the same account and live data as every other device. For alerts, add the Android, Windows or Linux app.
 
+### AI assistants
+
+Let Claude, Gemini, ChatGPT or another assistant that supports MCP read and manage your reminders. Add `https://persistent-reminders.app/mcp` as a custom connector or app in the assistant, then sign in and choose Allow. In Claude Code, install the plugin:
+
+```
+/plugin install persistent --marketplace Dynamic-Solutions-Canada/persistent
+```
+
+An assistant can change only reminders that are yours alone, and what it adds or completes is labelled with its name. Disconnect it any time in Settings > Account.
+
 ## Developers
 
 - [Development](docs/development.md): setup, running, testing and releases.

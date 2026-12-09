@@ -9,7 +9,8 @@ import { recipientEmailLocale } from './email-locale.js'
  * - materialize every 5 min: expand active reminders into the next 48h.
  * - tick every 30 s: fire PENDING occurrences whose time has arrived.
  * - sweep every 60 s: revive elapsed snoozes; escalate ignored fires; miss stale ones.
- * - prune every hour: delete sign-in codes a day after they expire (email-code-retention.ts).
+ * - prune every hour: delete sign-in codes a day after they expire (email-code-retention.ts),
+ *   and expired agent-access requests, codes, tokens and unused clients (oauth/retention.ts).
  *
  * Each occurrence is independent: a reminder with several times of day (or one
  * that repeats) fires, nags, and is confirmed one occurrence at a time. The
@@ -43,6 +44,7 @@ import {
 import { firingSounds } from './reminder-sounds.js'
 import { isUnscheduled } from './device-alarms.js'
 import { pruneExpiredEmailCodes } from './email-code-retention.js'
+import { pruneExpiredOAuthRows } from './oauth/retention.js'
 import { toOccurrence, toCheckedItemIds } from './serializers.js'
 import { broadcast } from './realtime.js'
 import { broadcastSharedChange, participantIds } from './share-access.js'
@@ -86,10 +88,13 @@ export function startScheduler(): void {
   logger.info('scheduler started')
 }
 
-/** Delete data whose retention has ended; currently, expired sign-in codes. */
+/** Delete data whose retention has ended: expired sign-in codes and agent-access rows. */
 async function pruneRetention(): Promise<void> {
   const deleted = await pruneExpiredEmailCodes(prisma)
   if (deleted > 0) logger.info('pruned expired sign-in codes', { deleted })
+  const oauth = await pruneExpiredOAuthRows(prisma)
+  if (Object.values(oauth).some((count) => count > 0))
+    logger.info('pruned expired agent-access rows', { ...oauth })
 }
 
 export function stopScheduler(): void {

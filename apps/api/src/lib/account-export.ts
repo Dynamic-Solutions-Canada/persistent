@@ -152,6 +152,19 @@ export async function buildAccountExport(
         select: { kind: true, locale: true, userAgent: true, createdAt: true },
       })
 
+      // The connection only: never a token, code or client registration.
+      const assistants = await transaction.oAuthGrant.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          clientName: true,
+          scopes: true,
+          createdAt: true,
+          lastUsedAt: true,
+          revokedAt: true,
+        },
+      })
+
       const dismissed = await transaction.announcementView.findMany({
         where: { userId },
         orderBy: { viewedAt: 'asc' },
@@ -169,6 +182,7 @@ export async function buildAccountExport(
         passkeys,
         sessions,
         pushRegistrations,
+        assistants,
         dismissed,
       }
     },
@@ -297,6 +311,13 @@ export async function buildAccountExport(
       pushRegistrations: rows.pushRegistrations.map((registration) => ({
         ...registration,
         createdAt: registration.createdAt.toISOString(),
+      })),
+      connectedAssistants: rows.assistants.map((grant) => ({
+        name: grant.clientName,
+        scopes: grant.scopes,
+        connectedAt: grant.createdAt.toISOString(),
+        lastUsedAt: iso(grant.lastUsedAt),
+        disconnectedAt: iso(grant.revokedAt),
       })),
     },
     dismissedAnnouncements: rows.dismissed.map((view) => ({

@@ -98,3 +98,7 @@ the new schedule is still a real one and `scheduleTransition` (shared,
 (`offersToClearPending` in the editor's `formState.ts`): taking the schedule away
 leaves the pending firing as the reminder's only one. See `docs/notification-behavior.md` for the Done, silence,
 snooze, reschedule, and orphaned-occurrence contract.
+
+## AI assistant attribution
+
+An AI assistant acts through the same reminder operations as the app (`apps/api/src/lib/reminder-operations/`), so every invariant above holds for it. Two fields record what it did, by the assistant's name copied at the time: `Reminder.createdByAgent` ("Added by" in the reading view) and `ReminderOccurrence.acknowledgedByAgent` ("Completed by" in History), which Undo done clears. An assistant may change only reminders that involve nobody else; see `docs/agent-access-architecture.md`.

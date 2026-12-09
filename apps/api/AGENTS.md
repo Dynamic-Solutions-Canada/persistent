@@ -43,6 +43,16 @@
   The creator can only read progress through a `creatorId`-scoped assignment query;
   they cannot edit, finish, or receive alerts for the assignee's reminder. A
   recipient's deletion records a decline before removing their reminder.
+- **AI assistants act as the user, with less.** `/mcp` authenticates only with a
+  bearer token from our OAuth server (`lib/oauth/`), resolved to the granting
+  user; it never reads the session cookie, and no `/api` route accepts a bearer
+  token. Tools call the same `lib/reminder-operations/` functions as the routes,
+  so every scoping rule above applies unchanged. On top of that, every write tool
+  first calls `requireAgentWritable` (`lib/mcp/access.ts`), which refuses any
+  reminder involving someone else: shared, offered (a pending invitation or share
+  request counts; it is read only to restrict, never to grant), or assigned. Keep
+  that guard in the MCP layer, not in the shared operations, which must keep
+  admitting share members. See `docs/agent-access-architecture.md`.
 - **Administration is aggregate-only.** `User.isAdmin` permits cross-user counts
   only after `requireAdmin(request)` rechecks the database grant. Keep this exception
   confined to `lib/admin-stats.ts`; never expose account or reminder content.

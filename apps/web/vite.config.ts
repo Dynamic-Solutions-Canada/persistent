@@ -121,6 +121,18 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: `http://localhost:${apiPort}`, changeOrigin: true },
         '/ws': { target: `ws://localhost:${apiPort}`, ws: true },
+        // Agent access (docs/agent-access-architecture.md): the MCP endpoint, the
+        // OAuth server and its discovery documents are API routes on the app origin.
+        '/mcp': { target: `http://localhost:${apiPort}`, changeOrigin: true },
+        '/oauth': { target: `http://localhost:${apiPort}`, changeOrigin: true },
+        '/.well-known/oauth-protected-resource': {
+          target: `http://localhost:${apiPort}`,
+          changeOrigin: true,
+        },
+        '/.well-known/oauth-authorization-server': {
+          target: `http://localhost:${apiPort}`,
+          changeOrigin: true,
+        },
       },
     },
   }
