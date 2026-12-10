@@ -22,10 +22,10 @@
     "@mui/joy": "5.0.0-beta.52",
     "@persistent/shared": "0.1.0",
     "@simplewebauthn/browser": "14.0.0",
-    "@tanstack/query-sync-storage-persister": "5.108.4",
-    "@tanstack/react-query": "5.108.4",
-    "@tanstack/react-query-persist-client": "5.108.4",
-    "i18next": "27.2.10",
+    "@tanstack/query-sync-storage-persister": "5.108.6",
+    "@tanstack/react-query": "5.108.6",
+    "@tanstack/react-query-persist-client": "5.108.6",
+    "i18next": "27.2.11",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.3",
@@ -38,9 +38,9 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.0.1",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "vite-plugin-pwa": "2.0.0"
   }
 }
