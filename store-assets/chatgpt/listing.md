@@ -2,7 +2,7 @@
 
 Submit at [platform.openai.com/plugins](https://platform.openai.com/plugins) ("Upload new or existing plugin"). The package is [`integrations/chatgpt-plugin/`](../../integrations/chatgpt-plugin/): listing text, capabilities, example prompts, the sign-in settings and the eight review test cases all live in its `plugin.json` and `mcp.json`, and the dashboard imports them read-only. Requirements are from OpenAI's [submission](https://developers.openai.com/plugins/deploy/submission), [app review](https://developers.openai.com/plugins/deploy/app-review), [guidelines](https://developers.openai.com/plugins/plugin-guidelines) and [authentication](https://developers.openai.com/plugins/build/auth) pages, read 2026-12-09.
 
-Status: package prepared, not submitted.
+Status: version 0.39.0 submitted for review on 2026-12-10; OpenAI estimates review by 2026-12-24.
 
 ## Before submitting
 
