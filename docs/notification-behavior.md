@@ -589,6 +589,11 @@ identity, 2026-12-11):
 
 ## 5d. Desktop apps leave reminders with no due date in the tray
 
+A reminder with no due date nags as a notification and nothing more: it cannot be
+an alarm and cannot escalate, by email or to an alarm, because it has no deadline
+to miss. The shared input schema refuses both, and the editor stops offering them
+once When is Now.
+
 On Windows, Linux and macOS, a reminder with no due date (kind `none`; the device
 alarm's `unscheduled` flag) never becomes a system notification, and neither does
 its escalation. It is one click away in the tray or menu-bar app, which lists it

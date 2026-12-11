@@ -288,6 +288,21 @@ export function previewInput(form: FormState): SchedulePreviewInput {
   }
 }
 
+/**
+ * How the reminder will actually notify. A reminder with no due date ("Remind me
+ * now") only ever nags as a notification: it cannot be an alarm or escalate, which
+ * the shared schema enforces. The chosen values stay in form state, so giving it a
+ * date and time again brings them back.
+ */
+export function effectivePersistence(form: FormState): PersistenceLevel {
+  return form.when === 'now' ? 'PERSISTENT' : form.persistence
+}
+
+/** Escalation needs a firing someone can ignore at a time: no alarm, note or undated reminder. */
+export function canEscalate(form: FormState): boolean {
+  return effectivePersistence(form) !== 'ALARM' && form.when === 'scheduled'
+}
+
 export function toInput(form: FormState): ReminderInput {
   // Only the chosen type's own fields are saved — a checklist typed and then
   // switched away from is dropped rather than shipped as dead weight in typeData.
@@ -318,15 +333,14 @@ export function toInput(form: FormState): ReminderInput {
   const immediate = form.when === 'now' ? immediateSchedule() : null
   const isNote = form.when === 'never'
 
-  // A note never fires, so nothing can ignore it and there is nothing to escalate
-  // — the shared schema rejects the combination outright. The values stay in form
-  // state, so a note that later gains a schedule gets its escalation back.
-  const canEscalate = form.persistence !== 'ALARM' && !isNote
-  const escalating = form.escalate && canEscalate
+  // A note never fires and an undated reminder has no deadline to miss, so neither
+  // escalates — the shared schema rejects both outright. The values stay in form
+  // state, so a reminder that later gains a schedule gets its escalation back.
+  const escalates = canEscalate(form)
+  const persistence = effectivePersistence(form)
+  const escalating = form.escalate && escalates
   const emailing =
-    canEscalate &&
-    form.escalateEmailEnabled &&
-    Boolean(form.escalateEmail.trim())
+    escalates && form.escalateEmailEnabled && Boolean(form.escalateEmail.trim())
 
   return {
     title: form.title,
@@ -342,11 +356,11 @@ export function toInput(form: FormState): ReminderInput {
       : immediate
         ? immediate.schedule
         : buildSchedule(form),
-    persistence: form.persistence,
+    persistence,
     // Alarm rings continuously (no interval). Notification re-sounds every N
     // minutes; 0 = sound once.
     soundIntervalSeconds:
-      form.persistence === 'PERSISTENT' && form.soundIntervalMinutes > 0
+      persistence === 'PERSISTENT' && form.soundIntervalMinutes > 0
         ? form.soundIntervalMinutes * 60
         : null,
     sounds: form.sounds,

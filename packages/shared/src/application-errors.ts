@@ -124,6 +124,10 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
     'error.alarm-reminders-already-ring-continuously-escalation-does-not-apply',
   'A note never fires — escalation does not apply.':
     'error.a-note-never-fires-escalation-does-not-apply',
+  'A reminder with no due date cannot be an alarm — give it a date and time first.':
+    'error.a-reminder-with-no-due-date-cannot-be-an-alarm',
+  'A reminder with no due date has no deadline to miss — escalation does not apply.':
+    'error.a-reminder-with-no-due-date-escalation-does-not-apply',
   'Choose one text field to update.': 'error.choose-one-text-field-to-update',
 }
 
@@ -252,6 +256,10 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
     'Alarm reminders already ring continuously — escalation does not apply.',
   'error.a-note-never-fires-escalation-does-not-apply':
     'A note never fires — escalation does not apply.',
+  'error.a-reminder-with-no-due-date-cannot-be-an-alarm':
+    'A reminder with no due date cannot be an alarm — give it a date and time first.',
+  'error.a-reminder-with-no-due-date-escalation-does-not-apply':
+    'A reminder with no due date has no deadline to miss — escalation does not apply.',
   'error.choose-one-text-field-to-update': 'Choose one text field to update.',
 }
 

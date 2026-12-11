@@ -27,7 +27,9 @@ export function isCaptureEscalation(body) {
     value.type === 'NONE' &&
     Object.keys(value.typeData).length === 0 &&
     value.persistence === 'PERSISTENT' &&
-    value.schedule.kind === 'none' &&
+    // Due the moment it is created: a reminder with no due date cannot escalate.
+    value.schedule.kind === 'once' &&
+    value.schedule.timesOfDay.length === 1 &&
     value.escalateAfterMinutes === 1 &&
     value.escalateAtTime === null &&
     value.escalateEmail === null &&

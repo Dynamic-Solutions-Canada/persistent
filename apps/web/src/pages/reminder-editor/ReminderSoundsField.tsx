@@ -21,7 +21,11 @@ import type { ReminderSoundKind, SoundChoice } from '@persistent/shared'
 import { SoundPickerRow } from '../../components/SoundPickerRow.js'
 import { isNative, pickSound } from '../../native/alarmBridge.js'
 import { useSettings } from '../../settings/useSettings.js'
-import type { FormState } from './formState.js'
+import {
+  canEscalate,
+  effectivePersistence,
+  type FormState,
+} from './formState.js'
 
 export function ReminderSoundsField({
   form,
@@ -48,8 +52,8 @@ export function ReminderSoundsField({
 
   // A soft reminder notifies; one with a nag interval also nags; anything that rings
   // — inherently or by escalating — has an alarm tone.
-  const soft = form.persistence === 'PERSISTENT'
-  const rings = form.persistence === 'ALARM' || (soft && form.escalate)
+  const soft = effectivePersistence(form) === 'PERSISTENT'
+  const rings = !soft || (canEscalate(form) && form.escalate)
 
   function row(
     kind: ReminderSoundKind,

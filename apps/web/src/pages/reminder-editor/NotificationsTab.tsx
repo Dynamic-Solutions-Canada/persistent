@@ -1,7 +1,8 @@
 /**
  * Notifications tab: how hard the reminder nags (notification vs alarm), the
  * re-sound interval, which tones it uses, where it sits in the Android shade, and
- * whether this person's Done asks to be confirmed.
+ * whether this person's Done asks to be confirmed. A reminder with no due date is
+ * always a notification, so it is offered no Alarm choice.
  * All of it describes a firing, so a note — which never has one — gets an
  * explanation instead.
  */
@@ -21,7 +22,7 @@ import {
 } from '@persistent/shared'
 import { DurationField } from '../../components/DurationField.js'
 import { ReminderSoundsField } from './ReminderSoundsField.js'
-import type { FormState } from './formState.js'
+import { effectivePersistence, type FormState } from './formState.js'
 
 const PERSISTENCE_LABELS: Record<PersistenceLevel, string> = {
   PERSISTENT: 'Notification',
@@ -48,23 +49,34 @@ export function NotificationsTab({
   ownsDone: boolean
 }) {
   useTranslation()
+  const persistence = effectivePersistence(form)
+  // Without a due date there is only one way to notify, so no choice is offered.
+  const undated = form.when === 'now'
   return (
     <Stack spacing={2}>
       <FormControl>
         <FormLabel>{tr('How it notifies')}</FormLabel>
-        <ChoiceRow>
-          {persistenceLevels.map((p) => (
-            <ChoiceButton
-              key={p}
-              selected={form.persistence === p}
-              onClick={() => set('persistence', p)}
-            >
-              {tr(PERSISTENCE_LABELS[p])}
-            </ChoiceButton>
-          ))}
-        </ChoiceRow>
+        {undated ? (
+          <Typography level="body-sm">
+            {tr(
+              'A reminder with no due date nags as a notification. Give it a date and time to make it an alarm or escalate it.',
+            )}
+          </Typography>
+        ) : (
+          <ChoiceRow>
+            {persistenceLevels.map((p) => (
+              <ChoiceButton
+                key={p}
+                selected={form.persistence === p}
+                onClick={() => set('persistence', p)}
+              >
+                {tr(PERSISTENCE_LABELS[p])}
+              </ChoiceButton>
+            ))}
+          </ChoiceRow>
+        )}
         <Typography level="body-xs" sx={{ mt: 0.5 }}>
-          {form.persistence === 'ALARM'
+          {persistence === 'ALARM'
             ? tr('Rings continuously until you tap Done.')
             : tr(
                 'A notification that stays until done. Choose how often it re-sounds to nag you.',
@@ -72,7 +84,7 @@ export function NotificationsTab({
         </Typography>
       </FormControl>
 
-      {form.persistence === 'PERSISTENT' && (
+      {persistence === 'PERSISTENT' && (
         <FormControl>
           <FormLabel>{tr('Nag interval')}</FormLabel>
           <DurationField

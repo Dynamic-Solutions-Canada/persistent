@@ -92,9 +92,43 @@ test('switching to an alarm drops a time-based escalation instead of failing', (
   const base = {
     ...newReminderBase('2026-12-09'),
     title: 'Stretch',
+    schedule: { kind: 'daily' as const, timesOfDay: ['09:00'] },
     escalateAfterMinutes: 15,
   }
   const input = toReminderInput(base, { persistence: 'ALARM' })
   assert.equal(input.persistence, 'ALARM')
   assert.equal(input.escalateAfterMinutes, null)
+})
+
+test('removing the due date drops the alarm and escalation it carried, but an explicit request is refused', () => {
+  const scheduled = {
+    ...newReminderBase('2026-12-09'),
+    title: 'Stretch',
+    schedule: { kind: 'daily' as const, timesOfDay: ['09:00'] },
+    persistence: 'ALARM' as const,
+  }
+  const undated = { kind: 'none' as const, timesOfDay: [] }
+  const input = toReminderInput(scheduled, { schedule: undated })
+  assert.equal(input.persistence, 'PERSISTENT')
+  const escalating = toReminderInput(
+    { ...scheduled, persistence: 'PERSISTENT', escalateAtTime: '10:00' },
+    { schedule: undated },
+  )
+  assert.equal(escalating.escalateAtTime, null)
+  assert.throws(
+    () =>
+      toReminderInput(newReminderBase('2026-12-09'), {
+        title: 'Stretch',
+        persistence: 'ALARM',
+      }),
+    /cannot be an alarm/,
+  )
+  assert.throws(
+    () =>
+      toReminderInput(newReminderBase('2026-12-09'), {
+        title: 'Stretch',
+        escalateAfterMinutes: 15,
+      }),
+    /no deadline to miss/,
+  )
 })

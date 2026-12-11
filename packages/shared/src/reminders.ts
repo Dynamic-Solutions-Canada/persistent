@@ -764,6 +764,25 @@ export const reminderInputSchema = z
         message: 'A note never fires — escalation does not apply.',
       })
     }
+    // A reminder with no due date nags as a notification and nothing more: it has
+    // no deadline to miss, so it neither rings as an alarm nor escalates, which also
+    // keeps it out of every desktop notification center (notification-behavior §5d).
+    if (value.schedule.kind === 'none' && value.persistence === 'ALARM') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['persistence'],
+        message:
+          'A reminder with no due date cannot be an alarm — give it a date and time first.',
+      })
+    }
+    if (value.schedule.kind === 'none' && escalates) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['schedule'],
+        message:
+          'A reminder with no due date has no deadline to miss — escalation does not apply.',
+      })
+    }
   })
 export type ReminderInput = z.input<typeof reminderInputSchema>
 export type ReminderInputParsed = z.output<typeof reminderInputSchema>

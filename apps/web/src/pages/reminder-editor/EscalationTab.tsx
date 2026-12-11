@@ -2,7 +2,8 @@
  * Escalation tab: escalate an ignored reminder to an alarm on the user's own
  * devices, and/or email a nominated contact. Both are unavailable when the
  * reminder is already an ALARM — it rings continuously, so there is nothing to
- * escalate to — and when it is a note, which has no firing to ignore.
+ * escalate to — when it is a note, which has no firing to ignore, and when it has
+ * no due date, so no deadline to miss.
  */
 import { useTranslation } from 'react-i18next'
 import { tr } from '../../localization/i18n.js'
@@ -27,6 +28,15 @@ export function EscalationTab({
   set: <K extends keyof FormState>(key: K, value: FormState[K]) => void
 }) {
   useTranslation()
+  if (form.when === 'now') {
+    return (
+      <Alert color="neutral" variant="soft">
+        {tr(
+          'A reminder with no due date has no deadline to miss, so escalation does not apply. Give it a date and time on the Schedule tab to use escalation.',
+        )}
+      </Alert>
+    )
+  }
   if (form.persistence === 'ALARM') {
     return (
       <Alert color="neutral" variant="soft">
