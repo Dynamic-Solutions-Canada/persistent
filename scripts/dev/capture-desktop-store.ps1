@@ -1,8 +1,14 @@
 <#
 Capture Persistent's four Microsoft Store tray-flyout views for ONE listing locale, in the test VM's
-desktop session (windows-build-tools app-test; run by scripts/dev/capture-desktop-store.sh through
-app_test_ui, never on a personal desktop). Run on the VM at 200% in every listing locale
+desktop session (windows-build-tools app-test; run through app_test_ui by
+scripts/dev/capture-desktop-store-locale.sh, the per-language hook of windows-build-tools'
+capture-locales.sh, never on a personal desktop). Run on the VM at 200% in every listing locale
 (November 26, 2026).
+
+Every language runs in the same throwaway session, so this first resets what the previous language
+left: it empties its output folder, restarts the app with the local origin in its settings, signs the
+flyout in to the demo account when it is not already, and sets Enjoy Dark, doodles off, no language
+or format override and the native-app promotion dismissed.
 
 Nothing here looks an element up by its English name. Native parts are found by automation ID or
 class (the tray icon by AutomationId NotifyItemIcon and the app's non-localized tooltip
@@ -12,11 +18,14 @@ display language.
 
 Inputs come from C:\apptest\capture-inputs.json (app_test_ui passes no arguments):
   locale      the listing locale, which must also be Windows' display language and the app's
-  debugPort   the WebView2 remote debugging port the HKLM policy enables (README)
+  serverUrl   the local development origin the guest reaches through the hook's SSH tunnel
+  demoEmail   the only account it signs in to (demo mode returns the code; it is never printed)
+  debugPort   the WebView2 remote debugging port the HKLM policy enables (the setup hook sets it)
   scale       the display scale every capture must report (200)
   reminders   { "outTheDoor": id, "vitamin": id } from fixture.json
   hour12      true for en-US (the approved 12-hour look); false lets the locale decide
-Writes C:\apptest\out\<locale>\0N-<view>-dark.png and .json, through Save-DesktopCapture.
+Writes C:\apptest\out\<locale>\0N-<view>-dark.png and .json, through Save-DesktopCapture, and
+0N-<view>-dark.text.txt with the page's visible text.
 #>
 $ErrorActionPreference = 'Stop'
 . C:\apptest\ui-lib.ps1
@@ -24,12 +33,25 @@ $ErrorActionPreference = 'Stop'
 $inputs = Get-Content C:\apptest\capture-inputs.json -Raw -Encoding utf8 | ConvertFrom-Json
 $locale = [string]$inputs.locale
 $UiOut = "C:\apptest\out\$locale"
+# A rerun of this language must never hand back an earlier run's files.
+Remove-Item -Recurse -Force $UiOut -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $UiOut | Out-Null
 
-<# The one page target in the flyout's WebView2, as a connected CDP session object. #>
+<#
+The one page target in the flyout's WebView2, as a connected CDP session object. Waits up to 30
+seconds for the page, since a freshly started app opens its WebView2 a moment after its flyout.
+#>
 function Connect-Flyout([int]$Port) {
-    $targets = Invoke-RestMethod "http://127.0.0.1:$Port/json"
-    $page = @($targets | Where-Object { $_.type -eq 'page' }) | Select-Object -First 1
+    $page = $null
+    for ($attempt = 0; $attempt -lt 15 -and -not $page; $attempt++) {
+        try {
+            $targets = Invoke-RestMethod "http://127.0.0.1:$Port/json"
+            $page = @($targets | Where-Object { $_.type -eq 'page' }) | Select-Object -First 1
+        } catch {
+            $page = $null
+        }
+        if (-not $page) { Start-Sleep -Seconds 2 }
+    }
     if (-not $page) { throw "No WebView2 page on debug port $Port; is the debug policy set and the app running?" }
     $socket = New-Object System.Net.WebSockets.ClientWebSocket
     $socket.ConnectAsync([Uri]$page.webSocketDebuggerUrl, [Threading.CancellationToken]::None).Wait()
@@ -90,32 +112,118 @@ function Test-LanguageTag([string]$Tag, [string]$Locale) {
     return (-not $region) -or ($region -eq $wanted[1])
 }
 
-# 1. Windows must already be in this locale (the capture owner switches it between locales).
+<#
+Quit a running app through its tray menu's Exit (command ID 5 in MainWindow.xaml.cs), so its tray icon
+goes with it; a killed process leaves a dead icon in the tray until the pointer passes over it. Kills
+it only when Exit did not end it within 15 seconds.
+#>
+function Stop-App {
+    if (-not (Get-Process Persistent.Desktop -ErrorAction SilentlyContinue)) { return }
+    $icon = Find-TrayIcon 'Persistent'
+    if ($icon) {
+        $r = $icon.Current.BoundingRectangle
+        [UiNative]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null
+        Start-Sleep -Milliseconds 150
+        [UiNative]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero)
+        [UiNative]::mouse_event(0x10, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Seconds 1
+        Invoke-MenuItem -Id 5 | Out-Null
+    }
+    for ($attempt = 0; $attempt -lt 15 -and (Get-Process Persistent.Desktop -ErrorAction SilentlyContinue); $attempt++) {
+        Start-Sleep -Seconds 1
+    }
+    Get-Process Persistent.Desktop -ErrorAction SilentlyContinue | Stop-Process -Force
+}
+
+<#
+Restart the packaged app with ServerUrl set to the local origin and the first-run flyout already
+shown (this script opens the flyout itself), and wait up to a minute for its tray icon. An MSIX app
+reads %AppData% from its package's LocalCache\Roaming, so the settings go there.
+#>
+function Restart-App([string]$ServerUrl) {
+    Stop-App
+    Start-Sleep -Seconds 2
+
+    $family = (Get-AppxPackage Persistent.Desktop).PackageFamilyName
+    if (-not $family) { throw 'The Persistent.Desktop dev package is not installed.' }
+    $folder = "$env:LOCALAPPDATA\Packages\$family\LocalCache\Roaming\Persistent"
+    $file = "$folder\settings.json"
+    New-Item -ItemType Directory -Force $folder | Out-Null
+    $settings = if (Test-Path $file) { Get-Content $file -Raw -Encoding utf8 | ConvertFrom-Json } else { [pscustomobject]@{} }
+    $settings | Add-Member -NotePropertyName ServerUrl -NotePropertyValue $ServerUrl -Force
+    $settings | Add-Member -NotePropertyName HasLaunchedBefore -NotePropertyValue $true -Force
+    [IO.File]::WriteAllText($file, ($settings | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
+
+    Start-Process "shell:AppsFolder\$family!App"
+    for ($attempt = 0; $attempt -lt 30; $attempt++) {
+        $icon = Find-TrayIcon 'Persistent'
+        if ($icon) { return $icon }
+        Start-Sleep -Seconds 2
+    }
+    throw 'No Persistent tray icon a minute after starting the app.'
+}
+
+# 0. Start from a known app: restarted, on the local origin (this language's reset).
+$icon = Restart-App ([string]$inputs.serverUrl)
+
+# 1. Windows must already be in this locale (capture-locales.sh switches it between locales).
 $windowsLanguage = (Get-WinUserLanguageList)[0].LanguageTag
 if (-not (Test-LanguageTag $windowsLanguage $locale)) { throw "Windows' display language is $windowsLanguage, not $locale. Switch it first." }
 
-# 2. Open the flyout from the tray icon, found by automation ID and the product-name tooltip.
-$icon = Find-TrayIcon 'Persistent'
-if (-not $icon) { throw 'No Persistent tray icon; is the app running?' }
-# Always open the flyout fresh from the tray: the previous locale's run leaves it open, and a flyout
-# that was not just opened from the icon can sit mid-screen at 200% (seen on the VM, November 26,
-# 2026), outside the tray crop. A click on the icon closes an open flyout, so close it first.
-if (Get-FlyoutWindow) {
-    Invoke-Click $icon
+<#
+Open the flyout fresh from the tray icon: a flyout that was not just opened from the icon can sit
+mid-screen at 200% (seen on the VM, November 26, 2026), outside the tray crop, and a click on the
+icon closes an open flyout, so it is closed first. Signed out, the same window shows as the sign-in
+window instead.
+#>
+function Open-Flyout($Icon) {
+    if (Get-FlyoutWindow) {
+        Invoke-Click $Icon
+        Start-Sleep -Seconds 2
+    }
+    Invoke-Click $Icon
+    # Park the pointer on empty desktop, so the tray icon's hover and (on the VM's software cursor)
+    # the pointer itself stay out of the captures.
+    $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    [UiNative]::SetCursorPos([int]($screen.Width * 0.2), [int]($screen.Height * 0.3)) | Out-Null
     Start-Sleep -Seconds 2
+    $window = Get-FlyoutWindow
+    if (-not $window) { throw 'The flyout did not open.' }
+    $window
 }
-Invoke-Click $icon
-# Park the pointer on empty desktop, so the tray icon's hover and (on the VM's software cursor) the
-# pointer itself stay out of the captures.
-$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-[UiNative]::SetCursorPos([int]($screen.Width * 0.2), [int]($screen.Height * 0.3)) | Out-Null
-Start-Sleep -Seconds 2
-$flyout = Get-FlyoutWindow
-if (-not $flyout) { throw 'The flyout did not open.' }
 
-# 3. The web app must follow the device: no per-device language or format override, and the app's
-#    wording in this locale. en-US keeps the approved 12-hour look; other locales use their own.
+# 2. Open the flyout from the tray icon, found by automation ID and the product-name tooltip.
+$flyout = Open-Flyout $icon
+
+# 3. The demo account must be signed in. The WebView2 profile keeps the session across restarts, so
+#    this signs in only once a session; the demo-mode code stays inside the page and is never printed.
 $session = Connect-Flyout ([int]$inputs.debugPort)
+$email = [string]$inputs.demoEmail
+if ($email -ne 'demo@example.test') { throw "Refusing to sign in to $email; only the demo account is a capture fixture." }
+$signIn = Invoke-FlyoutScript $session @"
+(async () => {
+  const me = await fetch('/api/auth/me', { credentials: 'same-origin' })
+  if (me.ok) return 'already signed in'
+  const post = (path, body) => fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const requested = await post('/api/auth/request-code', { email: '$email' })
+  if (!requested.ok) throw new Error('Requesting a sign-in code failed (HTTP ' + requested.status + ')')
+  const { previewCode } = await requested.json()
+  if (!previewCode) throw new Error('The server returned no code: demo mode is off')
+  const verified = await post('/api/auth/verify-code', { email: '$email', code: previewCode })
+  if (!verified.ok) throw new Error('Verifying the code failed (HTTP ' + verified.status + ')')
+  return 'signed in'
+})()
+"@
+Write-Output "demo account: $signIn"
+
+# 4. The web app must follow the device: no per-device language or format override, and the app's
+#    wording in this locale, in Enjoy Dark without doodles. en-US keeps the approved 12-hour look;
+#    other locales use their own.
 $hour12 = if ($inputs.hour12) { 'true' } else { 'false' }
 Invoke-FlyoutScript $session @"
 (() => {
@@ -123,6 +231,8 @@ Invoke-FlyoutScript $session @"
   const settings = JSON.parse(localStorage.getItem(key) || '{}')
   delete settings.languageOverride
   delete settings.formattingLocaleOverride
+  settings.themeId = 'enjoy-dark'
+  settings.doodles = false
   if ($hour12) { settings.timeFormat = '12h'; settings.timeFormatChosen = true }
   else { delete settings.timeFormat; settings.timeFormatChosen = false }
   localStorage.setItem(key, JSON.stringify(settings))
@@ -140,7 +250,11 @@ if (-not ([string]$pageLanguage).StartsWith($locale.Split('-')[0])) {
     throw "The flyout shows $pageLanguage, not $locale; the capture would mix languages."
 }
 
-# 4. The four views, in manifest order, each by route and fixture id.
+# Reopen the flyout from the tray, so a session that just signed in shows the signed-in flyout at
+# the tray rather than the sign-in window it opened as.
+$flyout = Open-Flyout $icon
+
+# 5. The four views, in manifest order, each by route and fixture id.
 $views = @(
     @{ name = '01-current-dark'; path = '/' },
     @{ name = '02-checklist-dark'; path = "/reminders/$($inputs.reminders.outTheDoor)" },
