@@ -68,6 +68,7 @@ export function createLinuxPlatform(root: string, log: HostLog): HostPlatform {
       return waylandSession()
     },
     icon,
+    traySize: 32,
     watchTray: true,
     startup: new Autostart(
       xdgDirectory('XDG_CONFIG_HOME', '.config'),
@@ -102,11 +103,20 @@ export function createLinuxPlatform(root: string, log: HostLog): HostPlatform {
         nativeText(
           'Persistent needs a working desktop notification service with action support. Notifications remain off. Check your desktop session and app log, then try again.',
         ),
+      deliveryFailed: () =>
+        nativeText(
+          'Linux notification delivery failed. Check the app log and notification service.',
+        ),
     },
 
     prepareApp() {
       app.setDesktopName('ca.persistent.desktop.desktop')
     },
+
+    applicationMenu: () => null,
+
+    // The autostart entry adds this flag (settings.ts `Autostart`).
+    launchedInBackground: () => process.argv.includes('--background'),
 
     anotherInstanceRunning() {
       if (process.argv.includes('--install'))

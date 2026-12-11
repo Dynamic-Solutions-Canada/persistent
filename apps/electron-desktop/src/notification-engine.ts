@@ -14,6 +14,8 @@ export interface NotificationSurface {
   open(reminderId: string, snoozeOccurrenceId?: string): void
   write(id: string, action: 'ack' | 'silence'): Promise<boolean>
   error(message: string, kind?: 'action' | 'delivery'): void
+  /** What to say when the system's notification service fails, naming the system. */
+  deliveryFailed(): string
 }
 interface Tracked {
   alarm: PresentedAlarm
@@ -54,12 +56,7 @@ export class NotificationEngine {
       })
       .catch(() => {
         this.updateAudio()
-        this.surface.error(
-          nativeText(
-            'Linux notification delivery failed. Check the app log and notification service.',
-          ),
-          'delivery',
-        )
+        this.surface.error(this.surface.deliveryFailed(), 'delivery')
       })
     return this.queue
   }

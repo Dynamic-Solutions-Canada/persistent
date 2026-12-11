@@ -558,6 +558,35 @@ unticked checklist items. The host deliberately holds no formatting copy. See
 > sub-hour auto-repeat), so this does not produce runaway stacks; within a single
 > firing, re-nagging is the re-sound interval, not new occurrences.
 
+## 5c. macOS app: notification center, Persistent style
+
+The macOS app (`apps/electron-desktop`, Mac App Store only) is the same Electron
+host as Linux with the same session-bound limit as §5a: it alerts while the Mac is
+awake and the app is running, and schedules nothing offline. Its notifications go
+through the macOS notification center, which owns how long they stay on screen.
+
+Observed on macOS 26.6.2 (M1, development build signed with the Apple Development
+identity, 2026-12-11):
+
+- **The user's alert style decides persistence.** With **Persistent** (System
+  Settings > Notifications), a notification stays on screen until acted on. With
+  **Temporary** (banners) it slides into Notification Center after a few seconds
+  and macOS tells the app nothing, so it does not come back on its own. The Mac
+  App Store package is to ask for Persistent as the default style; that package
+  does not exist yet.
+- **A slid-away banner returns only on the reminder's nag interval** (a decision,
+  not a limitation): the interval re-posts it with sound. A reminder with no nag
+  interval waits in Notification Center until opened.
+- **Closing a notification brings it back** after five seconds, as on Linux.
+- **Buttons sit under Options.** macOS shows several actions as one Options menu
+  (Snooze, Done, De-escalate when the server allows it); the body opens the reminder.
+- **Done is still two-step** (§1): the first Done re-posts the notification as
+  "Mark this done?" with Not yet / Confirm done.
+- **Alarm reminders and escalations loop the app's own alarm sound** until Done,
+  Snooze or De-escalate; a soft nag plays the system sound once.
+- **Notifications turned off for the app** make macOS refuse every delivery. The app
+  turns its notifications off and says where to allow them, rather than retrying.
+
 ## 6. Editing a reminder never silently clears an unconfirmed firing
 
 Changing the nag interval also applies to an already-active Android notification

@@ -8,7 +8,7 @@
  * host (hosted window, background client, notification engine, settings) is shared
  * and must not branch on `process.platform`.
  */
-import type { BrowserWindow } from 'electron'
+import type { BrowserWindow, Menu } from 'electron'
 import type { DesktopPlatform } from '@persistent/shared'
 import type { PresentedAlarm } from '../projection.js'
 import type { LinuxUpdate } from '../release-check.js'
@@ -44,8 +44,11 @@ export interface NotificationService {
   ): Promise<number>
   close(id: number): Promise<void>
   dispose(): void
-  /** A button was pressed: `default` (body), `done`, `confirm`, `snooze` or `deescalate`. */
-  onAction: (id: number, action: string) => void
+  /**
+   * The body (`default`) or a button (`notification-content.ts`) was pressed. A
+   * service that must know when the engine has finished with it awaits the result.
+   */
+  onAction: (id: number, action: string) => void | Promise<void>
   /**
    * The notification went away. `reason` uses the freedesktop codes, which the
    * engine reads: 3 means the host closed it, anything else means it should return.
@@ -53,6 +56,12 @@ export interface NotificationService {
   onClosed: (id: number, reason: number) => void
   /** The service restarted and every published notification was lost. */
   onRestart: () => void
+  /**
+   * The system refuses this app's notifications altogether (macOS when they are
+   * turned off in System Settings). The host turns notifications off and says why,
+   * rather than retrying a refused delivery every few seconds.
+   */
+  onUnavailable?: () => void
 }
 
 /** How this system lets the host find, install and restart into a newer build. */
@@ -79,6 +88,8 @@ export interface HostPlatformText {
   notificationsFailedLog: string
   notificationsUnavailableTitle(): string
   notificationsUnavailable(): string
+  /** Shown or logged when a notification could not be delivered. */
+  deliveryFailed(): string
 }
 
 export interface HostPlatform {
@@ -92,6 +103,8 @@ export interface HostPlatform {
   readonly compositorPlaced: boolean
   /** A physical (non-ASAR) PNG for the tray and notifications. */
   readonly icon: string
+  /** The tray icon's edge in pixels: Linux trays scale it down, the macOS menu bar does not. */
+  readonly traySize: number
   readonly startup: StartupRegistration
   readonly notifications: NotificationService
   /** Null where the store or package manager owns updates. */
@@ -100,6 +113,13 @@ export interface HostPlatform {
 
   /** Settings applied before the app is ready (names, dock or desktop identity). */
   prepareApp(): void
+  /**
+   * The application menu, or null for none. macOS needs one for the system's
+   * Edit and Quit shortcuts to reach the hosted page and windows.
+   */
+  applicationMenu(): Menu | null
+  /** This launch came from the start-at-login entry, so the window may stay hidden. */
+  launchedInBackground(): boolean
   /** Another copy already holds the single-instance lock; explain if this launch needs it. */
   anotherInstanceRunning(): void
   /**

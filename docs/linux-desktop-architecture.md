@@ -206,6 +206,18 @@ Linux build tools and the web/API use the same patched Node version pinned in th
 unit tests; Linux's separate typecheck/build and native package/runtime checks are
 still required. Windows Store identity and release lanes remain separate. Ship the updated hosted bridge before distributing the Linux host.
 
+## macOS
+
+The same host runs on macOS (Mac App Store only, in progress). Everything that
+differs by operating system sits behind `HostPlatform` in `src/platform/`:
+`linux.ts` keeps the behaviour above, and `macos.ts` makes a menu-bar app with no
+Dock icon, notification-center delivery (`mac-notifications.ts`), a login item
+through `app.setLoginItemSettings` (`mainAppService`), an Edit and Quit menu, and
+no in-app updater, because the store owns updates. Notification wording and buttons
+come from `notification-content.ts` on both systems. What the notification center
+does with them, and what that means for the guarantee, is in
+[notification behaviour §5c](notification-behavior.md#5c-macos-app-notification-center-persistent-style).
+
 ## Verification record
 
 The worktree's native smoke-test record is

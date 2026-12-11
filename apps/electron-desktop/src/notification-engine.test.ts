@@ -59,6 +59,7 @@ function fixture() {
       return true
     },
     error: (message) => errors.push(message),
+    deliveryFailed: () => 'delivery failed',
   }
   const engine = new NotificationEngine(surface, () => time)
   return {

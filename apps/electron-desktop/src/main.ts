@@ -224,6 +224,7 @@ async function start(platform: HostPlatform): Promise<void> {
     open: (reminderId, occurrenceId) =>
       window.openReminder(reminderId, occurrenceId),
     write: (id, action) => client.write(id, action),
+    deliveryFailed: () => platform.text.deliveryFailed(),
     error: (message, kind) => {
       log(message)
       if (kind === 'action')
@@ -250,11 +251,23 @@ async function start(platform: HostPlatform): Promise<void> {
     },
     engine,
   )
-  notifications.onAction = (id, action) => {
-    void engine.action(id, action)
-  }
+  notifications.onAction = (id, action) => engine.action(id, action)
   notifications.onClosed = (id, reason) => engine.closed(id, reason)
   notifications.onRestart = () => engine.daemonRestarted()
+  // A system that refuses this app's notifications turns them off once, with the reason.
+  notifications.onUnavailable = () => {
+    void settings
+      .apply({ notifications: false })
+      .then(() =>
+        dialog.showErrorBox(
+          platform.text.notificationsUnavailableTitle(),
+          platform.text.notificationsUnavailable(),
+        ),
+      )
+      .catch((error: unknown) =>
+        log('Could not turn notifications off after a refusal', error),
+      )
+  }
 
   /** Clear the complete private profile, including personal offline cache and pending writes. */
   async function clearSignIn(): Promise<void> {
@@ -438,6 +451,7 @@ async function start(platform: HostPlatform): Promise<void> {
     ])
   const tray = new ResidentTray(
     icon,
+    platform.traySize,
     buildMenu(),
     (bounds) => window.toggle(bounds),
     log,
@@ -450,7 +464,7 @@ async function start(platform: HostPlatform): Promise<void> {
     void engine.refreshPresentation()
     client.resume()
   })
-  Menu.setApplicationMenu(null)
+  Menu.setApplicationMenu(platform.applicationMenu())
   shutdown = async () => {
     updater.stop()
     client.stop()
@@ -473,10 +487,7 @@ async function start(platform: HostPlatform): Promise<void> {
   void window.load()
   // Always retain a launcher-accessible window. The first run is visible even without a tray extension.
   // Explicit autostart may hide only after a nonempty tray geometry is available; Wayland often supplies none.
-  if (
-    !process.argv.includes('--background') ||
-    !(await platform.trayAvailable())
-  )
+  if (!platform.launchedInBackground() || !(await platform.trayAvailable()))
     window.show(tray.getBounds())
   log(platform.text.readyLog())
 }

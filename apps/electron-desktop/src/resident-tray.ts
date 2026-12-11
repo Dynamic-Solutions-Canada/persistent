@@ -16,6 +16,7 @@ export class ResidentTray {
    */
   constructor(
     private icon: string,
+    private size: number,
     private menu: Menu,
     private activate: (bounds?: Rectangle) => void,
     private log: (message: string, error?: unknown) => void,
@@ -31,7 +32,9 @@ export class ResidentTray {
 
   private create(): Tray {
     const tray = new Tray(
-      nativeImage.createFromPath(this.icon).resize({ width: 32, height: 32 }),
+      nativeImage
+        .createFromPath(this.icon)
+        .resize({ width: this.size, height: this.size }),
     )
     tray.setToolTip('Persistent')
     tray.setContextMenu(this.menu)
