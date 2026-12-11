@@ -207,8 +207,12 @@ still while the API level moved. The migration landed straight after this device
 and flipped the flag to `"true"`; see `docs/alarm-architecture.md` (Predictive back)
 and the results below.
 
-**Checked and not applicable:** the 16 KB page-size requirement (the app ships no
-`.so` — nothing to re-align), intent-redirection hardening (the only
+**16 KB page size:** the app's only `.so` is AndroidX DataStore's
+`libdatastore_shared_counter.so`, which Firebase and Play services pull in. Version
+1.1.x built it with NDK r25c and its RELRO segment off a 16 KB boundary, so
+`setup-android.mjs` pins DataStore 1.2.1, whose library is aligned on every ABI.
+
+**Checked and not applicable:** intent-redirection hardening (the only
 `getParcelableExtra` is a `Uri` from the system ringtone picker, not a nested
 intent), and ordered-broadcast priority scoping (the app is single-process). Edge-to-edge
 needs nothing new: the opt-out attribute API 36 removes was never used, and the insets

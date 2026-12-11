@@ -76,6 +76,10 @@ npm run prepare:android   # build web -> cap add android -> wire plugin -> cap s
    - adds the `androidx.viewpager2` dependency, which the full-screen alarm surface
      pages the ringing set with (several occurrences can ring at once; see
      `docs/notification-behavior.md` §4b),
+   - pins AndroidX DataStore to 1.2.1, the first release whose native library
+     (`libdatastore_shared_counter.so`, the app's only `.so`, pulled in by Firebase
+     and Play services) meets Google Play's 16 KB page-size requirement; 1.3.0
+     needs Kotlin 2.x,
    - if `ANDROID_KEYSTORE_FILE` is set, copies the keystore in and injects a
      release `signingConfig` (passwords read from env at build time), plus
      `versionName`/`versionCode` from `ANDROID_VERSION_NAME`/`_CODE`.

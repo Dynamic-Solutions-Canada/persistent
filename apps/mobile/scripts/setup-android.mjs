@@ -756,6 +756,31 @@ const ABOUT_LIBRARIES_VERSION = '15.3.0'
   }
 }
 
+// --- 4i. DataStore with a 16 KB-safe native library -------------------------
+// Firebase and Play services pull in AndroidX DataStore 1.1.x, whose
+// libdatastore_shared_counter.so (built with NDK r25c) ends GNU_RELRO off a 16 KB
+// boundary; Play Console flags it ("compiled using an older Android NDK
+// version"). 1.2.1 ships the library rebuilt with RELRO 16 KB aligned on every
+// ABI, and still needs only kotlin-stdlib 2.0.21, which the Kotlin 1.9.24 compiler
+// pinned above can read. 1.3.0 needs kotlin-stdlib 2.2.20 and fails to compile
+// until Kotlin moves to 2.x. DataStore's modules form an atomic version group, so
+// these two direct dependencies raise every transitive DataStore module with them.
+{
+  let g = readFileSync(appGradlePath, 'utf8')
+  if (!g.includes('androidx.datastore:datastore-preferences')) {
+    g = g.replace(
+      /dependencies\s*\{/,
+      `dependencies {
+    implementation "androidx.datastore:datastore:1.2.1"
+    implementation "androidx.datastore:datastore-preferences:1.2.1"`,
+    )
+    writeFileSync(appGradlePath, g)
+    console.log(
+      '[setup-android] added DataStore 1.2.1 (16 KB-aligned native library)',
+    )
+  }
+}
+
 // --- 5. Release signing (when a keystore is provided via env) ---------------
 // Local builds set ANDROID_KEYSTORE_* in .env; CI decodes the keystore secret to
 // a file and sets the same vars. Passwords are read by Gradle from the env at
