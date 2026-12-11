@@ -111,6 +111,14 @@ internal sealed class OccurrenceSyncClient
                 continue;
             }
 
+            // A reminder with no due date is one click away in the tray flyout, so the
+            // desktop never toasts it (docs/notification-behavior.md section 5d). Android
+            // keeps it in the shade. Its escalation twin carries the same flag.
+            if (ReadBool(alarm, "unscheduled"))
+            {
+                continue;
+            }
+
             bool escalation = alarmId.EndsWith(EscalationSuffix, StringComparison.Ordinal);
             string occurrenceId = escalation ? alarmId[..^EscalationSuffix.Length] : alarmId;
             bool rings = escalation || ReadBool(alarm, "alarm");

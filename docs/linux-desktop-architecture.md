@@ -94,7 +94,8 @@ Notifications are off by default. Enabling requires a session D-Bus notification
 service that reports action support. Failure leaves the toggle off. The app reads
 `/api/sync/occurrences?alarmsOnly=true`, validating every alarm against
 `@persistent/shared`, and selects entries due at the server's reported time.
-A due `::esc` twin upgrades the same occurrence rather than creating another item.
+A due `::esc` twin upgrades the same occurrence rather than creating another item. Reminders with no due date (`unscheduled`), and their escalations, are left out
+(`projection.ts`; [notification behaviour §5d](notification-behavior.md#5d-desktop-apps-leave-reminders-with-no-due-date-in-the-tray)).
 
 A main-process `/ws` connection supplies invalidation. Recovery runs at startup,
 reconnect, resume and every minute. Failed or malformed reads retain existing

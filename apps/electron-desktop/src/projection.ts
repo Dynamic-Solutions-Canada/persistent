@@ -1,4 +1,4 @@
-/** Select due notifications from the shared server projection, without expanding schedules. */
+/** Select due, scheduled notifications from the shared server projection, without expanding schedules. */
 import {
   deviceAlarmSchema,
   ESC_SUFFIX,
@@ -29,6 +29,11 @@ export function activeProjection(value: unknown): Map<string, PresentedAlarm> {
     )
       throw new Error('Invalid alarm projection numbers')
     if (alarm.fireAtMs > now) continue
+    // A reminder with no due date is one click away in the tray app, so the desktop
+    // never puts it in the notification center (docs/notification-behavior.md §5d).
+    // Android keeps it: there the shade is the way in. Its escalation twin carries
+    // the same flag and stays hidden with it.
+    if (alarm.unscheduled) continue
     if (!alarm.occurrenceId || !alarm.reminderId || !alarm.title)
       throw new Error('Invalid alarm identifiers')
     const escalated = alarm.occurrenceId.endsWith(ESC_SUFFIX)

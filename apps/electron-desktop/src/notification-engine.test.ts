@@ -103,6 +103,19 @@ test('shared projection selects only due alarms, escalation wins independent of 
   }
 })
 
+test('reminders with no due date, and their escalations, never reach the desktop notification center', () => {
+  const projection = activeProjection({
+    serverTime: new Date(200).toISOString(),
+    alarms: [
+      alarm('scheduled'),
+      alarm('loose', { unscheduled: true }),
+      alarm('loose::esc', { unscheduled: true, fireAtMs: 100 }),
+      alarm('older-server', { unscheduled: undefined }),
+    ],
+  })
+  assert.deepEqual([...projection.keys()].sort(), ['older-server', 'scheduled'])
+})
+
 test('two occurrences of the same reminder remain independent and unchanged recovery is quiet', async () => {
   const f = fixture()
   const projection = new Map([

@@ -587,6 +587,22 @@ identity, 2026-12-11):
 - **Notifications turned off for the app** make macOS refuse every delivery. The app
   turns its notifications off and says where to allow them, rather than retrying.
 
+## 5d. Desktop apps leave reminders with no due date in the tray
+
+On Windows, Linux and macOS, a reminder with no due date (kind `none`; the device
+alarm's `unscheduled` flag) never becomes a system notification, and neither does
+its escalation. It is one click away in the tray or menu-bar app, which lists it
+under Current until it is done, so a notification would only sit in the way. The
+host drops it from the server projection before presenting anything; a reminder
+that gains a due date is notified normally from then on.
+
+Android keeps these in its quiet Unscheduled stack (`alarm-architecture.md`, Notification stacks):
+on a phone the notification shade is the way into the app, not a duplicate of it.
+
+Everything scheduled keeps the desktop contract above: it appears when due and
+stays (§5a, §5c); closed or slid away, it comes back silently; only its nag interval
+or an escalation sounds again.
+
 ## 6. Editing a reminder never silently clears an unconfirmed firing
 
 Changing the nag interval also applies to an already-active Android notification
