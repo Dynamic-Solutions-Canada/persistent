@@ -116,6 +116,24 @@ test('reminders with no due date, and their escalations, never reach the desktop
   assert.deepEqual([...projection.keys()].sort(), ['older-server', 'scheduled'])
 })
 
+test('the surface is told which reminders ring, and that none do after sign-out', async () => {
+  const f = fixture()
+  const ringing: string[][] = []
+  const engine = new NotificationEngine(
+    { ...f.surface, ringing: (titles) => ringing.push(titles) },
+    () => 0,
+  )
+  await engine.reconcile(
+    new Map([
+      ['quiet', alarm('quiet')],
+      ['loud', alarm('loud', { alarm: true, title: 'Insulin' })],
+    ]),
+  )
+  assert.deepEqual(ringing.at(-1), ['Insulin'])
+  await engine.reset()
+  assert.deepEqual(ringing.at(-1), [])
+})
+
 test('two occurrences of the same reminder remain independent and unchanged recovery is quiet', async () => {
   const f = fixture()
   const projection = new Map([

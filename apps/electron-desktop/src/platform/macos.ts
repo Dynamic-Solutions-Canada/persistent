@@ -44,6 +44,9 @@ export function createMacPlatform(root: string, log: HostLog): HostPlatform {
     icon,
     // Points, not pixels: the menu bar is 24 points tall and Retina scales the image.
     traySize: 18,
+    // A click opens the window; right-click or Control-click opens the menu.
+    trayMenuOnSecondaryClick: true,
+    namesRingingInTray: true,
     watchTray: false,
     startup: new MacLoginItem(),
     notifications: new MacNotifications(

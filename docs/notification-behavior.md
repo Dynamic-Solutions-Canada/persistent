@@ -584,6 +584,10 @@ identity, 2026-12-11):
   "Mark this done?" with Not yet / Confirm done.
 - **Alarm reminders and escalations loop the app's own alarm sound** until Done,
   Snooze or De-escalate; a soft nag plays the system sound once.
+- **The menu bar names what is ringing.** While an alarm rings, the menu-bar icon
+  shows the newest ringing reminder's title (with a count of any others), because
+  macOS stacks the app's notifications and hides which one is the alarm. Clicking
+  the icon opens the window; right-click or Control-click opens its menu.
 - **Notifications turned off for the app** make macOS refuse every delivery. The app
   turns its notifications off and says where to allow them, rather than retrying.
 
@@ -662,8 +666,9 @@ reminder that had _just_ been made unscheduled described its brand-new firing as
 a leftover from before a reschedule, and offered Clear for something the user had
 only asked for a moment earlier.
 
-Urgency in the UI is graded to match: only an **escalated** firing gets a filled,
-loud card. An ordinary due reminder is outlined, and the orphaned and unscheduled
+Urgency in the UI is graded to match: only a **ringing** firing gets a filled,
+loud card, whether it escalated or is an Alarm reminder that is due; the latter is
+labelled **Ringing** rather than Due, so the one making noise is easy to find. An ordinary due reminder is outlined, and the orphaned and unscheduled
 cases are quieter still (`apps/web/src/lib/firingTone.ts`, shared by the list and
 the detail view). None of this changes what the firing _is_ — every one of them
 still nags until confirmed; only how hard it shouts.

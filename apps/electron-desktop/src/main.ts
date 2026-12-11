@@ -39,6 +39,7 @@ import {
 import { activationAnchor } from './window-placement.js'
 import { RecoveryWindows } from './recovery-window.js'
 import { ResidentTray } from './resident-tray.js'
+import { ringingLabel } from './notification-content.js'
 import { HostSettings } from './host-settings.js'
 import { UpdateController } from './update-controller.js'
 import { downloadUpdate } from './update-download.js'
@@ -216,11 +217,17 @@ async function start(platform: HostPlatform): Promise<void> {
   })
   const icon = platform.icon
   const notifications = platform.notifications
+  // Filled once the menu exists; the engine names ringing reminders on it from then on.
+  const trayHolder: { tray?: ResidentTray } = {}
   const engine = new NotificationEngine({
     show: (alarm, id, confirming, audible) =>
       notifications.show(alarm, id, confirming, audible),
     close: (id) => notifications.close(id),
     audio: (active) => recovery.setAudio(active),
+    ringing: (titles) => {
+      if (platform.namesRingingInTray)
+        trayHolder.tray?.setTitle(ringingLabel(titles))
+    },
     open: (reminderId, occurrenceId) =>
       window.openReminder(reminderId, occurrenceId),
     write: (id, action) => client.write(id, action),
@@ -428,7 +435,7 @@ async function start(platform: HostPlatform): Promise<void> {
     Menu.buildFromTemplate([
       {
         label: nativeText('Open Persistent'),
-        click: () => window.show(tray.getBounds()),
+        click: () => window.show(trayHolder.tray?.getBounds()),
       },
       {
         label: nativeText('Open in browser'),
@@ -449,16 +456,18 @@ async function start(platform: HostPlatform): Promise<void> {
       { type: 'separator' },
       { label: nativeText('Exit'), click: () => app.quit() },
     ])
-  const tray = new ResidentTray(
+  const resident = new ResidentTray(
     icon,
     platform.traySize,
     buildMenu(),
     (bounds) => window.toggle(bounds),
     log,
     platform.watchTray ? () => platform.trayAvailable() : undefined,
+    platform.trayMenuOnSecondaryClick,
   )
+  trayHolder.tray = resident
   onNativeLocaleChanged(() => {
-    tray.setMenu(buildMenu())
+    resident.setMenu(buildMenu())
     window.syncChrome()
     recovery.syncLocale()
     void engine.refreshPresentation()
@@ -471,7 +480,7 @@ async function start(platform: HostPlatform): Promise<void> {
     await engine.reset()
     notifications.dispose()
     authentication.dispose()
-    tray.destroy()
+    resident.destroy()
     recovery.dispose()
     window.dispose()
     await platform.dispose()
@@ -488,6 +497,6 @@ async function start(platform: HostPlatform): Promise<void> {
   // Always retain a launcher-accessible window. The first run is visible even without a tray extension.
   // Explicit autostart may hide only after a nonempty tray geometry is available; Wayland often supplies none.
   if (!platform.launchedInBackground() || !(await platform.trayAvailable()))
-    window.show(tray.getBounds())
+    window.show(resident.getBounds())
   log(platform.text.readyLog())
 }

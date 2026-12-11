@@ -105,6 +105,16 @@ export interface HostPlatform {
   readonly icon: string
   /** The tray icon's edge in pixels: Linux trays scale it down, the macOS menu bar does not. */
   readonly traySize: number
+  /**
+   * The tray menu opens only on a secondary click. macOS shows an attached menu on
+   * every click, which would cover the window the primary click opens.
+   */
+  readonly trayMenuOnSecondaryClick: boolean
+  /**
+   * Name the ringing reminder beside the tray icon (the macOS menu bar), so the
+   * alarm a user hears can be told apart from the notifications stacked with it.
+   */
+  readonly namesRingingInTray: boolean
   readonly startup: StartupRegistration
   readonly notifications: NotificationService
   /** Null where the store or package manager owns updates. */

@@ -1,6 +1,7 @@
 /**
  * What a reminder notification says and which buttons it offers, shared by every
- * platform's notification service so Linux and macOS never drift apart. Action ids
+ * platform's notification service so Linux and macOS never drift apart, and the
+ * menu-bar text naming what is ringing. Action ids
  * are the ones `NotificationEngine.action` reads; the body tap is always `default`
  * and is not a button.
  */
@@ -41,4 +42,19 @@ export function notificationBody(
   return alarm.baseBody
     ? nativeText('{{body}} (escalated)', { body: alarm.baseBody })
     : nativeText('Escalated')
+}
+
+/** Longest reminder title shown in the menu bar before it is shortened. */
+const MAX_TITLE = 24
+
+/**
+ * The menu-bar text for the reminders ringing now: the newest one's title, with a
+ * count of the others. Empty when nothing rings, so the icon stands alone again.
+ */
+export function ringingLabel(titles: string[]): string {
+  const newest = titles.at(-1)
+  if (!newest) return ''
+  const name =
+    newest.length > MAX_TITLE ? `${newest.slice(0, MAX_TITLE - 1)}…` : newest
+  return titles.length > 1 ? `⏰ ${name} +${titles.length - 1}` : `⏰ ${name}`
 }
