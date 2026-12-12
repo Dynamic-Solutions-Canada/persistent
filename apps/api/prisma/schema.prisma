@@ -107,6 +107,7 @@ model User {
   subscriptions PushSubscription[]
   passkeys      Passkey[]
   oauthGrants   OAuthGrant[]
+  appleSignIns  AppleSignIn[]
 }
 
 /// One durable dismissal per account and announcement, shared across devices.
@@ -547,4 +548,20 @@ model OAuthToken {
 
   @@index([grantId])
   @@index([expiresAt])
+}
+
+/// An Apple ID that has signed in to this account (Sign in with Apple). `subject` is
+/// Apple's stable user id for our team. `refreshToken` is kept only so account deletion
+/// can revoke it, as App Review requires (docs/auth-architecture.md); it is never sent
+/// to a client or exported, and it goes with the account.
+model AppleSignIn {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject      String   @unique
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
 }

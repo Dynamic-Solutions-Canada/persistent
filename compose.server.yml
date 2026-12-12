@@ -75,6 +75,10 @@ services:
       FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
       GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
+      APPLE_SIGN_IN_SERVICE_ID: ${APPLE_SIGN_IN_SERVICE_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_SIGN_IN_KEY_ID: ${APPLE_SIGN_IN_KEY_ID:-}
+      APPLE_SIGN_IN_KEY_FILE: ${APPLE_SIGN_IN_KEY_FILE:-}
       # Self-hosted Umami for web browsers only; both empty -> no tracker.
       UMAMI_SCRIPT_URL: ${UMAMI_SCRIPT_URL:-}
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
@@ -103,8 +107,12 @@ services:
     # FCM service-account key, mounted read-only from the host's gitignored
     # .secrets/ (survives `git reset --hard` on deploy). Point
     # FCM_SERVICE_ACCOUNT_FILE in .env at the in-container path on the right.
+    # The Sign in with Apple key lives in its own folder, so the mount works before
+    # the key exists (a missing single-file source would become a directory). Point
+    # APPLE_SIGN_IN_KEY_FILE at /run/secrets/apple/<the .p8 file name>.
     volumes:
       - ./.secrets/fcm-service-account.json:/run/secrets/fcm-service-account.json:ro
+      - ./.secrets/apple:/run/secrets/apple:ro
     # No published host port: the shared `nginx` reverse proxy reaches this
     # container by name (persistent-api:4000) over the external nginx_default
     # network. See nginx.server.conf. (Add a `ports` mapping only if you

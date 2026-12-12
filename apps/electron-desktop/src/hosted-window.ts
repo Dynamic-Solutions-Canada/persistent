@@ -21,7 +21,7 @@ import {
   panelCornerAnchor,
 } from './window-placement.js'
 import { shouldHonourClose } from './close-settle.js'
-import { isAppUrl, isExternalUrl, isGoogleSignIn } from './security.js'
+import { isAppUrl, isExternalUrl, isProviderSignIn } from './security.js'
 import type { SettingsStore } from './settings.js'
 
 export class HostedWindow {
@@ -216,7 +216,7 @@ export class HostedWindow {
       this.setStatus('error')
     })
     this.webContents.setWindowOpenHandler(({ url }) => {
-      if (isAppUrl(url, this.store.current.server) || isGoogleSignIn(url)) {
+      if (isAppUrl(url, this.store.current.server) || isProviderSignIn(url)) {
         return {
           action: 'allow',
           overrideBrowserWindowOptions: {
@@ -300,7 +300,7 @@ export class HostedWindow {
     )
   }
 
-  /** Only the main app frame may use the host bridge, even when Google sign-in navigates the window. */
+  /** Only the main app frame may use the host bridge, even when a provider's sign-in navigates the window. */
   trusted(url: string): boolean {
     return isAppUrl(url, this.store.current.server)
   }
@@ -309,10 +309,10 @@ export class HostedWindow {
     event: { preventDefault(): void },
     url: string,
   ): void {
-    if (this.trusted(url) || isGoogleSignIn(url)) return
+    if (this.trusted(url) || isProviderSignIn(url)) return
     event.preventDefault()
     this.log(
-      'Blocked navigation outside the configured app and Google sign-in origins',
+      'Blocked navigation outside the configured app and sign-in provider origins',
     )
   }
 
@@ -326,7 +326,7 @@ export class HostedWindow {
     if (
       !managed ||
       event.senderFrame !== event.sender.mainFrame ||
-      !(this.trusted(url) || (popup && isGoogleSignIn(url)))
+      !(this.trusted(url) || (popup && isProviderSignIn(url)))
     )
       return
     if (typeof value === 'string' && value.length <= 8192)

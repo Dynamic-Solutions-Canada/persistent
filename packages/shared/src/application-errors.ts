@@ -43,6 +43,12 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
     'error.could-not-verify-the-google-signin',
   'Google account email is not verified.':
     'error.google-account-email-is-not-verified',
+  'Apple sign-in is not configured.': 'error.apple-signin-is-not-configured',
+  'Invalid Apple credential.': 'error.invalid-apple-credential',
+  'Could not verify the Apple sign-in.':
+    'error.could-not-verify-the-apple-signin',
+  'Apple account email is not verified.':
+    'error.apple-account-email-is-not-verified',
   'Choose a supported email language.':
     'error.choose-a-supported-email-language',
   'Confirm your email address to delete your account.':
@@ -175,6 +181,12 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
     'Could not verify the Google sign-in.',
   'error.google-account-email-is-not-verified':
     'Google account email is not verified.',
+  'error.apple-signin-is-not-configured': 'Apple sign-in is not configured.',
+  'error.invalid-apple-credential': 'Invalid Apple credential.',
+  'error.could-not-verify-the-apple-signin':
+    'Could not verify the Apple sign-in.',
+  'error.apple-account-email-is-not-verified':
+    'Apple account email is not verified.',
   'error.choose-a-supported-email-language':
     'Choose a supported email language.',
   'error.confirm-your-email-address-to-delete-your-account':

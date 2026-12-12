@@ -157,6 +157,39 @@ audience. Note this is _not_ the Firebase project: FCM lives in `persistent-7c99
 its "add a SHA-1 to the Android app" flow looks like the right shortcut and creates
 the client in the wrong project.
 
+## Sign in with Apple
+
+Optional fourth method, offered when all of `APPLE_SIGN_IN_SERVICE_ID`, `APPLE_TEAM_ID`,
+`APPLE_SIGN_IN_KEY_ID` and `APPLE_SIGN_IN_KEY_FILE` are set; `GET /api/auth/config`
+then reports `apple: { serviceId, redirectUri }`. App Review requires it next to Google
+sign-in on the Mac App Store app (guideline 4.8).
+
+The web uses Sign in with Apple JS in popup mode (`components/AppleSignInButton.tsx`),
+which returns the **identity token**, a one-time **authorization code** and, on the very
+first sign-in only, the person's name. `POST /api/auth/apple` verifies the token against
+Apple's published keys (`lib/apple-sign-in.ts`: issuer `https://appleid.apple.com`,
+audience the Services ID), requires a verified email, and upserts the user **by email**,
+exactly as Google does: an Apple ID sharing its real address joins the account already
+using it, and one hiding it behind a private-relay address gets an account of its own.
+
+The code is exchanged for a **refresh token**, stored on `AppleSignIn` (keyed by Apple's
+stable `subject`) for one purpose: account deletion revokes it, which App Review requires
+of any app that offers Sign in with Apple. Calls to Apple's token and revoke endpoints
+authenticate with a five-minute ES256 client secret signed by the Sign in with Apple key.
+A refused exchange does not block sign-in; it is logged, and that sign-in has nothing to
+revoke. The token is never sent to a client or exported.
+
+The button is offered where Apple's popup can complete: the browser, and the macOS and
+Linux apps, which allow `https://appleid.apple.com` as a sign-in popup beside Google's
+origin (`isProviderSignIn`). It is not offered in the Android app or the Windows app,
+whose flyout policy allows only Google's origin. Apple returns only to https Return URLs,
+so it cannot be exercised against a plain localhost development server.
+
+Apple developer account setup: a **Services ID** (the web identifier) with Sign in with
+Apple enabled, its primary App ID `ca.dynamicsolutions.persistent`, the public domain and
+the Return URL `<first CLIENT_ORIGIN>/`; and a **Sign in with Apple key** (.p8) for team
+`G2YFY823CJ`.
+
 ## Sessions
 
 Cookie-backed (`lib/auth-session.ts`). A random secret lives only in the
@@ -313,7 +346,10 @@ against the authenticated user's stored email. A session cookie alone is not
 enough. The web entry point is Settings > Account > Delete account, whose confirm
 button stays disabled until the typed address matches.
 
-Everything the user owns goes with it. `Session`, `Passkey`, `Reminder`,
+Apple sign-in tokens are revoked with Apple once the account is gone
+(`AppleSignIn`, above); a refusal is logged and does not undo the deletion.
+
+Everything the user owns goes with it. `Session`, `Passkey`, `AppleSignIn`, `Reminder`,
 `ReminderOccurrence`, `ReminderShare`, `ShareRequest`, `PushSubscription`, and `AnnouncementView` carry `onDelete: Cascade` on
 their `User` relation, so deleting the `User` row removes them atomically.
 An assignment creator's progress rows cascade with their account. When an

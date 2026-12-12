@@ -8,6 +8,8 @@ import {
   isAppUrl,
   isExternalUrl,
   isGoogleSignIn,
+  isAppleSignIn,
+  isProviderSignIn,
 } from './security.js'
 import { desktopArgument, validatedSettings } from './settings.js'
 
@@ -162,4 +164,17 @@ test('a trusted click may open only the export section of the app in the browser
     if (new URL(href).origin === server)
       assert.equal(externalLinkIntent(true, href, server), null, href)
   }
+})
+
+test('Apple sign-in is its own exact origin and joins Google as a provider', () => {
+  assert.equal(isAppleSignIn('https://appleid.apple.com/auth/authorize'), true)
+  assert.equal(isAppleSignIn('https://appleid.apple.com.evil/'), false)
+  assert.equal(isAppleSignIn('https://user:pass@appleid.apple.com/'), false)
+  assert.equal(isAppleSignIn('http://appleid.apple.com/'), false)
+  assert.equal(isProviderSignIn('https://accounts.google.com/login'), true)
+  assert.equal(
+    isProviderSignIn('https://appleid.apple.com/auth/authorize'),
+    true,
+  )
+  assert.equal(isProviderSignIn('https://example.com/'), false)
 })
