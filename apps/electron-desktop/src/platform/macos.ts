@@ -62,6 +62,7 @@ export function createMacPlatform(root: string, log: HostLog): HostPlatform {
           'Persistent could not start on this Mac. Check the logs folder inside its Application Support folder.',
         ),
       readyLog: () => 'macOS host ready',
+      quit: () => nativeText('Quit'),
       notificationsFailedLog: 'macOS notification registration failed',
       notificationsUnavailableTitle: () =>
         nativeText('macOS notifications unavailable'),

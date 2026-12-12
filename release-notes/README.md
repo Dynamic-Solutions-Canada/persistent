@@ -12,6 +12,7 @@ One set of files per version, committed before the version is tagged (REL-6). Th
 | Android | `android-`  | Google Play "What's new" (every locale), GitHub Release | 500   | all seven                      |
 | Windows | `desktop-`  | Microsoft Store (every listing locale), GitHub Release  | 1,500 | all seven                      |
 | Linux   | `linux-`    | GitHub Release                                          | 1,500 | en-US                          |
+| Mac     | `mac-`      | Mac App Store "What's New" (none for a first version)   | 4,000 | en-US                          |
 
 \* A version with any translation must have all of them. Releases before the Android lane existed (0.29.0 to 0.30.1) are product files and carry every wording because they went to Play.
 
@@ -23,4 +24,4 @@ User-facing text only, plain enough for a store's "What's new": no heading and n
 
 ## Checks
 
-`npm run check:notes` (part of `validate`) fails on a file name outside the grammar, a missing wording, an empty file, a heading or disclosure line, or text over its lane's limit. Each release workflow also refuses to start publishing when the tagged version's files are missing. The `release` skill drafts the notes from the changes since the last release, translates them, and shows every wording for approval before anything is committed.
+`npm run check:notes` (part of `validate`) fails on a file name outside the grammar, a missing wording, an empty file, a heading or disclosure line, or text over its lane's limit. Each release workflow also refuses to start publishing when that version's files are missing. The `release` skill drafts the notes from the changes since the last release, translates them, and shows every wording for approval before anything is committed.

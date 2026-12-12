@@ -4,7 +4,7 @@
  * `release-notes/`, the one source for every store's "What's new" and every GitHub Release.
  *
  * Path grammar: `release-notes/[<lane>-]<version>[.<identity>].md`. `<version>.md` is the
- * product (the deployed web service), and `android-`, `desktop-` and `linux-` are the lanes.
+ * product (the deployed web service), and `android-`, `desktop-`, `linux-` and `mac-` are the lanes.
  * The plain file is the en-US text; a sibling per other wording catalog carries a translation.
  * en-CA and fr-CA reuse en-US and fr-FR, as the listings do.
  *
@@ -19,7 +19,7 @@
  *   node scripts/release/notes.mjs require <lane> <version>      the tagged version, in a release
  *   node scripts/release/notes.mjs play-json <lane> <version>    Play's localized notes JSON
  *   node scripts/release/notes.mjs text <lane> <version>         the en-US body, for GitHub
- * `<lane>` is `product`, `android`, `desktop` or `linux`.
+ * `<lane>` is `product`, `android`, `desktop`, `linux` or `mac`.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -49,11 +49,13 @@ export const LANES = {
   android: { prefix: 'android-', limit: 500, localized: true },
   desktop: { prefix: 'desktop-', limit: 1500, localized: true },
   linux: { prefix: 'linux-', limit: 1500, localized: false },
+  // The App Store listing is en-US only for now (store-assets/apple/listings.md).
+  mac: { prefix: 'mac-', limit: 4000, localized: false },
 }
 
 const VERSION = /^\d+\.\d+\.\d+$/
 const FILE =
-  /^(?:(android|desktop|linux)-)?(\d+\.\d+\.\d+)(?:\.([a-z]{2}-[A-Z]{2}))?\.md$/
+  /^(?:(android|desktop|linux|mac)-)?(\d+\.\d+\.\d+)(?:\.([a-z]{2}-[A-Z]{2}))?\.md$/
 
 const DEFAULT_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),

@@ -33,6 +33,17 @@ manifest; watch both builds and publishing to completion. Verify all three relea
 Downloads and installation require separate native consent; automatic checks can
 be disabled. No portable tar release is offered. Report the release URL and limits, and what changed on the website and its commit (or that nothing needed to).
 
+## Mac lane
+
+The Mac app is the same Electron host as Linux and shares its version (`apps/electron-desktop/package.json`), but ships only through the Mac App Store, so it has no GitHub Release. When asked to release it:
+
+1. Bump the version in `apps/electron-desktop/package.json` and its own `package-lock.json`. Write `release-notes/mac-X.Y.Z.md` for the store's "What's New", run `npm run check:notes`, get the text approved, then commit and merge. A Mac-only release needs no Linux notes or tag; the next Linux release takes the next number.
+2. Run `mac-app-store.yml` with `mode=upload` from `main` while that commit is its head. The run number is the build number.
+3. Test the build from TestFlight on a real Mac against production: sign-in (email and Apple), notifications, Start at sign-in.
+4. If the app, its data or its permissions changed, update `store-assets/apple/` (`listings.json`, `app-store-readiness.md`, screenshots) and App Store Connect together; the maintainer approves privacy, age rating and other declarations.
+5. Check that production is deployed and the review account is on (`docs/auth-architecture.md`), attach the build, and submit only on the maintainer's go-ahead.
+6. Tag the submitted commit `mac-vX.Y.Z`. After approval, turn the review account off once no other review needs it, then do the website step (step 9 of the Android lane).
+
 ## Android lane
 
 Invocation input (optional): the user-provided bump level, pause request, or dry-run request.

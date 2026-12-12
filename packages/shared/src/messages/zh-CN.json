@@ -683,6 +683,7 @@
   "App settings": "应用设置",
   "Toggle navigation": "切换导航",
   "Exit": "退出",
+  "Quit": "退出",
   "You sign in inside the flyout itself, with the same email code, passkey or Google account you use everywhere else. This app stores no password and keeps no separate copy of your reminders.": "直接在浮出窗口中登录，使用与其他设备相同的邮件验证码、通行密钥或 Google 账号。本应用不存储密码，也不另存提醒副本。",
   "Linux can keep reminders present and loop alarm audio while this PC is awake and Persistent is running. It catches up after reconnecting, but it cannot wake a sleeping or shut-down PC. Android can sound alarms without an internet connection.": "只要本电脑保持唤醒且 Persistent 正在运行，Linux 就能持续显示提醒并循环播放闹钟声音。重新连接后会更新状态，但无法唤醒睡眠或关机的电脑。Android 可在没有网络连接时响铃。",
   "Persistent for Linux": "适用于 Linux 的 Persistent",

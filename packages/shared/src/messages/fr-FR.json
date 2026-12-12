@@ -683,6 +683,7 @@
   "App settings": "Paramètres de l’application",
   "Toggle navigation": "Afficher ou masquer la navigation",
   "Exit": "Quitter",
+  "Quit": "Quitter",
   "You sign in inside the flyout itself, with the same email code, passkey or Google account you use everywhere else. This app stores no password and keeps no separate copy of your reminders.": "Connectez-vous dans la fenêtre avec le même code par courriel, la même clé d’accès ou le même compte Google qu’ailleurs. Cette application ne stocke aucun mot de passe ni copie distincte de vos rappels.",
   "Linux can keep reminders present and loop alarm audio while this PC is awake and Persistent is running. It catches up after reconnecting, but it cannot wake a sleeping or shut-down PC. Android can sound alarms without an internet connection.": "Linux peut maintenir les rappels visibles et faire sonner les alarmes en boucle tant que ce PC est éveillé et que Persistent fonctionne. Il se remet à jour à la reconnexion, mais ne peut pas réveiller un PC en veille ou éteint. Android peut faire sonner les alarmes sans connexion Internet.",
   "Persistent for Linux": "Persistent pour Linux",

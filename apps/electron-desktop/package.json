@@ -2,7 +2,7 @@
   "name": "@persistent/electron-desktop",
   "version": "0.3.0",
   "private": true,
-  "description": "Persistent Linux tray application",
+  "description": "Persistent tray application for Linux and macOS",
   "author": "Dynamic Solutions Canada",
   "homepage": "https://persistent-reminders.app",
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -38,6 +38,7 @@
   "build": {
     "appId": "ca.persistent.desktop",
     "productName": "Persistent",
+    "copyright": "Copyright © 2026 Dynamic Solutions",
     "executableName": "persistent",
     "artifactName": "Persistent-Linux-${version}-${arch}.${ext}",
     "asar": true,
@@ -80,6 +81,15 @@
       "icon": "resources/mac-icon.png",
       "minimumSystemVersion": "26.0",
       "darkModeSupport": true,
+      "electronLanguages": [
+        "en-US",
+        "es-ES",
+        "fr-FR",
+        "de-DE",
+        "zh-CN",
+        "pt-BR",
+        "ja-JP"
+      ],
       "extendInfo": {
         "LSUIElement": true,
         "NSUserNotificationAlertStyle": "alert",

@@ -683,6 +683,7 @@
   "App settings": "アプリ設定",
   "Toggle navigation": "ナビゲーションの切り替え",
   "Exit": "終了",
+  "Quit": "終了",
   "You sign in inside the flyout itself, with the same email code, passkey or Google account you use everywhere else. This app stores no password and keeps no separate copy of your reminders.": "他の環境と同じメールコード、パスキー、Google アカウントでフライアウト内からサインインします。このアプリはパスワードを保存せず、リマインダーの別コピーも保持しません。",
   "Linux can keep reminders present and loop alarm audio while this PC is awake and Persistent is running. It catches up after reconnecting, but it cannot wake a sleeping or shut-down PC. Android can sound alarms without an internet connection.": "PC が起動中で Persistent が動作している間、Linux はリマインダーを表示し続け、アラーム音を繰り返せます。再接続時に同期しますが、スリープ中や電源オフの PC を起動することはできません。Android はインターネット接続なしでアラームを鳴らせます。",
   "Persistent for Linux": "Linux 版 Persistent",

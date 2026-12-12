@@ -4,7 +4,7 @@ Persistent is a reminder app whose defining feature is persistence: a reminder n
 
 ## Standards
 
-This repo follows the shared standards at https://github.com/Dynamic-Solutions-Canada/app-standards. Read the index for this stack, https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/web.md, then the topic file for the area you are changing. `apps/desktop/AGENTS.md` and `apps/mobile/AGENTS.md` name the Windows and Android stack indexes for those hosts. Where this file differs from the standards, this file wins and says why.
+This repo follows the shared standards at https://github.com/Dynamic-Solutions-Canada/app-standards. Read the index for this stack, https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/web.md, then the topic file for the area you are changing. `apps/desktop/AGENTS.md`, `apps/mobile/AGENTS.md` and `apps/electron-desktop/AGENTS.md` name the Windows, Android and Apple stack indexes for those hosts. Where this file differs from the standards, this file wins and says why.
 
 ## Architecture
 
@@ -12,7 +12,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - `apps/web` is the React PWA. It manages reminders and deliberately sends no notifications. Every native host shows it.
 - `apps/mobile` is the Capacitor (Android) wrapper of the built web app plus a custom native alarm plugin: the real persistence guarantee. See `docs/alarm-architecture.md`.
 - `apps/desktop` is the WinUI 3 (C#) Windows tray app showing the hosted PWA in a WebView2 flyout, with optional session-bound notifications built from the server-computed alarm projection, so it duplicates no reminder rules. See `docs/desktop-architecture.md`.
-- `apps/electron-desktop` is the Electron tray host of the same UI and alarm projection: shipped on Linux as an x64 and ARM64 AppImage, and being readied for the Mac App Store as a sandboxed menu-bar app (`.github/workflows/mac-app-store.yml`). See `docs/linux-desktop-architecture.md`.
+- `apps/electron-desktop` is the Electron tray host of the same UI and alarm projection: shipped on Linux as an x64 and ARM64 AppImage, and on macOS through the Mac App Store as a sandboxed menu-bar app (first submitted December 2026) (`.github/workflows/mac-app-store.yml`). See `docs/linux-desktop-architecture.md`.
 - `apps/api` also serves AI assistants: an OAuth 2.1 server and a remote MCP endpoint at `/mcp` whose tools reuse the routes' reminder operations, packaged for Claude Code in `.claude-plugin/` and `integrations/claude-plugin/`. See `docs/agent-access-architecture.md`.
 - `packages/shared` is the single source of truth for request and response shapes; never duplicate them elsewhere.
 
@@ -62,7 +62,7 @@ The devkit-managed Compose stack is the complete development environment. Use th
 
 ## Release
 
-Only the `release` skill bumps the version (with notes in `release-notes/`) and tags `android-v*` and `linux-v*`; `deploy` tags `v*`; Windows is `desktop-v*`. See `docs/development.md`. The skill ends by bringing the website's Persistent pages (product page and images) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
+Only the `release` skill bumps the version (with notes in `release-notes/`) and tags `android-v*`, `linux-v*` and `mac-v*`; `deploy` tags `v*`; Windows is `desktop-v*`. See `docs/development.md`. The skill ends by bringing the website's Persistent pages (product page and images) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
 
 ## Guidance map
 

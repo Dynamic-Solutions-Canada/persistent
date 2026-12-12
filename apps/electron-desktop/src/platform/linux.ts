@@ -98,6 +98,7 @@ export function createLinuxPlatform(root: string, log: HostLog): HostPlatform {
         ),
       readyLog: () =>
         `Linux host ready (${waylandSession() ? 'Wayland' : 'X11'} window policy)`,
+      quit: () => nativeText('Exit'),
       notificationsFailedLog: 'Linux notification registration failed',
       notificationsUnavailableTitle: () =>
         nativeText('Linux notifications unavailable'),

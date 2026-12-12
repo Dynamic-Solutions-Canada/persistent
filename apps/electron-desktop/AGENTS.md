@@ -1,11 +1,13 @@
-# Linux desktop guidance
+# Linux and macOS desktop guidance
+
+The macOS build follows the Apple stack index of the shared standards, https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/apple.md, on top of the root file's web standards. Where this file differs, it says why: the tray menu has no "Open logs folder" item yet (TRAY-5), on either system.
 
 Read `docs/linux-desktop-architecture.md` and the notification, alarm, and auth
 contracts before changing this host. The shared server projection is authoritative.
 Never expand reminder schedules here or add browser/PWA notifications.
 
 - Everything that differs by operating system lives behind `HostPlatform` in
-  `src/platform/` (Linux today, macOS in progress). Shared files take what they
+  `src/platform/` (Linux and macOS). Shared files take what they
   need from it and never branch on `process.platform`; the one exception is the
   sandboxed `preload.ts`, which reports `linux` or `macos` to the page.
 - The hosted page owns reminder management and Snooze. The host owns the reusable
