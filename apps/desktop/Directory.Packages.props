@@ -1,0 +1,18 @@
+<Project>
+  <!-- Central package management (PLAT-5). Microsoft.WindowsAppSDK, NLog and CommunityToolkit.Mvvm
+       come from winui-app-kit and are never overridden here, so the tray app and the widget always
+       share one Windows App SDK. A kit update that raises it also needs the runtime's MinVersion
+       raised in Persistent.DesktopMSIX/Package.appxmanifest; build-msix.ps1 fails until it is. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)external/winui-app-kit/build/WinUIAppKit.Packages.props" />
+
+  <!-- Reference assemblies for the Linux compile check only (tools/csharp-check). Keep both on the
+       kit's Microsoft.WindowsAppSDK version, or the check compiles against the wrong API surface. -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+  </ItemGroup>
+</Project>

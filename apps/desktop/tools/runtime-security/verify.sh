@@ -49,7 +49,7 @@ PY
             echo 'Old explicit runtime unexpectedly accepted' >&2
             exit 1
         fi
-        grep -q 'require .NET runtime 10.0.14 or newer' "$old_result"
+        grep -q 'runtime pack .* resolved to 10.0.13, below 10.0.14' "$old_result"
         echo "$app $rid: old explicit runtime rejected"
     done
 done
@@ -77,5 +77,5 @@ if dotnet msbuild apps/desktop/Persistent.Widget/Persistent.Widget.csproj -nolog
     echo 'Old SDK policy fixture unexpectedly accepted' >&2
     exit 1
 fi
-grep -q 'require .NET SDK 10.0.403 or newer' "$sdk_result"
+grep -q 'needs .NET SDK 10.0.403 or newer, but SDK 10.0.402 was selected' "$sdk_result"
 echo 'Root invocation rejects an older SDK version (policy fixture only)'

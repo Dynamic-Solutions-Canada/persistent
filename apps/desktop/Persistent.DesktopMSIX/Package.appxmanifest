@@ -35,13 +35,10 @@
          installs cleanly and then dies at startup on a machine that has never had
          it. The Store installs a declared dependency alongside the app; the
          portable build carries its own copy instead, which is why only this side
-         needs the line. Keep MinVersion in step with Microsoft.WindowsAppSDK in
-         Persistent.Desktop.csproj. -->
-    <PackageDependency Name="Microsoft.WindowsAppRuntime.1.8" MinVersion="8000.770.947.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
-    <!-- The widget provider uses the current Widgets API while the tray process
-         remains on its proven 1.8 runtime. Keeping both framework dependencies
-         avoids bundling a second full Windows App SDK into the application. -->
-    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.4.0.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
+         needs the line. The tray app and the widget share this one
+         framework. Keep MinVersion in step with the Windows App SDK that
+         winui-app-kit supplies; build-msix.ps1 fails when it is lower. -->
+    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.7.0.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
   </Dependencies>
 
   <Resources>

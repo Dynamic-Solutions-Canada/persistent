@@ -6,8 +6,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Match the shipping host/widget reference; upgrade this source check with those projects. -->
-    <PackageReference Include="NLog" Version="6.2.2" />
+    <!-- The same central version as the host and widget (Directory.Packages.props). -->
+    <PackageReference Include="NLog" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../Shared/SupportedLanguages.cs" Link="SupportedLanguages.cs" />

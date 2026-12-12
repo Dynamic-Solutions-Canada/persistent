@@ -75,7 +75,8 @@ writer of `settings.json`; the page holds no copy and persists nothing.
 
 | Path                                                  | Role                                                                                                |
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `Directory.Build.props`                               | `<Version>`: single source of truth; platform auto-detect                                           |
+| `Directory.Build.props`                               | `<Version>`: single source of truth; imports winui-app-kit's shared build settings                  |
+| `Directory.Packages.props`                            | Package versions; the Windows App SDK, NLog and the MVVM toolkit come from winui-app-kit            |
 | `Persistent.Desktop/App.xaml.cs`                      | Entry point; single-instance mutex; NLog wiring                                                     |
 | `Persistent.Desktop/MainWindow.xaml.cs`               | Invisible tool window: tray icon, menu, app lifetime                                                |
 | `Persistent.Desktop/Windows/AppFlyout.xaml.cs`        | The flyout + the warm WebView2 (the actual product)                                                 |
@@ -95,6 +96,7 @@ writer of `settings.json`; the page holds no copy and persists nothing.
 | `publish-portable.ps1`                                | Self-contained unpackaged build (**the one to use for testing**)                                    |
 | `Persistent.DesktopMSIX/`                             | Manifest + `build-msix.ps1` + `generate-widget-screenshot.ps1`; `Images/` is `npm run icons` output |
 | `external/promo/`                                     | Public submodule: the shared "Our other apps" page                                                  |
+| `external/winui-app-kit/`                             | Public submodule: shared build settings, package versions, notices and Store screenshot tools       |
 
 ## Conventions
 
@@ -151,8 +153,8 @@ writer of `settings.json`; the page holds no copy and persists nothing.
   whether `Package.Current` exists. When adding another, branch it too rather than
   assuming the portable case; put the packaged path behind the same
   try/catch idiom the existing ones use.
-- **`external/promo` is a submodule and the csproj imports it unconditionally.**
-  Clone with `--recurse-submodules`, and keep `submodules: true` on any new
+- **`external/promo` and `external/winui-app-kit` are submodules, and the build imports both
+  unconditionally.** Clone with `--recurse-submodules`, and keep `submodules: true` on any new
   workflow that builds this app.
 - Use the common root npm desktop commands from WSL. Windows tools build the
   temporary copy; existing packaging scripts remain release internals.
