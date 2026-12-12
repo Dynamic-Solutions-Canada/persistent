@@ -1,0 +1,3 @@
+- Done in a Windows notification can now complete a reminder with one click. Turn off "Confirm before marking done" on a reminder's Notifications tab. A checklist with items left still asks first.
+- Reminders with no due date no longer pop up as Windows notifications. They stay listed in the tray app until you mark them done.
+- The Microsoft Store download is about 17 MB smaller.

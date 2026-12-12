@@ -1,0 +1,3 @@
+- Terminé, dans une notification Windows, peut maintenant valider un rappel en un clic. Désactivez « Confirmer avant de marquer comme terminé » dans l’onglet Notifications d’un rappel. Une liste avec des éléments restants demande toujours une confirmation.
+- Les rappels sans échéance n’apparaissent plus dans les notifications Windows. Ils restent dans la liste de l’app de la zone de notification jusqu’à ce que vous les marquiez comme terminés.
+- Le téléchargement depuis le Microsoft Store est plus léger d’environ 17 Mo.

@@ -1,0 +1,3 @@
+- Hecho, en una notificación de Windows, ahora puede completar un recordatorio con un solo clic. Desactiva «Confirmar antes de marcar como hecho» en la pestaña Notificaciones de un recordatorio. Una lista con elementos pendientes sigue pidiendo confirmación.
+- Los recordatorios sin fecha de vencimiento ya no aparecen como notificaciones de Windows. Siguen en la lista de la aplicación de la bandeja hasta que los marques como hechos.
+- La descarga de Microsoft Store ocupa unos 17 MB menos.

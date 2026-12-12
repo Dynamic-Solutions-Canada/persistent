@@ -1,0 +1,3 @@
+- Concluído, em uma notificação do Windows, agora pode concluir um lembrete com um clique. Desative “Confirmar antes de marcar como concluído” na aba Notificações de um lembrete. Uma lista com itens pendentes ainda pede confirmação.
+- Lembretes sem data de vencimento não aparecem mais como notificações do Windows. Eles continuam na lista do app da bandeja até você marcá-los como concluídos.
+- O download da Microsoft Store ficou cerca de 17 MB menor.

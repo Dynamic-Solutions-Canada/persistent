@@ -1,0 +1,3 @@
+- „Erledigt“ in einer Windows-Benachrichtigung kann eine Erinnerung jetzt mit einem Klick abschließen. Schalte dazu „Vor dem Erledigen bestätigen“ auf dem Tab Benachrichtigungen einer Erinnerung aus. Eine Checkliste mit offenen Punkten fragt weiterhin nach.
+- Erinnerungen ohne Fälligkeitsdatum erscheinen nicht mehr als Windows-Benachrichtigung. Sie bleiben in der Tray-App aufgelistet, bis du sie als erledigt markierst.
+- Der Download aus dem Microsoft Store ist rund 17 MB kleiner.
