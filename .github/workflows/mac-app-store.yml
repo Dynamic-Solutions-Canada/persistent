@@ -115,6 +115,11 @@ jobs:
               -P "$MAC_CERTIFICATES_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild
             rm "$RUNNER_TEMP/$certificate.p12"
           done
+          # The certificates chain through Apple's WWDR G3 intermediate, which a fresh
+          # keychain does not hold; without it codesign finds no valid identity.
+          curl -fsSL -o "$RUNNER_TEMP/AppleWWDRCAG3.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer
+          echo "dcf21878c77f4198e4b4614f03d696d89c66c66008d4244e1b99161aac91601f  $RUNNER_TEMP/AppleWWDRCAG3.cer" | shasum -a 256 -c -
+          security import "$RUNNER_TEMP/AppleWWDRCAG3.cer" -k "$KEYCHAIN"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$KEYCHAIN" >/dev/null
           security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
           printf '%s' "$MAC_APP_STORE_PROFILE" | base64 --decode \
@@ -139,7 +144,8 @@ jobs:
           }
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements - --xml "$app" | plutil -p - | grep -q 'com.apple.security.app-sandbox'
-          pkg=$(ls Persistent-MacAppStore-*.pkg)
+          # electron-builder writes the installer package beside the app, not at the top.
+          pkg=$(ls mas-universal/Persistent-MacAppStore-*.pkg)
           pkgutil --check-signature "$pkg"
           echo "PACKAGE=$PWD/$pkg" >> "$GITHUB_ENV"
 
