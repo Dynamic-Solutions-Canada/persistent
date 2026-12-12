@@ -9,6 +9,7 @@ import {
 } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPrismaClient } from '../../apps/api/src/lib/prisma-client.js'
+import { checkAppleListing } from './apple-listing.ts'
 import { validateStoreImage } from './store-image.ts'
 import {
   captureLocales,
@@ -161,12 +162,17 @@ function check(): void {
   ) as {
     play: Array<{ file: string }>
     microsoft: Array<{ file: string }>
+    apple: Array<{ file: string }>
   }
   const selectedStore = process.argv
     .find((arg) => arg.startsWith('--store='))
     ?.slice(8)
-  if (selectedStore && !['play', 'microsoft'].includes(selectedStore))
-    throw new Error('Expected --store=play or --store=microsoft.')
+  if (selectedStore && !['play', 'microsoft', 'apple'].includes(selectedStore))
+    throw new Error(
+      'Expected --store=play, --store=microsoft or --store=apple.',
+    )
+  if (!selectedStore || selectedStore === 'apple')
+    checkAppleListing('store-assets', manifest.apple)
   for (const [store, shots] of Object.entries(manifest)) {
     if (store !== 'play' && store !== 'microsoft') continue
     if (selectedStore && selectedStore !== store) continue

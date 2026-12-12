@@ -209,7 +209,7 @@ still required. Windows Store identity and release lanes remain separate. Ship t
 
 ## macOS
 
-The same host runs on macOS (Mac App Store only, in progress). Everything that
+The same host runs on macOS (Mac App Store only). Everything that
 differs by operating system sits behind `HostPlatform` in `src/platform/`:
 `linux.ts` keeps the behaviour above, and `macos.ts` makes a menu-bar app with no
 Dock icon, notification-center delivery (`mac-notifications.ts`), a login item
@@ -233,7 +233,10 @@ Bluetooth purpose strings; `extendInfo` replaces them with text saying the app u
 none of these. They are replaced, not removed, because Chromium links those APIs and
 Apple checks for the strings. The microphone one can be seen: starting the alarm sound
 on an output device that also has an input makes macOS ask (observed in a VM,
-2026-12-12, unsandboxed build), and declining does not stop the sound. `mac-app-store.yml` builds, signs, verifies and uploads, with
+2026-12-12, unsandboxed build), and declining does not stop the sound. `electronLanguages` keeps only the seven shipped translations out of Electron's 55
+language folders, because the App Store lists whatever the bundle declares.
+`mac-app-store.yml` builds, signs, verifies (including those languages and the purpose
+strings) and uploads, with
 credentials set by `set-mac-ci-secrets.sh`.
 
 Apple objects to apps that promote other mobile platforms (App Review guideline

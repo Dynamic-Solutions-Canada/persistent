@@ -85,6 +85,8 @@ export interface HostPlatformText {
   startFailedLog: string
   startFailed(): string
   readyLog(): string
+  /** The tray menu's last item: the system's own word for leaving an app. */
+  quit(): string
   notificationsFailedLog: string
   notificationsUnavailableTitle(): string
   notificationsUnavailable(): string

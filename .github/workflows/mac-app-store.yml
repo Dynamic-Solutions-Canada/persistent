@@ -144,6 +144,17 @@ jobs:
           }
           codesign --verify --deep --strict "$app"
           codesign -d --entitlements - --xml "$app" | plutil -p - | grep -q 'com.apple.security.app-sandbox'
+          # The store lists the languages found in the bundle (LOC-10), so it may hold only ours.
+          languages=$(find "$app/Contents/Resources" -maxdepth 1 -name '*.lproj' -exec basename {} .lproj \; | sort | tr '\n' ' ')
+          if [ "$languages" != "de en es fr ja pt_BR zh_CN " ]; then
+            echo "::error::The package declares the languages '$languages', not the ones Persistent is translated into (LOC-10)."
+            exit 1
+          fi
+          # Electron's own vague permission wording must not come back (DIST-14).
+          if plutil -p "$app/Contents/Info.plist" | grep 'UsageDescription' | grep -q 'This app needs access'; then
+            echo "::error::Info.plist still has Electron's default permission wording (DIST-14)."
+            exit 1
+          fi
           # electron-builder writes the installer package beside the app, not at the top.
           pkg=$(ls mas-universal/Persistent-MacAppStore-*.pkg)
           pkgutil --check-signature "$pkg"

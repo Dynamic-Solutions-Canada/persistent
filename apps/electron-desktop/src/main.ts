@@ -456,7 +456,7 @@ async function start(platform: HostPlatform): Promise<void> {
       },
       { label: nativeText('Settings'), click: () => recovery.open() },
       { type: 'separator' },
-      { label: nativeText('Exit'), click: () => app.quit() },
+      { label: platform.text.quit(), click: () => app.quit() },
     ])
   const resident = new ResidentTray(
     icon,
