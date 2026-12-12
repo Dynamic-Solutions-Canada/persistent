@@ -212,6 +212,11 @@ authRouter.post('/google', async (request, response) => {
  */
 authRouter.post('/apple', async (request, response) => {
   if (!appleConfig) throw badRequest('Apple sign-in is not configured.')
+  // Each attempt fetches Apple's keys and may call Apple's token endpoint, so one
+  // address gets the same allowance as email-code verification.
+  if (!rateLimit(`apple-signin:${request.ip ?? 'unknown'}`, 20, 15 * 60_000)) {
+    throw tooManyRequests('Too many attempts. Try again later.')
+  }
   const parsed = appleLoginSchema.safeParse(request.body)
   if (!parsed.success) throw badRequest('Invalid Apple credential.')
 
