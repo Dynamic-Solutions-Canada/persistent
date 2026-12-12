@@ -17,6 +17,10 @@ The Android app is a lane: its release is tagged `android-vX.Y.Z`, using the sam
 number, and needs `release-notes/android-X.Y.Z.md` with its translations. Plain `vX.Y.Z` tags
 up to v0.30.1 are earlier Android releases and are never moved or reused.
 
+## Newest kits first
+
+Before bumping any version, in every lane, run `node /development/_standards/scripts/check-newest-kits.mjs` (KIT-6). It stops the release while a shared kit is behind its newest tag: take that tag first, as its own commit following the kit's release notes. Only when the maintainer asks to ship an urgent fix behind, add `--allow-behind "<reason>"` and repeat the reason in the report.
+
 ## Linux lane
 
 When asked to release the Linux desktop host, use its independent `linux-vX.Y.Z`
