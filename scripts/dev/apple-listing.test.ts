@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { appleListingProblems, checkAppleListing } from './apple-listing.ts'
 
 const valid = {
@@ -28,6 +30,37 @@ test('missing text, long text and other platforms are each reported', () => {
       'en-US: fullDescription names another platform (Android)',
       'en-US: keywords is 101 characters; the limit is 100',
     ],
+  )
+})
+
+test('other stores are caught, and ordinary words are not', () => {
+  const names = (fullDescription: string) =>
+    appleListingProblems('en-US', { ...valid, fullDescription }).length
+  for (const text of [
+    'Also on Windows.',
+    'Get it in the Play Store.',
+    'Made by Microsoft.',
+    'Runs on a Chromebook.',
+  ])
+    assert.equal(names(text), 1, text)
+  assert.equal(names('Pick time windows that suit you.'), 0)
+})
+
+test('keywords may not have spaces beside the commas', () => {
+  assert.equal(
+    appleListingProblems('en-US', { ...valid, keywords: 'reminders, nag' })
+      .length,
+    1,
+  )
+})
+
+test('an emptied listing fails instead of passing with nothing checked', () => {
+  const root = mkdtempSync(join(tmpdir(), 'apple-listing-'))
+  mkdirSync(join(root, 'apple'))
+  writeFileSync(join(root, 'apple/listings.json'), '{"locales":{}}')
+  assert.throws(
+    () => checkAppleListing(root, []),
+    /no en-US text; the manifest lists 0 screenshots/,
   )
 })
 

@@ -24,4 +24,4 @@ User-facing text only, plain enough for a store's "What's new": no heading and n
 
 ## Checks
 
-`npm run check:notes` (part of `validate`) fails on a file name outside the grammar, a missing wording, an empty file, a heading or disclosure line, or text over its lane's limit. Each release workflow also refuses to start publishing when the tagged version's files are missing. The `release` skill drafts the notes from the changes since the last release, translates them, and shows every wording for approval before anything is committed.
+`npm run check:notes` (part of `validate`) fails on a file name outside the grammar, a missing wording, an empty file, a heading or disclosure line, or text over its lane's limit. Each release workflow also refuses to start publishing when that version's files are missing. The `release` skill drafts the notes from the changes since the last release, translates them, and shows every wording for approval before anything is committed.

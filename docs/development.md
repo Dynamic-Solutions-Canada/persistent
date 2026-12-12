@@ -170,6 +170,7 @@ Persistent has one product version, the root `package.json`, with `apps/web` kep
 | `android-vX.Y.Z` | An Android release   | The `release` skill                | `release.yml`       |
 | `desktop-vX.Y.Z` | A Windows release    | By hand, after the Windows bump    | `build-msix.yml`    |
 | `linux-vX.Y.Z`   | A Linux release      | The `release` skill's Linux lane   | `release-linux.yml` |
+| `mac-vX.Y.Z`     | A Mac submission     | The `release` skill's Mac lane     | Nothing             |
 
 The deploy refuses a version that already has a `v` tag, so shipping new web or server changes starts with a bump. Tags up to `v0.30.1` are Android releases from before the Android lane, and are never moved or reused.
 
@@ -222,6 +223,10 @@ Deploy the hosted Linux bridge before publishing the Linux release. Root validat
 uses root transport test dependencies; Linux tooling requires
 its standalone install under the same pinned Node runtime. Native tests use isolated profiles and
 synthetic data. Build evidence does not replace desktop runtime evidence.
+
+### Mac releases
+
+The Mac app is the same host and version as Linux, built by `mac-app-store.yml`: dispatched by hand, it builds and checks by default, and with `mode=upload` sends the build to App Store Connect. Attaching a build and submitting it for review are separate steps, described in the `release` skill's Mac lane. The listing text and Apple's questionnaire answers are in `store-assets/apple/`.
 
 ## Agent skills (`.agents/skills/`)
 

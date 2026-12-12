@@ -3,7 +3,7 @@
  * App Store Connect: field limits (LIST-5), no other platform named (PROMO-10), and one
  * image per manifest entry at a size the Mac App Store takes.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inspectStorePng } from './store-image.ts'
 
@@ -18,9 +18,15 @@ const LIMITS = {
 
 const MAC_SIZES = ['1280x800', '1440x900', '2560x1600', '2880x1800']
 
-/** App Review guideline 2.3.10: the listing may not name another platform or its store. */
+/** The store takes at most this many screenshots for one kind of device. */
+const MAX_SCREENSHOTS = 10
+
+/**
+ * App Review guideline 2.3.10: the listing may not name another platform or its store.
+ * Windows is matched only as a name, because "windows" is also an ordinary word.
+ */
 const OTHER_PLATFORMS =
-  /\b(android|windows|linux|google play|microsoft store|apk)\b/i
+  /\b(?:[Aa]ndroid|ANDROID|Windows|WINDOWS|[Ll]inux|[Cc]hromebooks?|[Gg]oogle [Pp]lay|[Pp]lay [Ss]tore|Microsoft|APK)\b/
 
 export type AppleListingRecord = Partial<Record<keyof typeof LIMITS, string>>
 
@@ -43,6 +49,10 @@ export function appleListingProblems(
     if (named)
       problems.push(`${locale}: ${field} names another platform (${named[0]})`)
   }
+  if (/,\s|\s,/.test(record.keywords ?? ''))
+    problems.push(
+      `${locale}: keywords have a space beside a comma, which counts toward the limit`,
+    )
   return problems
 }
 
@@ -55,6 +65,12 @@ export function checkAppleListing(
     readFileSync(join(root, 'apple/listings.json'), 'utf8'),
   ) as { locales: Record<string, AppleListingRecord> }
   const problems: string[] = []
+  // Without these, an emptied listing would pass because there was nothing to check.
+  if (!locales['en-US']) problems.push('listings.json has no en-US text')
+  if (shots.length < 1 || shots.length > MAX_SCREENSHOTS)
+    problems.push(
+      `the manifest lists ${shots.length} screenshots; the store takes 1 to ${MAX_SCREENSHOTS}`,
+    )
   for (const [locale, record] of Object.entries(locales)) {
     problems.push(...appleListingProblems(locale, record))
     for (const shot of shots) {
@@ -67,6 +83,12 @@ export function checkAppleListing(
       if (!MAC_SIZES.includes(`${width}x${height}`))
         problems.push(`${file} is ${width}x${height}, not a Mac App Store size`)
     }
+    const named = shots.map((shot) => shot.file.replace('{locale}', locale))
+    const folder = `apple/screenshots/${locale}`
+    if (existsSync(join(root, folder)))
+      for (const name of readdirSync(join(root, folder)))
+        if (name.endsWith('.png') && !named.includes(`${folder}/${name}`))
+          problems.push(`${folder}/${name} is not in the manifest`)
   }
   if (problems.length) throw new Error(`apple: ${problems.join('; ')}`)
 }

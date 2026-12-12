@@ -89,6 +89,15 @@ test('English-only lanes need only en-US, but a partial set of translations is i
   )
 })
 
+test('the Mac lane takes text up to the App Store limit, in en-US only', () => {
+  const root = folder({ 'mac-1.0.0.md': 'x'.repeat(4000) })
+  assert.deepEqual(checkAll(root), [])
+  assert.match(
+    problems('mac', '1.0.0', { 'en-US': 'x'.repeat(4001) })[0],
+    /the limit is 4000/,
+  )
+})
+
 test('bodies carry no heading or disclosure line, and odd file names are rejected', () => {
   const root = folder({
     'linux-1.0.0.md':
