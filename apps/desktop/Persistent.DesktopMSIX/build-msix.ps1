@@ -33,6 +33,8 @@ $ErrorActionPreference = 'Stop'
 
 # The third-party notices generator and the package check for its file.
 . (Join-Path (Split-Path -Parent $PSScriptRoot) 'write-notices.ps1')
+# The check that the manifest asks for the Windows App Runtime the build needs.
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'external\winui-app-kit\build\runtime-dependency.ps1')
 
 # -Upload is only ever a Store artifact, so it implies -Store rather than making
 # the caller remember both. Sideloading takes the single .msix matching the
@@ -211,8 +213,8 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 
 # Widget providers only work from an installed package. Publish the provider
 # into a subdirectory so its .NET runtime and projection assemblies cannot
-# collide with the tray app. The package manifest supplies Windows App Runtime
-# 2.4 as a framework dependency rather than inflating this package with a copy.
+# collide with the tray app. Both use the Windows App Runtime framework the package
+# manifest requires, so neither carries a copy of it.
 $widgetLayout = Join-Path $layout 'Widget'
 & dotnet publish $widgetProject `
     -c Release `
@@ -222,6 +224,16 @@ $widgetLayout = Join-Path $layout 'Widget'
     -p:WindowsAppSdkBootstrapInitialize=false `
     -o $widgetLayout
 if ($LASTEXITCODE -ne 0) { throw 'widget dotnet publish failed' }
+
+# A kit update can raise the Windows App SDK without touching the manifest. Windows would
+# then install the package beside an older runtime and the app would not start.
+foreach ($shipped in @($project, $widgetProject)) {
+    $assets = Join-Path (Split-Path -Parent $shipped) 'obj\project.assets.json'
+    $requirement = Get-WindowsAppRuntimeRequirement $assets
+    $runtimeError = Test-WindowsAppRuntimeDependency (Join-Path $msixDir 'Package.appxmanifest') $requirement
+    if ($runtimeError) { throw $runtimeError }
+    Write-Host "Manifest requires $($requirement.Name) $($requirement.Version) or later."
+}
 
 # The notices list both projects' packages, since both ship in the package.
 Write-DesktopNotices $layout @($project, $widgetProject)

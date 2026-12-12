@@ -43,13 +43,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Same versions as the app. A drift here would check the wrong API surface. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="1.8.260222000" />
+    <!-- Versions are central (Directory.Packages.props) and must match the app's: a drift
+         here would check the wrong API surface. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" />
     <!-- Reference assemblies only, so the XAML-derived types here can be checked.
          This project has no .xaml of its own, so no XAML tooling runs. -->
-    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260204000" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="NLog" />
   </ItemGroup>
 
   <ItemGroup>

@@ -40,6 +40,8 @@ updates:
 
   - package-ecosystem: nuget
     directories:
+      # Versions are central in /apps/desktop/Directory.Packages.props.
+      - /apps/desktop
       - /apps/desktop/Persistent.Desktop
       - /apps/desktop/Persistent.Widget
       - /apps/desktop/tools/csharp-check
@@ -48,10 +50,12 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # The Windows App SDK line moves with the winui-app-kit adoption (parity package
-      # 18), which pins it for every Windows app; the app and the widget are on
-      # different lines until then. Remove this rule in that package.
+      # These versions come from winui-app-kit (PLAT-5): the app never moves ahead of the
+      # kit and takes a new one with a kit tag. The pattern also covers the Windows App SDK
+      # parts the Linux compile check pins in Directory.Packages.props.
       - dependency-name: 'Microsoft.WindowsAppSDK*'
+      - dependency-name: NLog
+      - dependency-name: CommunityToolkit.Mvvm
     groups:
       nuget:
         patterns: ['*']

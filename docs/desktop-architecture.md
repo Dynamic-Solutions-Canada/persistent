@@ -514,9 +514,8 @@ information order and accent treatment.
 
 This feature is packaged-only. The portable build has no manifest registration,
 and Windows does not discover unpackaged widget providers. The packaging script
-publishes the provider into `Widget\`, isolated from the tray app. The manifest
-declares Windows App Runtime 2.4 beside the main process's 1.8 dependency, so the
-Store installs each process's framework without bundling either one here.
+publishes the provider into `Widget\`, isolated from the tray app. Both processes use the
+one Windows App Runtime the manifest requires, which the Store installs, so neither bundles it.
 
 ## Notifications
 
@@ -664,7 +663,7 @@ sitting in the Action Center back to this app.
 
 The Linux development container includes the .NET SDK for non-XAML C# checks and runtime-pack resolution, but cannot perform a full WinUI build or run the Windows application. `npm run validate` does not cover C#. The CI workflow `.github/workflows/build-msix.yml` compiles both platforms on `windows-2025` for every push/PR touching `apps/desktop`; treat a red run there the way you would a failed `npm run validate`.
 
-`apps/desktop/global.json` selects SDK 10.0.403 or later stable .NET 10 servicing versions. The common `Directory.Build.targets` also enforces the SDK floor when the Windows bridge invokes MSBuild outside that file's directory. Self-contained publication rejects resolved core runtime packs below 10.0.14, while leaving later patches and architecture selection to the SDK. Run `bash apps/desktop/tools/runtime-security/verify.sh` to check both application projects and architectures without executing Windows code. This supplements full Windows compilation, packaging and installed startup checks; it does not replace them.
+`apps/desktop/global.json` selects SDK 10.0.403 or later stable .NET 10 servicing versions. winui-app-kit's shared targets, imported by `Directory.Build.targets`, also enforce the SDK floor when the Windows bridge invokes MSBuild outside that file's directory, and the kit raises both floors for every Windows app. Self-contained publication rejects resolved core runtime packs below 10.0.14, while leaving later patches and architecture selection to the SDK. Run `bash apps/desktop/tools/runtime-security/verify.sh` to check both application projects and architectures without executing Windows code. This supplements full Windows compilation, packaging and installed startup checks; it does not replace them.
 
 - Local WSL workflow: `npm run verify:desktop`, `npm run package:desktop:dev` and
   `npm run install:desktop`. See [the shared Windows build guide](https://github.com/Dynamic-Solutions-Canada/windows-build-tools#readme).
@@ -823,13 +822,10 @@ publish` emits it into the RID _build_ directory and leaves it out of the
 **The packaged build declares a dependency on the Windows App Runtime**, unlike
 the portable build which carries its own copy. `build-msix.ps1` publishes with
 `SelfContained` but not `WindowsAppSDKSelfContained`, so without the
-`<PackageDependency>` on `Microsoft.WindowsAppRuntime.1.8` the app installs
-cleanly and then dies at startup on any machine that has never had it. Keep its
-`MinVersion` in step with the `Microsoft.WindowsAppSDK` package reference.
-The widget provider is the exception: it needs the newer widget APIs and declares
-Windows App Runtime 2.4 as a second framework dependency. Its .NET runtime and
-projection assemblies are published under `Widget\`, so they do not replace the
-main process's 1.8 files.
+`<PackageDependency>` on `Microsoft.WindowsAppRuntime.2` the app installs
+cleanly and then dies at startup on any machine that has never had it. The tray app and the widget share that one framework; the widget's .NET runtime and projection assemblies are still published under `Widget\`, apart from the tray app's.
+
+**winui-app-kit sets the Windows App SDK version** for both projects, with the other shared package versions and the build settings, through the three `Directory.*` files in `apps/desktop`. When a kit update raises it, raise the dependency's `MinVersion` in `Package.appxmanifest` too: `build-msix.ps1` compares the two and fails with the value to set. The kit's build targets also keep the Windows ML files that come with the Windows App SDK out of the package, because the app does not use them and the runtime supplies them anyway. The portable build bundles the runtime, so it still contains them.
 
 **The first submission is manual, and only the first.** Microsoft's prerequisites
 for the CLI and the GitHub Action state that "the app you want to update must

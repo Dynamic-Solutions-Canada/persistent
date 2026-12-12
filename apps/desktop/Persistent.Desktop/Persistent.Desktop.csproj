@@ -2,8 +2,6 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.22000.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <!-- Load-bearing despite the name: this is what turns on the PRI tooling that
@@ -18,7 +16,6 @@
     <AssemblyName>Persistent.Desktop</AssemblyName>
     <Platforms>x64;ARM64</Platforms>
     <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
-    <LangVersion>preview</LangVersion>
     <Configurations>Debug;Release</Configurations>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -29,20 +26,20 @@
     <ApplicationIcon>Resources\Persistent.ico</ApplicationIcon>
   </PropertyGroup>
 
-  <!-- NuGet packages ────────────────────────────────────────────── -->
+  <!-- NuGet packages. Versions are central: see Directory.Packages.props. -->
   <ItemGroup>
     <!-- System.Drawing: composes the tray icon's due-count badge at runtime. -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
 
     <!-- WinUI 3 (Windows App SDK) — also supplies the WebView2 control that
          hosts the PWA (Microsoft.UI.Xaml.Controls.WebView2). -->
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260209005" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" />
 
     <!-- MVVM source generators (ObservableProperty) for UserSettings. -->
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
 
     <!-- Structured logging -->
-    <PackageReference Include="NLog" Version="6.2.2" />
+    <PackageReference Include="NLog" />
   </ItemGroup>
 
   <!-- Shared "Our other apps" cross-promo page.
