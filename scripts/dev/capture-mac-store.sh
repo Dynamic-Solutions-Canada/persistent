@@ -11,7 +11,7 @@
 #   3. collect  Back in the maintainer's account: copies the captures into
 #               store-assets/raw/mac/en-US/ and writes the listing images, cropped to 2560 x 1600
 #               from the top right (the menu bar and flyout) with nothing composited or scaled,
-#               into store-assets/apple/screenshots/en-US/.
+#               into store-assets/apple/screenshots/mac/en-US/.
 #
 # The seed dates every firing from the real clock, so prepare refuses to run outside a weekday
 # between 9:05 a.m. and 5:55 p.m. Toronto time (CAPTURE_ANY_TIME=1 overrides it for a rehearsal);
@@ -158,7 +158,7 @@ collect() {
     local repo raw out file id w h
     repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
     raw="$repo/store-assets/raw/mac/en-US"
-    out="$repo/store-assets/apple/screenshots/en-US"
+    out="$repo/store-assets/apple/screenshots/mac/en-US"
     mkdir -p "$raw" "$out"
     shopt -s nullglob
     local files=("$shots"/[0-9][0-9]-*.png)
@@ -173,9 +173,9 @@ collect() {
         fi
         cp "$file" "$raw/$id.png"
         # Top right 2560 x 1600 (1280 x 800 points, an App Store size): the menu bar and flyout.
-        sips -c 1600 2560 --cropOffset 0 320 "$file" --out "$out/$id.png" >/dev/null
-        flatten "$out/$id.png"
-        echo "  $id: raw/mac/en-US/$id.png -> apple/screenshots/en-US/$id.png (2560x1600)"
+        sips -c 1600 2560 --cropOffset 0 320 "$file" --out "$out/$id-dark.png" >/dev/null
+        flatten "$out/$id-dark.png"
+        echo "  $id: raw/mac/en-US/$id.png -> apple/screenshots/mac/en-US/$id-dark.png (2560x1600)"
     done
     echo "Inspect every image before uploading: clipped dialogs, personal data, \"Yesterday\" dates, stray notifications."
 }

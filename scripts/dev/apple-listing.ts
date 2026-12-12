@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { inspectStorePng } from './store-image.ts'
 
-/** App Store Connect's limits, in the characters it counts. */
+/** App Store Connect's limits: characters, except keywords, which it counts in bytes. */
 const LIMITS = {
   title: 30,
   subtitle: 30,
@@ -41,9 +41,14 @@ export function appleListingProblems(
   >) {
     const text = record[field]?.trim() ?? ''
     if (!text) problems.push(`${locale}: ${field} is missing`)
-    if (text.length > limit)
+    // Keywords are counted in bytes, so a Chinese or Japanese character costs three.
+    const [length, unit] =
+      field === 'keywords'
+        ? [Buffer.byteLength(text), 'bytes']
+        : [text.length, 'characters']
+    if (length > limit)
       problems.push(
-        `${locale}: ${field} is ${text.length} characters; the limit is ${limit}`,
+        `${locale}: ${field} is ${length} ${unit}; the limit is ${limit}`,
       )
     const named = OTHER_PLATFORMS.exec(text)
     if (named)
@@ -84,7 +89,7 @@ export function checkAppleListing(
         problems.push(`${file} is ${width}x${height}, not a Mac App Store size`)
     }
     const named = shots.map((shot) => shot.file.replace('{locale}', locale))
-    const folder = `apple/screenshots/${locale}`
+    const folder = `apple/screenshots/mac/${locale}`
     if (existsSync(join(root, folder)))
       for (const name of readdirSync(join(root, folder)))
         if (name.endsWith('.png') && !named.includes(`${folder}/${name}`))

@@ -102,35 +102,35 @@
   ],
   "apple": [
     {
-      "file": "apple/screenshots/{locale}/01-current.png",
+      "file": "apple/screenshots/mac/{locale}/01-current-dark.png",
       "source": "raw/mac/{locale}/01-current.png",
       "theme": "dark",
       "caption": "Everything due now, one click from the menu bar.",
       "alt": "The Persistent window under the Mac menu bar, showing current reminders."
     },
     {
-      "file": "apple/screenshots/{locale}/02-checklist.png",
+      "file": "apple/screenshots/mac/{locale}/02-checklist-dark.png",
       "source": "raw/mac/{locale}/02-checklist.png",
       "theme": "dark",
       "caption": "Tick off a checklist, then confirm when the whole task is done.",
       "alt": "A morning checklist open in the Persistent window, with its reminder controls."
     },
     {
-      "file": "apple/screenshots/{locale}/03-editor.png",
+      "file": "apple/screenshots/mac/{locale}/03-editor-dark.png",
       "source": "raw/mac/{locale}/03-editor.png",
       "theme": "dark",
       "caption": "Medication reminders with names and doses.",
       "alt": "A vitamin D reminder with its dose, open for editing in the Persistent window."
     },
     {
-      "file": "apple/screenshots/{locale}/04-notes.png",
+      "file": "apple/screenshots/mac/{locale}/04-notes-dark.png",
       "source": "raw/mac/{locale}/04-notes.png",
       "theme": "dark",
       "caption": "Notes that never send an alert.",
       "alt": "A packing list on the Notes page of the Persistent window."
     },
     {
-      "file": "apple/screenshots/{locale}/05-assigned.png",
+      "file": "apple/screenshots/mac/{locale}/05-assigned-dark.png",
       "source": "raw/mac/{locale}/05-assigned.png",
       "theme": "dark",
       "caption": "See when a reminder you assigned was handled.",

@@ -8,7 +8,7 @@
 | `subtitle`        | 30 characters                                                  |
 | `promotionalText` | 170 characters; the only text that can change without a review |
 | `fullDescription` | 4,000 characters                                               |
-| `keywords`        | 100 characters in total, separated by commas with no spaces    |
+| `keywords`        | 100 bytes in total, separated by commas with no spaces         |
 
 `npm run shots:check` enforces these limits, checks that the screenshots are exactly the ones named in `../manifest.json`, and refuses text that names another platform.
 

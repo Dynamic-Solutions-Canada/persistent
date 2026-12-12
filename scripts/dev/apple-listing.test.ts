@@ -28,7 +28,7 @@ test('missing text, long text and other platforms are each reported', () => {
     [
       'en-US: subtitle is missing',
       'en-US: fullDescription names another platform (Android)',
-      'en-US: keywords is 101 characters; the limit is 100',
+      'en-US: keywords is 101 bytes; the limit is 100',
     ],
   )
 })
@@ -44,6 +44,13 @@ test('other stores are caught, and ordinary words are not', () => {
   ])
     assert.equal(names(text), 1, text)
   assert.equal(names('Pick time windows that suit you.'), 0)
+})
+
+test('keywords are counted in bytes, as the store counts them', () => {
+  assert.deepEqual(
+    appleListingProblems('ja-JP', { ...valid, keywords: '薬'.repeat(34) }),
+    ['ja-JP: keywords is 102 bytes; the limit is 100'],
+  )
 })
 
 test('keywords may not have spaces beside the commas', () => {
