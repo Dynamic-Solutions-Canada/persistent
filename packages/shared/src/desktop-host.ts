@@ -12,15 +12,21 @@ export interface DesktopSnoozeChoice {
   label: string
 }
 
+/**
+ * The desktop host the page is running in. Windows is the WinUI 3 app; Linux and
+ * macOS are the same Electron host (`apps/electron-desktop`) on different systems.
+ */
+export type DesktopPlatform = 'windows' | 'linux' | 'macos'
+
 /** Hosts own persistence and echo actual state. Optional capabilities preserve older Windows builds. */
 export interface DesktopHostSettings {
-  platform?: 'windows' | 'linux'
+  platform?: DesktopPlatform
   /** Live OS clock preference, absent on hosts without native clock detection. */
   deviceTimeFormat?: '12h' | '24h'
   snoozeInApp?: boolean
   /**
    * The host opens `/settings#export` from a trusted link click in the system browser
-   * (Linux, A2). Absent on older hosts, which keep that link in the app.
+   * (Linux and macOS, A2). Absent on older hosts, which keep that link in the app.
    */
   exportInBrowser?: boolean
   notifications: boolean

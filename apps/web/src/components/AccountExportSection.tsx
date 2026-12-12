@@ -21,7 +21,7 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
 import { extractErrorMessage } from '../localization/errorMessage.js'
 import { apiDownload } from '../lib/apiClient.js'
 import { AlarmPlugin, isNative } from '../native/alarmBridge.js'
-import { desktopPlatform } from '../native/desktopBridge.js'
+import { isDesktopHost, isElectronHost } from '../native/desktopBridge.js'
 import { useHostSettings } from '../native/useHostSettings.js'
 import {
   EXPORT_ANCHOR,
@@ -41,13 +41,13 @@ type ExportSurface =
 
 /**
  * Pick the surface: a browser saves files, Windows and Android hand off to one, and
- * Linux does when its host says it can (`linuxExport`); otherwise it explains.
+ * the Electron host (Linux, macOS) does when it says it can (`hostExport`);
+ * otherwise it explains.
  */
-function exportSurface(linuxExport: boolean): ExportSurface {
+function exportSurface(hostExport: boolean): ExportSurface {
   if (isNative()) return 'android-browser'
-  const desktop = desktopPlatform()
-  if (desktop === 'linux') return linuxExport ? 'open-browser' : 'instructions'
-  if (desktop === 'windows') return 'open-browser'
+  if (isElectronHost()) return hostExport ? 'open-browser' : 'instructions'
+  if (isDesktopHost()) return 'open-browser'
   return 'browser'
 }
 
@@ -68,11 +68,11 @@ export function AccountExportSection() {
   useTranslation()
   // Linux allows the browser hand-off only from hosts that report it; older AppImages
   // would open the link in an in-app window instead.
-  const linuxExport = useHostSettings().settings?.exportInBrowser === true
+  const hostExport = useHostSettings().settings?.exportInBrowser === true
   const [androidFallback, setAndroidFallback] = useState(false)
   const surface: ExportSurface = androidFallback
     ? 'instructions'
-    : exportSurface(linuxExport)
+    : exportSurface(hostExport)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const section = useRef<HTMLDivElement>(null)

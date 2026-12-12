@@ -17,15 +17,15 @@ import FormLabel from '@mui/joy/FormLabel'
 import FormHelperText from '@mui/joy/FormHelperText'
 import { openHostSettingsWindow } from '../desktopBridge.js'
 import type { HostSettingsProps } from './types.js'
+import { desktopAppTitle, desktopSystemName } from '../desktopPlatformCopy.js'
 
 export function DesktopAppCard({ settings, update }: HostSettingsProps) {
   useTranslation()
-  const linux = settings.platform === 'linux'
+  const platform = settings.platform ?? 'windows'
+  const system = desktopSystemName(platform)
   return (
     <Card variant="outlined">
-      <Typography level="title-sm">
-        {linux ? tr('Linux app') : tr('Windows app')}
-      </Typography>
+      <Typography level="title-sm">{desktopAppTitle(platform)}</Typography>
 
       <FormControl
         orientation="horizontal"
@@ -38,7 +38,7 @@ export function DesktopAppCard({ settings, update }: HostSettingsProps) {
               i18nKey={
                 'Keeps Persistent in the notification area. Off means no tray icon, and no <v0/> notifications, until you launch it.'
               }
-              components={{ v0: <>{linux ? 'Linux' : 'Windows'}</> }}
+              components={{ v0: <>{system}</> }}
             />
           </Typography>
         </Box>
@@ -67,7 +67,7 @@ export function DesktopAppCard({ settings, update }: HostSettingsProps) {
         </FormControl>
       )}
 
-      {linux && !settings.flyoutPlacement && (
+      {platform === 'linux' && !settings.flyoutPlacement && (
         <Typography level="body-xs">
           {tr('Wayland chooses where this window opens.')}
         </Typography>
@@ -132,7 +132,7 @@ export function DesktopAppCard({ settings, update }: HostSettingsProps) {
         >
           <Trans
             i18nKey={'More <v0/> app settings'}
-            components={{ v0: <>{linux ? 'Linux' : 'Windows'}</> }}
+            components={{ v0: <>{system}</> }}
           />
         </Button>
       </Box>

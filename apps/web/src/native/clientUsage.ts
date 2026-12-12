@@ -1,5 +1,5 @@
 /** First-party session metadata for aggregate app/platform adoption, without persistent device identifiers. */
-import type { ClientUsage } from '@persistent/shared'
+import type { ClientUsage, DesktopPlatform } from '@persistent/shared'
 import { apiFetch } from '../lib/apiClient.js'
 import { App } from '@capacitor/app'
 import { isNative } from './alarmBridge.js'
@@ -11,7 +11,7 @@ export function classifyClient(
   desktop: boolean,
   standalone: boolean,
   userAgent: string,
-  hostPlatform: 'windows' | 'linux' = 'windows',
+  hostPlatform: DesktopPlatform = 'windows',
 ): Pick<ClientUsage, 'app' | 'platform'> {
   if (native) return { app: 'android', platform: 'android' }
   if (desktop) return { app: hostPlatform, platform: hostPlatform }

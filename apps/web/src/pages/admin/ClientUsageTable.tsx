@@ -14,6 +14,7 @@ const appLabels = {
   android: 'Android app',
   windows: 'Windows app',
   linux: 'Linux app',
+  macos: 'macOS app',
 }
 const platformLabels = {
   android: 'Android',
@@ -87,7 +88,8 @@ export function ClientUsageTable({
                   </Typography>
                   {(client.app === 'android' ||
                     client.app === 'windows' ||
-                    client.app === 'linux') && (
+                    client.app === 'linux' ||
+                    client.app === 'macos') && (
                     <Typography level="body-xs">
                       <Trans
                         i18nKey={'Native: <v0/>'}

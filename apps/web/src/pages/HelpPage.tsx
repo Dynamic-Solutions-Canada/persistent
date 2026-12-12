@@ -18,6 +18,7 @@ import Link from '@mui/joy/Link'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { isNative } from '../native/alarmBridge.js'
 import { desktopPlatform, isDesktopHost } from '../native/desktopBridge.js'
+import { desktopNotificationsTitle } from '../native/desktopPlatformCopy.js'
 
 function Section({
   title,
@@ -70,11 +71,7 @@ function NotificationsOnThisDevice() {
   if (isDesktopHost()) {
     return (
       <Section
-        title={tr(
-          desktopPlatform() === 'linux'
-            ? 'Linux notifications'
-            : 'Windows notifications',
-        )}
+        title={desktopNotificationsTitle(desktopPlatform() ?? 'windows')}
       >
         <Typography level="body-sm">
           <Trans

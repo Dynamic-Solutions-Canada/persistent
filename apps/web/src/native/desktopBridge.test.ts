@@ -8,6 +8,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  desktopPlatform,
+  isElectronHost,
   notifyHostSignedIn,
   parseHostSettings,
   reportForegroundPaints,
@@ -153,6 +155,45 @@ test('Linux host settings retain optional capabilities and reject false platform
   assert.equal(parseHostSettings({ ...linux, snoozeInApp: 'true' }), null)
 })
 
+test('macOS host settings are accepted like Linux', () => {
+  const macos = { ...complete, platform: 'macos', snoozeInApp: true }
+  assert.deepEqual(parseHostSettings(macos), macos)
+})
+
+// Linux and macOS share the Electron preload; WebView2 builds never send a platform.
+test('desktop platform identifies Windows, Linux and macOS hosts', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const postMessage = () => {}
+  const cases = [
+    { host: { chrome: { webview: { postMessage } } }, platform: 'windows' },
+    {
+      host: { persistentDesktop: { platform: 'linux', postMessage } },
+      platform: 'linux',
+    },
+    {
+      host: { persistentDesktop: { platform: 'macos', postMessage } },
+      platform: 'macos',
+    },
+    { host: {}, platform: null },
+  ] as const
+  try {
+    for (const { host, platform } of cases) {
+      Object.defineProperty(globalThis, 'window', {
+        value: host,
+        configurable: true,
+      })
+      assert.equal(desktopPlatform(), platform)
+      assert.equal(
+        isElectronHost(),
+        platform === 'linux' || platform === 'macos',
+      )
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'window', previous)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
+})
+
 test('host navigation rejects backslash and whitespace open-redirect forms', async () => {
   const { onHostMessage } = await import('./desktopBridge.js')
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
@@ -207,17 +248,17 @@ test('device clock is optional and accepts only native 12h/24h values', () => {
   }
 })
 
-// Both desktop hosts must receive session confirmation before entering flyout mode.
-test('online session confirmation reaches Windows and Linux desktop hosts', () => {
+// Every desktop host must receive session confirmation before entering flyout mode.
+test('online session confirmation reaches every desktop host', () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')
   try {
-    for (const platform of ['windows', 'linux']) {
+    for (const platform of ['windows', 'linux', 'macos']) {
       const messages: unknown[] = []
       const postMessage = (message: unknown) => messages.push(message)
       const host =
         platform === 'windows'
           ? { chrome: { webview: { postMessage } } }
-          : { persistentDesktop: { platform: 'linux', postMessage } }
+          : { persistentDesktop: { platform, postMessage } }
       Object.defineProperty(globalThis, 'window', {
         value: host,
         configurable: true,
