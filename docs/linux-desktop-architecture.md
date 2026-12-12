@@ -236,6 +236,14 @@ on an output device that also has an input makes macOS ask (observed in a VM,
 2026-12-12, unsandboxed build), and declining does not stop the sound. `mac-app-store.yml` builds, signs, verifies and uploads, with
 credentials set by `set-mac-ci-secrets.sh`.
 
+Apple objects to apps that promote other mobile platforms (App Review guideline
+2.3.10), so the macOS app does not push them: no native-app banner above the lists, no
+Android card in the host's settings window, and no Android-only fields (tones, shade
+prominence) in the reminder editor, whose saved values an edit keeps. The maintainer
+chose to keep the other apps listed in Settings > Apps and in the host's Our other apps
+page (2026-12-12). If App Review refuses those, the first is fixed by a web deploy and
+the second needs a new build.
+
 ## Verification record
 
 The worktree's native smoke-test record is
