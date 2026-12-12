@@ -30,6 +30,7 @@ import { ReminderDetailPage } from '../pages/ReminderDetailPage.js'
 import { ReminderEditorPage } from '../pages/reminder-editor/ReminderEditorPage.js'
 import { ShareCountChip } from './ShareCountChip.js'
 import { useFocusedFieldInView } from '../lib/focusedField.js'
+import { releaseLinkedReminder } from '../lib/linkedReminder.js'
 import {
   ReminderDialogContext,
   type ReminderDialogActions,
@@ -58,12 +59,14 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
   useEffect(
     () => () => {
       if (closeTimer.current) clearTimeout(closeTimer.current)
+      releaseLinkedReminder()
     },
     [],
   )
 
   /** Keep the content mounted until its exit animation has finished. */
   const close = () => {
+    releaseLinkedReminder()
     if (closeTimer.current) clearTimeout(closeTimer.current)
     setClosing(true)
     closeTimer.current = setTimeout(() => {
@@ -74,6 +77,7 @@ export function ReminderDialogProvider({ children }: { children: ReactNode }) {
   }
 
   const show = useCallback((next: DialogState) => {
+    releaseLinkedReminder()
     if (closeTimer.current) clearTimeout(closeTimer.current)
     closeTimer.current = null
     setClosing(false)

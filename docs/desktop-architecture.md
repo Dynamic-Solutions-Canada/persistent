@@ -125,6 +125,8 @@ fresh page is not reloaded again when its worker catches up. The identity includ
 HTML and public assets as well as bundled code. Online navigations use network HTML;
 offline navigations fall back to the worker's precached shell.
 
+The open that wakes the page is often a notification click, so after a web deploy the update reload lands just after the reminder has opened. The page puts that reminder's URL back before it reloads itself, and the new build opens it again (`apps/web/src/lib/linkedReminder.ts`). Every host that loads the hosted page shares this.
+
 The shared web startup gate also handles the host's `checkForUpdate` message.
 On reopening, it hides cached page content behind a spinner until the session and
 active queries refresh, while preserving mounted dialogs and drafts. Offline, a

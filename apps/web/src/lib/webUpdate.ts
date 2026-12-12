@@ -3,6 +3,7 @@
  * Worker activation and wake-up checks share this policy. Unknown/offline answers
  * leave the page alone; one recorded attempt per target prevents reload loops.
  */
+import { reloadKeepingLinkedReminder } from './linkedReminder'
 import { readLocalWebBuildId } from './webBuildId'
 
 interface UpdateEnvironment {
@@ -66,5 +67,6 @@ export const checkForWebUpdate = createWebUpdateChecker({
   localBuildId: readLocalWebBuildId,
   servedBuildId: fetchServedBuildId,
   storage: () => window.sessionStorage,
-  reload: () => window.location.reload(),
+  // A reminder a notification has just opened is reopened by the new page.
+  reload: () => reloadKeepingLinkedReminder(() => window.location.reload()),
 })

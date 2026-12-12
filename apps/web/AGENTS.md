@@ -92,7 +92,8 @@
   confirmed mismatch between the loaded HTML stamp and uncached `build-id.json`
   reloads the page. `webBuildIdPlugin.ts` covers HTML, bundled and public assets.
   Never restore unconditional worker reloads: a fresh launch may already run the
-  new UI while the offline cache is catching up. Navigation uses current network
+  new UI while the offline cache is catching up. A reminder a notification has just
+  opened is kept through that reload (`lib/linkedReminder.ts`). Navigation uses current network
   HTML with a precached offline fallback, and reload attempts are guarded per target.
 - **Notifications are native-only.** The browser/PWA manages reminders and stays
   current over WebSocket, but it does not request notification permission,
