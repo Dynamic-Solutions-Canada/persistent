@@ -17,7 +17,9 @@
     "build": "npm run typecheck && npm --prefix ../.. run notices:electron && node scripts/build.mjs",
     "dev": "npm run build && electron .",
     "package": "npm run build && electron-builder --linux AppImage",
-    "package:dir": "npm run build && electron-builder --linux dir"
+    "package:dir": "npm run build && electron-builder --linux dir",
+    "package:mas": "npm run build && electron-builder --mac mas --universal --publish never",
+    "package:mas-dev": "npm run build && electron-builder --mac mas-dev --arm64 --publish never"
   },
   "dependencies": {
     "@particle/dbus-next": "0.11.4",
@@ -46,7 +48,8 @@
     "files": [
       "dist/**",
       "resources/**",
-      "package.json"
+      "package.json",
+      "!resources/mac-icon.png"
     ],
     "extraResources": [
       {
@@ -70,6 +73,38 @@
           "StartupWMClass": "persistent"
         }
       }
+    },
+    "mac": {
+      "executableName": "Persistent",
+      "category": "public.app-category.productivity",
+      "icon": "resources/mac-icon.png",
+      "minimumSystemVersion": "26.0",
+      "darkModeSupport": true,
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSUserNotificationAlertStyle": "alert",
+        "ElectronTeamID": "G2YFY823CJ",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "mas": {
+      "appId": "ca.dynamicsolutions.persistent",
+      "hardenedRuntime": false,
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "entitlementsLoginHelper": "build/entitlements.mas.loginhelper.plist",
+      "artifactName": "Persistent-MacAppStore-${version}.${ext}",
+      "provisioningProfile": "build/embedded.provisionprofile"
+    },
+    "masDev": {
+      "appId": "ca.dynamicsolutions.persistent",
+      "hardenedRuntime": false,
+      "entitlements": "build/entitlements.mas.plist",
+      "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+      "entitlementsLoginHelper": "build/entitlements.mas.loginhelper.plist",
+      "artifactName": "Persistent-MacAppStore-dev-${version}.${ext}",
+      "provisioningProfile": null,
+      "preAutoEntitlements": false
     }
   },
   "allowScripts": {

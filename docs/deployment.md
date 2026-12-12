@@ -59,7 +59,7 @@ To rename a variable a deployed server already sets, keep reading the old name f
 | --------------------- | -------------------- | ----------------------------------------- |
 | `ANDROID_APP_ORIGINS` | `ANDROID_APP_ORIGIN` | the release after the one that renamed it |
 
-The API container runs as the image's unprivileged `node` user (uid 1000), so a file mounted into it, such as the FCM service-account key under `.secrets/`, must be readable by uid 1000 on the host. An unreadable key does not stop the API: it stays healthy and logs `fcm auth failed` on every push. Compose marks the container healthy once `GET /api/health` answers.
+The API container runs as the image's unprivileged `node` user (uid 1000), so a file mounted into it, such as the FCM service-account key under `.secrets/` or the Sign in with Apple key under `.secrets/apple/`, must be readable by uid 1000 on the host. An unreadable key does not stop the API: it stays healthy and logs `fcm auth failed` on every push. Compose marks the container healthy once `GET /api/health` answers.
 
 ## Web analytics
 

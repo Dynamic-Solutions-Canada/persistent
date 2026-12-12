@@ -59,6 +59,28 @@ const envSchema = z.object({
   // Android client id only needs to exist in the Cloud project (package + SHA-1);
   // it isn't read here. Empty disables Google login.
   GOOGLE_WEB_CLIENT_ID: z.string().optional(),
+  // Sign in with Apple (lib/apple-sign-in.ts). Offered only when all four are set: the
+  // Services ID the web flow signs in to (the ID token's audience), the Apple developer
+  // team, and the Sign in with Apple key's ID and .p8 file, which sign the client
+  // secret used to exchange and revoke tokens. The key file is mounted like the FCM one.
+  APPLE_SIGN_IN_SERVICE_ID: blankToUndefined(z.string()),
+  APPLE_TEAM_ID: blankToUndefined(
+    z
+      .string()
+      .regex(
+        /^[A-Z0-9]{10}$/,
+        'APPLE_TEAM_ID must be the 10-character team ID',
+      ),
+  ),
+  APPLE_SIGN_IN_KEY_ID: blankToUndefined(
+    z
+      .string()
+      .regex(
+        /^[A-Z0-9]{10}$/,
+        'APPLE_SIGN_IN_KEY_ID must be the 10-character key ID',
+      ),
+  ),
+  APPLE_SIGN_IN_KEY_FILE: blankToUndefined(z.string()),
   // Self-hosted, cookieless Umami (lib/analytics.ts). Analytics is on only when both are set;
   // otherwise the web app loads no tracker and the CSP names no analytics host.
   UMAMI_SCRIPT_URL: blankToUndefined(

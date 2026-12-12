@@ -280,6 +280,36 @@ test('a note rejects a time of day', () => {
   assert.equal(result.success, false)
 })
 
+test('a reminder with no due date can be neither an alarm nor escalate', () => {
+  const undated = { kind: 'none' as const, timesOfDay: [] }
+  for (const setting of [
+    { persistence: 'ALARM' as const },
+    { escalateAfterMinutes: 15 },
+    { escalateAtTime: '09:00' },
+    { escalateEmail: 'someone@example.com', escalateEmailAfterMinutes: 60 },
+  ]) {
+    const result = reminderInputSchema.safeParse({
+      ...base,
+      schedule: undated,
+      ...setting,
+    })
+    assert.equal(
+      result.success,
+      false,
+      `${JSON.stringify(setting)} should be rejected without a due date`,
+    )
+  }
+  // A plain undated reminder, nagging on an interval, is still fine.
+  assert.equal(
+    reminderInputSchema.safeParse({
+      ...base,
+      schedule: undated,
+      soundIntervalSeconds: 300,
+    }).success,
+    true,
+  )
+})
+
 test('a note rejects escalation — there is no firing for anyone to ignore', () => {
   const note = { kind: 'never' as const, timesOfDay: [] }
   for (const escalation of [

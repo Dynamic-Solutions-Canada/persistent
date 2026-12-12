@@ -43,6 +43,12 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
     'error.could-not-verify-the-google-signin',
   'Google account email is not verified.':
     'error.google-account-email-is-not-verified',
+  'Apple sign-in is not configured.': 'error.apple-signin-is-not-configured',
+  'Invalid Apple credential.': 'error.invalid-apple-credential',
+  'Could not verify the Apple sign-in.':
+    'error.could-not-verify-the-apple-signin',
+  'Apple account email is not verified.':
+    'error.apple-account-email-is-not-verified',
   'Choose a supported email language.':
     'error.choose-a-supported-email-language',
   'Confirm your email address to delete your account.':
@@ -124,6 +130,10 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
     'error.alarm-reminders-already-ring-continuously-escalation-does-not-apply',
   'A note never fires — escalation does not apply.':
     'error.a-note-never-fires-escalation-does-not-apply',
+  'A reminder with no due date cannot be an alarm — give it a date and time first.':
+    'error.a-reminder-with-no-due-date-cannot-be-an-alarm',
+  'A reminder with no due date has no deadline to miss — escalation does not apply.':
+    'error.a-reminder-with-no-due-date-escalation-does-not-apply',
   'Choose one text field to update.': 'error.choose-one-text-field-to-update',
 }
 
@@ -171,6 +181,12 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
     'Could not verify the Google sign-in.',
   'error.google-account-email-is-not-verified':
     'Google account email is not verified.',
+  'error.apple-signin-is-not-configured': 'Apple sign-in is not configured.',
+  'error.invalid-apple-credential': 'Invalid Apple credential.',
+  'error.could-not-verify-the-apple-signin':
+    'Could not verify the Apple sign-in.',
+  'error.apple-account-email-is-not-verified':
+    'Apple account email is not verified.',
   'error.choose-a-supported-email-language':
     'Choose a supported email language.',
   'error.confirm-your-email-address-to-delete-your-account':
@@ -252,6 +268,10 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
     'Alarm reminders already ring continuously — escalation does not apply.',
   'error.a-note-never-fires-escalation-does-not-apply':
     'A note never fires — escalation does not apply.',
+  'error.a-reminder-with-no-due-date-cannot-be-an-alarm':
+    'A reminder with no due date cannot be an alarm — give it a date and time first.',
+  'error.a-reminder-with-no-due-date-escalation-does-not-apply':
+    'A reminder with no due date has no deadline to miss — escalation does not apply.',
   'error.choose-one-text-field-to-update': 'Choose one text field to update.',
 }
 

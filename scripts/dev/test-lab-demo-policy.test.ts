@@ -11,7 +11,7 @@ const oven = {
   title: 'Check the oven',
   details: 'Take the tray out, then turn the oven off.',
   persistence: 'PERSISTENT',
-  schedule: { kind: 'none', timesOfDay: [] },
+  schedule: { kind: 'once', timesOfDay: ['09:30'] },
   escalateAfterMinutes: 1,
   startDate: '2026-10-12',
 }
@@ -54,6 +54,8 @@ test('capture creation refuses malformed and additional escalation behavior', ()
     { ...oven, active: false },
     { ...oven, persistence: 'ALARM' },
     { ...oven, escalateAfterMinutes: 2 },
+    { ...oven, schedule: { kind: 'none', timesOfDay: [] } },
+    { ...oven, schedule: { kind: 'daily', timesOfDay: ['09:30'] } },
   ]) {
     assert.equal(isCaptureEscalation(value), false)
   }

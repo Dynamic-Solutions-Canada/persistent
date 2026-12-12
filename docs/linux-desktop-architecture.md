@@ -94,7 +94,8 @@ Notifications are off by default. Enabling requires a session D-Bus notification
 service that reports action support. Failure leaves the toggle off. The app reads
 `/api/sync/occurrences?alarmsOnly=true`, validating every alarm against
 `@persistent/shared`, and selects entries due at the server's reported time.
-A due `::esc` twin upgrades the same occurrence rather than creating another item.
+A due `::esc` twin upgrades the same occurrence rather than creating another item. Reminders with no due date (`unscheduled`), and their escalations, are left out
+(`projection.ts`; [notification behaviour §5d](notification-behavior.md#5d-desktop-apps-leave-reminders-with-no-due-date-in-the-tray)).
 
 A main-process `/ws` connection supplies invalidation. Recovery runs at startup,
 reconnect, resume and every minute. Failed or malformed reads retain existing
@@ -205,6 +206,30 @@ never enters the updater. There is no automatic browser opening.
 Linux build tools and the web/API use the same patched Node version pinned in their manifests. Root validation includes Linux
 unit tests; Linux's separate typecheck/build and native package/runtime checks are
 still required. Windows Store identity and release lanes remain separate. Ship the updated hosted bridge before distributing the Linux host.
+
+## macOS
+
+The same host runs on macOS (Mac App Store only, in progress). Everything that
+differs by operating system sits behind `HostPlatform` in `src/platform/`:
+`linux.ts` keeps the behaviour above, and `macos.ts` makes a menu-bar app with no
+Dock icon, notification-center delivery (`mac-notifications.ts`), a login item
+through `app.setLoginItemSettings` (`mainAppService`), an Edit and Quit menu, and
+no in-app updater, because the store owns updates. Notification wording and buttons
+come from `notification-content.ts` on both systems. What the notification center
+does with them, and what that means for the guarantee, is in
+[notification behaviour §5c](notification-behavior.md#5c-macos-app-notification-center-persistent-style).
+
+The Mac App Store package is electron-builder's `mas` target (`npm run package:mas`,
+universal): bundle ID `ca.dynamicsolutions.persistent`, team `G2YFY823CJ`, macOS 26
+and later, `LSUIElement` (no Dock icon) and `NSUserNotificationAlertStyle` `alert`, so
+the Persistent alert style is the default. `build/entitlements.mas*.plist` grant the
+sandbox, outgoing network and the team's application group, and nothing else; the
+login helper gets its own sandbox. `scripts/build.mjs` renders the 1024 px icon from
+`assets/brand/icon-maskable.svg`. `npm run package:mas-dev` builds a sandboxed arm64
+copy signed with the Apple Development identity and no provisioning profile, for
+checking the sandbox on a developer Mac; it leaves out the identifier entitlements
+that would need one. `mac-app-store.yml` builds, signs, verifies and uploads, with
+credentials set by `set-mac-ci-secrets.sh`.
 
 ## Verification record
 

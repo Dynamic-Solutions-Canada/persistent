@@ -558,6 +558,60 @@ unticked checklist items. The host deliberately holds no formatting copy. See
 > sub-hour auto-repeat), so this does not produce runaway stacks; within a single
 > firing, re-nagging is the re-sound interval, not new occurrences.
 
+## 5c. macOS app: notification center, Persistent style
+
+The macOS app (`apps/electron-desktop`, Mac App Store only) is the same Electron
+host as Linux with the same session-bound limit as §5a: it alerts while the Mac is
+awake and the app is running, and schedules nothing offline. Its notifications go
+through the macOS notification center, which owns how long they stay on screen.
+
+Observed on macOS 26.6.2 (M1, development build signed with the Apple Development
+identity, 2026-12-11):
+
+- **The user's alert style decides persistence.** With **Persistent** (System
+  Settings > Notifications), a notification stays on screen until acted on. With
+  **Temporary** (banners) it slides into Notification Center after a few seconds
+  and macOS tells the app nothing, so it does not come back on its own. The Mac
+  App Store package is to ask for Persistent as the default style; that package
+  does not exist yet.
+- **A slid-away banner returns only on the reminder's nag interval** (a decision,
+  not a limitation): the interval re-posts it with sound. A reminder with no nag
+  interval waits in Notification Center until opened.
+- **Closing a notification brings it back** after five seconds, as on Linux.
+- **Buttons sit under Options.** macOS shows several actions as one Options menu
+  (Snooze, Done, De-escalate when the server allows it); the body opens the reminder.
+- **Done is still two-step** (§1): the first Done re-posts the notification as
+  "Mark this done?" with Not yet / Confirm done.
+- **Alarm reminders and escalations loop the app's own alarm sound** until Done,
+  Snooze or De-escalate; a soft nag plays the system sound once.
+- **The menu bar names what is ringing.** While an alarm rings, the menu-bar icon
+  shows the newest ringing reminder's title (with a count of any others), because
+  macOS stacks the app's notifications and hides which one is the alarm. Clicking
+  the icon opens the window; right-click or Control-click opens its menu.
+- **Notifications turned off for the app** make macOS refuse every delivery. The app
+  turns its notifications off and says where to allow them, rather than retrying.
+
+## 5d. Desktop apps leave reminders with no due date in the tray
+
+A reminder with no due date nags as a notification and nothing more: it cannot be
+an alarm and cannot escalate, by email or to an alarm, because it has no deadline
+to miss. The shared input schema refuses both, and the editor stops offering them
+once When is Now.
+
+On Windows, Linux and macOS, a reminder with no due date (kind `none`; the device
+alarm's `unscheduled` flag) never becomes a system notification, and neither does
+its escalation. It is one click away in the tray or menu-bar app, which lists it
+under Current until it is done, so a notification would only sit in the way. The
+host drops it from the server projection before presenting anything; a reminder
+that gains a due date is notified normally from then on.
+
+Android keeps these in its quiet Unscheduled stack (`alarm-architecture.md`, Notification stacks):
+on a phone the notification shade is the way into the app, not a duplicate of it.
+
+Everything scheduled keeps the desktop contract above: it appears when due and
+stays (§5a, §5c); closed or slid away, it comes back silently; only its nag interval
+or an escalation sounds again.
+
 ## 6. Editing a reminder never silently clears an unconfirmed firing
 
 Changing the nag interval also applies to an already-active Android notification
@@ -612,8 +666,9 @@ reminder that had _just_ been made unscheduled described its brand-new firing as
 a leftover from before a reschedule, and offered Clear for something the user had
 only asked for a moment earlier.
 
-Urgency in the UI is graded to match: only an **escalated** firing gets a filled,
-loud card. An ordinary due reminder is outlined, and the orphaned and unscheduled
+Urgency in the UI is graded to match: only a **ringing** firing gets a filled,
+loud card, whether it escalated or is an Alarm reminder that is due; the latter is
+labelled **Ringing** rather than Due, so the one making noise is easy to find. An ordinary due reminder is outlined, and the orphaned and unscheduled
 cases are quieter still (`apps/web/src/lib/firingTone.ts`, shared by the list and
 the detail view). None of this changes what the firing _is_ — every one of them
 still nags until confirmed; only how hard it shouts.

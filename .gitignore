@@ -79,6 +79,9 @@ apps/electron-desktop/resources/app-icon.png
 apps/electron-desktop/resources/alarm.wav
 apps/electron-desktop/resources/promo/
 apps/electron-desktop/artifacts/
+apps/electron-desktop/resources/mac-icon.png
+# Provisioning profiles come from the Apple developer account (CI secret or local download).
+apps/electron-desktop/build/*.provisionprofile
 
 # Personal Claude Code settings; the tracked .claude/settings.json holds the
 # project's hooks (AI-10).

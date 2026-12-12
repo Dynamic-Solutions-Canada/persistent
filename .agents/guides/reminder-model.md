@@ -75,6 +75,9 @@ no schedule, notification, escalation or assigning) saves the third:
   for this state. `materializeReminder` must never expand it, or the scheduler
   would recreate a completed reminder every five minutes. Once that firing is
   acknowledged, the reminder leaves Upcoming and its firing stays in History.
+  It nags as a notification only: `reminderInputSchema` refuses ALARM persistence
+  and every escalation on it (no deadline to miss), the editor hides those
+  controls, and the desktop hosts never notify it (`notification-behavior.md` §5d).
 - A dated schedule: materialize occurrences through the scheduler.
 - `never`: a note, from the note editor only. It has no occurrences, cannot nag
   or escalate, and belongs on the Notes surface rather than Current or Upcoming.

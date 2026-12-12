@@ -19,16 +19,20 @@
  *
  * A snoozed or escalated unscheduled firing still gets its real chip — those are
  * genuine states worth showing. Only the FIRED case is the constant.
+ *
+ * A due Alarm reminder says **Ringing** instead of Due: it is the one making noise.
  */
 import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import Chip from '@mui/joy/Chip'
 import HistoryIcon from '@mui/icons-material/History'
+import AlarmIcon from '@mui/icons-material/Alarm'
 import type { Occurrence, Reminder } from '@persistent/shared'
 import {
   isOutsideReminderWindow,
   isUnscheduledFiring,
 } from '../lib/occurrenceSchedule.js'
+import { isRingingAlarm } from '../lib/firingTone.js'
 import { StatusChip } from './ReminderIcons.js'
 
 export function FiringStatusChip({
@@ -48,6 +52,20 @@ export function FiringStatusChip({
         startDecorator={<HistoryIcon sx={{ fontSize: 14 }} />}
       >
         {tr('Unconfirmed')}
+      </Chip>
+    )
+  }
+  // An Alarm reminder that is due is ringing on the user's devices right now; "Due"
+  // would read the same as a quiet reminder and hide which one is making the noise.
+  if (isRingingAlarm(reminder, occurrence)) {
+    return (
+      <Chip
+        size="sm"
+        variant="soft"
+        color="danger"
+        startDecorator={<AlarmIcon sx={{ fontSize: 16 }} />}
+      >
+        {tr('Ringing')}
       </Chip>
     )
   }

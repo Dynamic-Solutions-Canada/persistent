@@ -34,6 +34,12 @@ function applySnapshot(reply, current = true) {
   if (typeof reply.trayAvailable === 'boolean')
     document.querySelector('#quit').hidden = reply.trayAvailable
   if (reply.apps) renderApps(reply.apps)
+  // Wording that names the system, and the updater a store-installed app has none of.
+  if (reply.platform)
+    for (const element of document.querySelectorAll('[data-platform]'))
+      element.hidden = element.dataset.platform !== reply.platform
+  if (typeof reply.updates === 'boolean')
+    document.querySelector('#updates-card').hidden = !reply.updates
 }
 
 /** Background and manual update actions render the same host-authoritative state. */

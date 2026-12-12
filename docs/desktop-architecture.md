@@ -530,6 +530,11 @@ setting is on the page's Settings screen ([Settings](#settings)). Its copy says
 plainly that reminders persist and alarms loop while the PC is awake with
 Persistent running, but the app cannot wake a sleeping or shut-down machine.
 
+Only scheduled reminders become toasts. A reminder with no due date (the device
+alarm's `unscheduled` flag), and its escalation, are skipped when
+`OccurrenceSyncClient` reads the projection; the flyout lists them
+([notification behaviour §5d](notification-behavior.md#5d-desktop-apps-leave-reminders-with-no-due-date-in-the-tray)).
+
 `Persistent.Desktop/Notifications/` is the whole feature:
 
 | File                                | Role                                                               |

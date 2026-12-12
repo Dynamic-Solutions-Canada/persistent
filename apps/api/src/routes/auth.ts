@@ -24,9 +24,18 @@ import type {
 } from '@simplewebauthn/server'
 import { OAuth2Client } from 'google-auth-library'
 import {
+  appleRedirectUri,
+  appleSignInConfig,
+  exchangeAppleCode,
+  revokeAppleToken,
+  verifyAppleIdToken,
+  type AppleIdentity,
+} from '../lib/apple-sign-in.js'
+import {
   accountPreferencesInputSchema,
   deleteAccountSchema,
   googleLoginSchema,
+  appleLoginSchema,
   passkeyListResponseSchema,
   passkeyRegisterFinishSchema,
   requestCodeSchema,
@@ -137,10 +146,15 @@ authRouter.post('/verify-code', async (request, response) => {
   response.json({ user: toSessionUser(user) })
 })
 
+const appleConfig = appleSignInConfig()
+
 // Public config so the client knows which auth methods to offer.
 authRouter.get('/config', (_request, response) => {
   response.json({
     googleClientId: env.GOOGLE_WEB_CLIENT_ID || null,
+    apple: appleConfig
+      ? { serviceId: appleConfig.serviceId, redirectUri: appleRedirectUri() }
+      : null,
     moveTo: sessionMoveTarget(),
   })
 })
@@ -179,6 +193,73 @@ authRouter.post('/google', async (request, response) => {
       timeZone: parsed.data.timeZone ?? 'UTC',
       displayName: payload.name ?? null,
     },
+  })
+
+  await claimShareInvitations(user)
+  await claimPendingAssignments(user)
+
+  const session = await createSession(user.id, request)
+  setSessionCookie(response, session.secret, session.expiresAt)
+  response.json({ user: toSessionUser(user) })
+})
+
+/**
+ * Sign in with Apple. Like Google, the verified email is the account: an Apple ID that
+ * shares its real address joins the account already using it, and one that hides it
+ * behind a private relay address gets an account of its own. The one-time code is
+ * exchanged for the refresh token that account deletion revokes; if Apple refuses the
+ * exchange, sign-in still succeeds and the failure is logged.
+ */
+authRouter.post('/apple', async (request, response) => {
+  if (!appleConfig) throw badRequest('Apple sign-in is not configured.')
+  // Each attempt fetches Apple's keys and may call Apple's token endpoint, so one
+  // address gets the same allowance as email-code verification.
+  if (!rateLimit(`apple-signin:${request.ip ?? 'unknown'}`, 20, 15 * 60_000)) {
+    throw tooManyRequests('Too many attempts. Try again later.')
+  }
+  const parsed = appleLoginSchema.safeParse(request.body)
+  if (!parsed.success) throw badRequest('Invalid Apple credential.')
+
+  let identity: AppleIdentity
+  try {
+    identity = await verifyAppleIdToken(parsed.data.idToken, appleConfig)
+  } catch {
+    throw unauthorized('Could not verify the Apple sign-in.')
+  }
+  if (!identity.email || !identity.emailVerified)
+    throw unauthorized('Apple account email is not verified.')
+
+  const name = [parsed.data.givenName, parsed.data.familyName]
+    .filter(Boolean)
+    .join(' ')
+  const user = await prisma.user.upsert({
+    where: { email: identity.email },
+    update: {
+      ...(parsed.data.timeZone ? { timeZone: parsed.data.timeZone } : {}),
+    },
+    create: {
+      email: identity.email,
+      isAdmin: initialAdminGrant(identity.email),
+      timeZone: parsed.data.timeZone ?? 'UTC',
+      displayName: name || null,
+    },
+  })
+
+  let refreshToken: string | null = null
+  if (parsed.data.code) {
+    try {
+      refreshToken = await exchangeAppleCode(parsed.data.code, appleConfig)
+    } catch (error) {
+      logger.warn('Apple code exchange failed; sign-in continues', {
+        userId: user.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+  await prisma.appleSignIn.upsert({
+    where: { subject: identity.subject },
+    update: { userId: user.id, ...(refreshToken ? { refreshToken } : {}) },
+    create: { userId: user.id, subject: identity.subject, refreshToken },
   })
 
   await claimShareInvitations(user)
@@ -295,6 +376,12 @@ authRouter.delete('/me', async (request, response) => {
     select: { recipientId: true },
   })
 
+  // Read before the rows cascade away with the account; revoked once it is gone.
+  const appleTokens = await prisma.appleSignIn.findMany({
+    where: { userId, refreshToken: { not: null } },
+    select: { refreshToken: true },
+  })
+
   // EmailCode is keyed by email address, not userId, so it has no cascade —
   // clear it explicitly or the address outlives the account it identified.
   await prisma.$transaction([
@@ -328,6 +415,20 @@ authRouter.delete('/me', async (request, response) => {
   )
   for (const recipientId of askedIds) {
     broadcast(recipientId, { type: 'request.changed' })
+  }
+  // Apple requires an app that offers Sign in with Apple to revoke its tokens when the
+  // account is deleted. The account is already gone either way; a refusal is logged.
+  if (appleConfig) {
+    for (const { refreshToken } of appleTokens) {
+      if (!refreshToken) continue
+      await revokeAppleToken(refreshToken, appleConfig).catch(
+        (error: unknown) =>
+          logger.warn('Apple token revocation failed after account deletion', {
+            userId,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+      )
+    }
   }
   clearSessionCookie(response)
   // Irreversible and user-initiated: worth an operational record, but it is a

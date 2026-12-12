@@ -61,6 +61,7 @@ function fixture() {
     open: () => {},
     write: async () => true,
     error: () => {},
+    deliveryFailed: () => 'delivery failed',
   })
   const transport: ProfileTransport = {
     origin: () => 'http://localhost',

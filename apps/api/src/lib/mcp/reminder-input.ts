@@ -119,7 +119,7 @@ export const agentReminderFields = {
     .nullable()
     .describe('YYYY-MM-DD last day it may fire, or null for no end.'),
   persistence: persistenceLevelSchema.describe(
-    'PERSISTENT: a notification that keeps nagging until done (default). ALARM: rings like an alarm until done.',
+    'PERSISTENT: a notification that keeps nagging until done (default). ALARM: rings like an alarm until done; needs a schedule other than none.',
   ),
   escalateAfterMinutes: z
     .number()
@@ -127,7 +127,7 @@ export const agentReminderFields = {
     .min(1)
     .nullable()
     .describe(
-      'PERSISTENT only: turn an ignored notification into an alarm after this many minutes; null for never.',
+      'PERSISTENT with a schedule other than none only: turn an ignored notification into an alarm after this many minutes; null for never.',
     ),
 } as const
 
@@ -237,6 +237,19 @@ export function toReminderInput(
   if (candidate.persistence === 'ALARM') {
     candidate.escalateAfterMinutes = null
     candidate.escalateAtTime = null
+  }
+  // A reminder with no due date can be neither an alarm nor escalate. What it
+  // carried over from a schedule the assistant just removed is dropped; what the
+  // assistant asked for in this call is left for the shared schema to refuse.
+  if (schedule.kind === 'none') {
+    if (changes.persistence === undefined) candidate.persistence = 'PERSISTENT'
+    if (changes.escalateAfterMinutes === undefined) {
+      candidate.escalateAfterMinutes = null
+      candidate.escalateAtTime = null
+    }
+    candidate.escalateEmail = null
+    candidate.escalateEmailMessage = null
+    candidate.escalateEmailAfterMinutes = null
   }
 
   const parsed = reminderInputSchema.safeParse(candidate)

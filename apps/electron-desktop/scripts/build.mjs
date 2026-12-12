@@ -1,6 +1,7 @@
 /** Bundle shared contracts with the host; only native runtime dependencies remain external. */
 import { build } from 'esbuild'
-import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { Resvg } from '@resvg/resvg-js'
 await rm('dist', { recursive: true, force: true })
 await mkdir('dist', { recursive: true })
 for (const entry of [
@@ -29,6 +30,23 @@ for (const entry of [
   })
 }
 await copyFile('../../assets/generated/icon-512.png', 'resources/icon.png')
+// The macOS app icon: the full-bleed brand art clipped to the system's rounded
+// square, 824 px on a transparent 1024 px canvas as Apple's icon grid sets out.
+// electron-builder turns it into the bundle's .icns.
+const maskable = await readFile('../../assets/brand/icon-maskable.svg', 'utf8')
+const art = maskable.replace(/<svg\b[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+const macIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <clipPath id="plate"><rect x="100" y="100" width="824" height="824" rx="185" /></clipPath>
+  <g clip-path="url(#plate)">
+    <svg x="100" y="100" width="824" height="824" viewBox="0 0 108 108">${art}</svg>
+  </g>
+</svg>`
+await writeFile(
+  'resources/mac-icon.png',
+  new Resvg(macIcon, { fitTo: { mode: 'width', value: 1024 } })
+    .render()
+    .asPng(),
+)
 // electron-builder moves an extraResource out of ASAR. Keep a separate UI copy
 // so local settings images and window icons still resolve inside the package.
 await copyFile('../../assets/generated/icon-512.png', 'resources/app-icon.png')

@@ -7,6 +7,10 @@ import {
   type NotificationOwner,
 } from './notification-handles.js'
 import type { PresentedAlarm } from './projection.js'
+import {
+  notificationBody,
+  notificationButtons,
+} from './notification-content.js'
 
 interface NotificationInterface extends EventEmitter {
   GetCapabilities(): Promise<string[]>
@@ -192,38 +196,21 @@ export class LinuxNotifications {
     const generation = this.generation
     if (!remote)
       throw new Error('Notification service changed before publication')
-    const actions = confirming
-      ? [
-          'default',
-          nativeText('Open reminder'),
-          'cancel',
-          nativeText('Not yet'),
-          'confirm',
-          nativeText('Confirm done'),
-        ]
-      : [
-          'default',
-          nativeText('Open reminder'),
-          'snooze',
-          nativeText('Snooze'),
-          'done',
-          nativeText('Done'),
-          ...(alarm.canSilence ? ['silence', nativeText('De-escalate')] : []),
-        ]
+    const actions = [
+      'default',
+      nativeText('Open reminder'),
+      ...notificationButtons(alarm, confirming).flatMap((button) => [
+        button.action,
+        button.label,
+      ]),
+    ]
+    const body = notificationBody(alarm, confirming)
     const publication = remote.Notify(
       'Persistent',
       this.handles.replacement(replaceId, remote),
       this.icon,
       alarm.title,
-      confirming
-        ? nativeText('Mark this done?')
-        : escapeBody(
-            alarm.bodyTemplate === 'escalated'
-              ? alarm.baseBody
-                ? nativeText('{{body}} (escalated)', { body: alarm.baseBody })
-                : nativeText('Escalated')
-              : alarm.body,
-          ),
+      confirming ? body : escapeBody(body),
       actions,
       {
         'desktop-entry': new dbus.Variant('s', 'ca.persistent.desktop'),

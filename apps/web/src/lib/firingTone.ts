@@ -14,6 +14,17 @@ import {
 import { formatWhen, type TimeFormat } from './datetime.js'
 import { tr } from '../localization/i18n.js'
 
+/**
+ * A firing whose reminder is an Alarm, due and not snoozed: its device is ringing
+ * now. An escalation rings too, but already says so with its own Escalated status.
+ */
+export function isRingingAlarm(
+  reminder: Pick<Reminder, 'persistence'>,
+  occurrence: Pick<Occurrence, 'status'>,
+): boolean {
+  return reminder.persistence === 'ALARM' && occurrence.status === 'FIRED'
+}
+
 export interface FiringTone {
   /** A firing the reminder's current schedule no longer covers. */
   orphaned: boolean
@@ -27,7 +38,8 @@ export interface FiringTone {
 /**
  * How loudly a firing should present itself.
  *
- * Only an escalation is genuinely urgent, so only it gets a filled card. An
+ * Only a ringing firing, an escalation or an Alarm reminder that is due, is
+ * genuinely urgent, so only it gets a filled card: it is the one making noise. An
  * ordinary due reminder is outlined instead of a solid block of amber — it still
  * reads as needing attention without shouting, which matters when the whole point
  * of the app is that these stay on screen until confirmed. Firings with no
@@ -38,7 +50,10 @@ export function firingTone(
   occurrence: Occurrence,
 ): FiringTone {
   const orphaned = isOutsideReminderWindow(reminder, occurrence)
-  if (occurrence.status === 'ESCALATED') {
+  if (
+    occurrence.status === 'ESCALATED' ||
+    (!orphaned && isRingingAlarm(reminder, occurrence))
+  ) {
     return {
       orphaned,
       color: 'danger',

@@ -51,6 +51,25 @@ export function isGoogleSignIn(value: string): boolean {
   }
 }
 
+/** Sign in with Apple's popup, which posts its result back to the page that opened it. */
+export function isAppleSignIn(value: string): boolean {
+  try {
+    const url = new URL(value)
+    return (
+      url.origin === 'https://appleid.apple.com' &&
+      !url.username &&
+      !url.password
+    )
+  } catch {
+    return false
+  }
+}
+
+/** A sign-in provider's own pages, which stay in the managed sign-in views. */
+export function isProviderSignIn(value: string): boolean {
+  return isGoogleSignIn(value) || isAppleSignIn(value)
+}
+
 /**
  * The one page of the app's own origin that a trusted click may open in the system browser:
  * Settings at the "Download my data" section, because only a browser can save the export (A2).
@@ -71,7 +90,7 @@ export function isExportPage(value: string, server: string): boolean {
   }
 }
 
-/** Keep app and Google authentication navigation in the managed views. */
+/** Keep app and sign-in provider navigation in the managed views. */
 export function externalLinkIntent(
   trusted: boolean,
   href: string,
@@ -80,6 +99,6 @@ export function externalLinkIntent(
   if (!trusted || !isExternalUrl(href)) return null
   if (isExportPage(href, server)) return href
   const origin = new URL(href).origin
-  if (origin === server || origin === 'https://accounts.google.com') return null
+  if (origin === server || isProviderSignIn(href)) return null
   return href
 }

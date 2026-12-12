@@ -59,6 +59,7 @@ function fixture() {
       return true
     },
     error: (message) => errors.push(message),
+    deliveryFailed: () => 'delivery failed',
   }
   const engine = new NotificationEngine(surface, () => time)
   return {
@@ -100,6 +101,37 @@ test('shared projection selects only due alarms, escalation wins independent of 
       activeProjection({ ...snapshot, alarms: [{ ...base, ...invalid }] }),
     )
   }
+})
+
+test('reminders with no due date, and their escalations, never reach the desktop notification center', () => {
+  const projection = activeProjection({
+    serverTime: new Date(200).toISOString(),
+    alarms: [
+      alarm('scheduled'),
+      alarm('loose', { unscheduled: true }),
+      alarm('loose::esc', { unscheduled: true, fireAtMs: 100 }),
+      alarm('older-server', { unscheduled: undefined }),
+    ],
+  })
+  assert.deepEqual([...projection.keys()].sort(), ['older-server', 'scheduled'])
+})
+
+test('the surface is told which reminders ring, and that none do after sign-out', async () => {
+  const f = fixture()
+  const ringing: string[][] = []
+  const engine = new NotificationEngine(
+    { ...f.surface, ringing: (titles) => ringing.push(titles) },
+    () => 0,
+  )
+  await engine.reconcile(
+    new Map([
+      ['quiet', alarm('quiet')],
+      ['loud', alarm('loud', { alarm: true, title: 'Insulin' })],
+    ]),
+  )
+  assert.deepEqual(ringing.at(-1), ['Insulin'])
+  await engine.reset()
+  assert.deepEqual(ringing.at(-1), [])
 })
 
 test('two occurrences of the same reminder remain independent and unchanged recovery is quiet', async () => {

@@ -4,7 +4,8 @@ import { contextBridge, ipcRenderer } from 'electron'
 if (process.isMainFrame) {
   observeExternalLinks(location.origin)
   contextBridge.exposeInMainWorld('persistentDesktop', {
-    platform: 'linux',
+    // Sandboxed preloads still see the OS; the page tells Linux and macOS apart by this.
+    platform: process.platform === 'darwin' ? 'macos' : 'linux',
     postMessage: (message: unknown) =>
       ipcRenderer.send('persistent:host', message),
     addEventListener: (

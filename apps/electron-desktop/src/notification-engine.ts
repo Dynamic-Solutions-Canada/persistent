@@ -11,9 +11,13 @@ export interface NotificationSurface {
   ): Promise<number>
   close(id: number): Promise<void>
   audio(active: boolean): void
+  /** The titles of the reminders ringing now, newest last; empty when none ring. */
+  ringing?(titles: string[]): void
   open(reminderId: string, snoozeOccurrenceId?: string): void
   write(id: string, action: 'ack' | 'silence'): Promise<boolean>
   error(message: string, kind?: 'action' | 'delivery'): void
+  /** What to say when the system's notification service fails, naming the system. */
+  deliveryFailed(): string
 }
 interface Tracked {
   alarm: PresentedAlarm
@@ -54,12 +58,7 @@ export class NotificationEngine {
       })
       .catch(() => {
         this.updateAudio()
-        this.surface.error(
-          nativeText(
-            'Linux notification delivery failed. Check the app log and notification service.',
-          ),
-          'delivery',
-        )
+        this.surface.error(this.surface.deliveryFailed(), 'delivery')
       })
     return this.queue
   }
@@ -70,6 +69,7 @@ export class NotificationEngine {
     const previous = [...this.entries.values()]
     this.entries.clear()
     this.surface.audio(false)
+    this.surface.ringing?.([])
     const closing = Promise.all(
       previous.map((entry) => this.surface.close(entry.notificationId)),
     )
@@ -249,8 +249,10 @@ export class NotificationEngine {
   }
 
   private updateAudio(): void {
-    this.surface.audio(
-      [...this.entries.values()].some((entry) => entry.alarm.alarm),
-    )
+    const ringing = [...this.entries.values()]
+      .filter((entry) => entry.alarm.alarm)
+      .map((entry) => entry.alarm.title)
+    this.surface.audio(ringing.length > 0)
+    this.surface.ringing?.(ringing)
   }
 }

@@ -29,6 +29,8 @@ import { useAuth } from '../auth/useAuth.js'
 import { apiFetch } from '../lib/apiClient.js'
 import { BrandMark } from '../components/BrandMark.js'
 import { GoogleSignInButton } from '../components/GoogleSignInButton.js'
+import { AppleSignInButton } from '../components/AppleSignInButton.js'
+import { canOfferAppleSignIn } from '../auth/appleSignInAvailable.js'
 
 /**
  * @param intro Replaces the tagline when sign-in serves a specific purpose, such
@@ -143,6 +145,15 @@ export function SignInPage({ intro }: { intro?: string } = {}) {
               <Box sx={{ mb: 1.5, display: 'flex', justifyContent: 'center' }}>
                 <GoogleSignInButton
                   clientId={config.googleClientId}
+                  onError={setError}
+                />
+              </Box>
+            )}
+            {config?.apple && canOfferAppleSignIn() && (
+              <Box sx={{ mb: 1.5 }}>
+                <AppleSignInButton
+                  serviceId={config.apple.serviceId}
+                  redirectUri={config.apple.redirectUri}
                   onError={setError}
                 />
               </Box>

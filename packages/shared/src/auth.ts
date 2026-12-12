@@ -91,6 +91,14 @@ export const authConfigSchema = z.object({
    * off. Optional so an older server's config still parses.
    */
   moveTo: z.string().nullable().optional(),
+  /**
+   * Sign in with Apple's web settings, or null when the server has no Apple key. Optional
+   * so an older server's config still parses.
+   */
+  apple: z
+    .object({ serviceId: z.string(), redirectUri: z.string() })
+    .nullable()
+    .optional(),
 })
 export type AuthConfig = z.infer<typeof authConfigSchema>
 
@@ -100,6 +108,20 @@ export const googleLoginSchema = z.object({
   timeZone: z.string().max(64).optional(),
 })
 export type GoogleLoginInput = z.infer<typeof googleLoginSchema>
+
+/**
+ * What the web's Sign in with Apple popup hands back: the ID token, the one-time
+ * authorization code (exchanged for the token revoked on account deletion), and the
+ * name Apple shares only on the very first sign-in.
+ */
+export const appleLoginSchema = z.object({
+  idToken: z.string().min(1).max(8192),
+  code: z.string().min(1).max(1024).optional(),
+  givenName: z.string().trim().max(100).optional(),
+  familyName: z.string().trim().max(100).optional(),
+  timeZone: z.string().max(64).optional(),
+})
+export type AppleLoginInput = z.infer<typeof appleLoginSchema>
 
 // --- Passkeys (WebAuthn) ---
 

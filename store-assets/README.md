@@ -84,8 +84,9 @@ to clean up the shot.
 
 For the escalation alarm, select Enjoy Dark and let its native appearance synchronize. Create
 one temporary synthetic reminder named "Check the oven", with body "Take the tray
-out, then turn the oven off.", When set to Now, persistence set to Persistent,
-and escalation set to one minute. Use the ordinary app/API flow and leave the
+out, then turn the oven off.", scheduled once for today at the current minute
+(a reminder with no due date cannot escalate), persistence set to Persistent, and
+escalation set to one minute. Use the ordinary app/API flow and leave the
 reminder unconfirmed until it actually escalates. Capture after the native launch
 animation settles, with Done, Snooze, and De-escalate visible. Verify there are no
 other app notification icons in the status bar. Then force-stop only the demo package

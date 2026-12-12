@@ -149,6 +149,25 @@ test('a note drops escalation rather than saving a promise nothing can keep', ()
   assert.equal(input.escalateEmailAfterMinutes, null)
 })
 
+test('a reminder with no due date saves as a plain notification, keeping the choices for later', () => {
+  const draft = form({
+    when: 'now',
+    persistence: 'ALARM',
+    escalate: true,
+    escalateAfterMinutes: '15',
+    escalateEmailEnabled: true,
+    escalateEmail: 'someone@example.com',
+  })
+  const input = toInput(draft)
+  assert.equal(input.persistence, 'PERSISTENT')
+  assert.equal(input.escalateAfterMinutes, null)
+  assert.equal(input.escalateAtTime, null)
+  assert.equal(input.escalateEmail, null)
+  assert.equal(input.escalateEmailAfterMinutes, null)
+  // Giving it a schedule brings the alarm back.
+  assert.equal(toInput({ ...draft, when: 'scheduled' }).persistence, 'ALARM')
+})
+
 test('a note has no end date — there is no run of firings to stop', () => {
   assert.equal(
     toInput(form({ when: 'never', endDate: '2026-12-31' })).endDate,

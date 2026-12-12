@@ -5,7 +5,11 @@ import {
   nativeText,
   onNativeLocaleChanged,
 } from './localization.js'
-/** Linux resident host. Native delivery consumes shared server projections; the hosted app owns management. */
+/**
+ * Resident tray host for Linux and macOS. Native delivery consumes shared server
+ * projections; the hosted app owns management. Everything that differs by
+ * operating system comes from `platform/`, so this file never branches on it.
+ */
 import {
   app,
   dialog,
@@ -18,12 +22,10 @@ import {
 } from 'electron'
 import { createHostLog } from './host-log.js'
 import { join, resolve } from 'node:path'
-import { homedir } from 'node:os'
 import { ProfileSession } from './profile-session.js'
 import { BackgroundClient } from './background-client.js'
 import { NotificationEngine } from './notification-engine.js'
-import { LinuxNotifications, statusNotifierAvailable } from './notifications.js'
-import { Autostart, SettingsStore } from './settings.js'
+import { SettingsStore } from './settings.js'
 import { HostedWindow } from './hosted-window.js'
 import {
   LEGACY_SERVER,
@@ -34,23 +36,27 @@ import {
   startupServer,
   validCarry,
 } from './session-move.js'
-import { KwinFlyoutPlacement } from './kwin-placement.js'
 import { activationAnchor } from './window-placement.js'
 import { RecoveryWindows } from './recovery-window.js'
 import { ResidentTray } from './resident-tray.js'
+import { ringingLabel } from './notification-content.js'
 import { HostSettings } from './host-settings.js'
 import { UpdateController } from './update-controller.js'
-import { findLinuxUpdate } from './release-check.js'
 import { downloadUpdate } from './update-download.js'
-import { installUpdate } from './update-install.js'
-import { installImage } from '../scripts/install.js'
+import { createHostPlatform, type HostPlatform } from './platform/index.js'
 
+const root = resolve(__dirname, '..')
+// The platform logs through this forwarder because the log needs the profile path it chooses.
+const platform = createHostPlatform(root, (message, error) =>
+  log(message, error),
+)
 app.setName('Persistent')
-app.setPath('userData', join(app.getPath('appData'), 'persistent-linux'))
-app.setDesktopName('ca.persistent.desktop.desktop')
+if (platform) {
+  app.setPath('userData', join(app.getPath('appData'), platform.profileFolder))
+  platform.prepareApp()
+}
 // Let Electron select the native backend. Explicit --ozone-platform remains
 // available for desktops that need X11/XWayland positioning compatibility.
-const root = resolve(__dirname, '..')
 const logDirectory = join(app.getPath('userData'), 'logs')
 // Launcher-owned output pipes can close while the resident process is still alive.
 const log = createHostLog(logDirectory)
@@ -58,19 +64,16 @@ const log = createHostLog(logDirectory)
 let hosted: HostedWindow | null = null
 let shutdown: (() => Promise<void>) | null = null
 let quitting = false
-if (process.platform !== 'linux') {
+if (!platform) {
   console.error(
-    'This application is the Linux host. Use apps/desktop for Windows.',
+    'This application is the Linux and macOS host. Use apps/desktop for Windows.',
   )
   app.exit(1)
 } else if (!app.requestSingleInstanceLock()) {
-  if (process.argv.includes('--install'))
-    dialog.showErrorBox(
-      nativeText('Persistent is running'),
-      nativeText('Quit Persistent before running the AppImage installer.'),
-    )
+  platform.anotherInstanceRunning()
   app.exit(0)
 } else {
+  const host = platform
   process.on('SIGTERM', () => app.quit())
   process.on('SIGINT', () => app.quit())
   app.on('second-instance', () => hosted?.show())
@@ -86,14 +89,12 @@ if (process.platform !== 'linux') {
   })
   void app
     .whenReady()
-    .then(start)
+    .then(() => start(host))
     .catch((error: unknown) => {
-      log('Linux host startup failed', error)
+      log(host.text.startFailedLog, error)
       dialog.showErrorBox(
         nativeText('Persistent could not start'),
-        nativeText(
-          'The Linux host could not initialize. Check its log folder under persistent-linux in your user configuration directory.',
-        ),
+        host.text.startFailed(),
       )
       quitting = true
       app.quit()
@@ -101,27 +102,8 @@ if (process.platform !== 'linux') {
 }
 
 /** Wire authenticated profile access, windows, native notifications, settings and process cleanup. */
-async function start(): Promise<void> {
-  if (process.argv.includes('--install')) {
-    if (!app.isPackaged || !process.env.APPIMAGE)
-      throw new Error(
-        'Run the AppImage with --install to install it for this user.',
-      )
-    const destination = await installImage(
-      process.env.APPIMAGE,
-      process.env.XDG_DATA_HOME || join(homedir(), '.local/share'),
-      process.arch,
-      join(process.resourcesPath, 'icon.png'),
-    )
-    app.relaunch({
-      execPath: destination,
-      args: process.argv
-        .slice(1)
-        .filter((argument) => argument !== '--install'),
-    })
-    app.quit()
-    return
-  }
+async function start(platform: HostPlatform): Promise<void> {
+  if (await platform.handleLaunch()) return
   const store = new SettingsStore(app.getPath('userData'), log)
   initializeNativeText(store.current.locale, app.getPreferredSystemLanguages())
   const profile = session.fromPartition('persist:persistent')
@@ -148,24 +130,11 @@ async function start(): Promise<void> {
     callback(false),
   )
   profile.setPermissionCheckHandler(() => false)
-  const ozone = app.commandLine.getSwitchValue('ozone-platform')
-  const wayland =
-    ozone === 'wayland' ||
-    (ozone !== 'x11' && Boolean(process.env.WAYLAND_DISPLAY))
-  const kwin =
-    wayland && /kde/i.test(process.env.XDG_CURRENT_DESKTOP ?? '')
-      ? new KwinFlyoutPlacement(app.getPath('userData'), log)
-      : undefined
-  const startup = new Autostart(
-    process.env.XDG_CONFIG_HOME || join(homedir(), '.config'),
-    process.env.APPIMAGE || process.execPath,
-    app.isPackaged ? [] : [app.getAppPath()],
-  )
   hosted = new HostedWindow(
     profile,
     store,
     root,
-    wayland,
+    platform.compositorPlaced,
     log,
     () => settings.send(),
     (action) => {
@@ -173,9 +142,10 @@ async function start(): Promise<void> {
         void settings.apply({ pinFlyout: !store.current.pinFlyout })
       else recovery.open()
     },
+    (window) => platform.hideFromTaskbar(window),
     (title, bounds) => {
       const current = store.current
-      kwin?.place({
+      platform.placeFlyout?.({
         title,
         placement: current.placement,
         anchor: bounds ? activationAnchor(bounds) : undefined,
@@ -188,15 +158,18 @@ async function start(): Promise<void> {
   )
   const window = hosted
   let clearingProfile = false
-  const canInstall = app.isPackaged && Boolean(process.env.APPIMAGE)
+  const updates = platform.updates
+  const canInstall = updates?.canInstall === true
   const publicFetch = (input: string, init?: RequestInit) =>
     net.fetch(input, init)
   const updater = new UpdateController({
     automatic: store.current.checkUpdatesAutomatically,
-    find: () => findLinuxUpdate(app.getVersion(), process.arch, publicFetch),
+    find: async () => (updates ? updates.find(app.getVersion()) : null),
     confirm: async (action, version) => {
-      if (!canInstall)
-        throw new Error('Install and run an AppImage to use in-app updates.')
+      if (!updates?.canInstall)
+        throw new Error(
+          updates?.cannotInstallMessage ?? 'Updates come from the app store.',
+        )
       return recovery.confirmUpdate(action, version)
     },
     download: (update, signal, progress) =>
@@ -208,11 +181,12 @@ async function start(): Promise<void> {
         progress,
       ),
     install: async (file, update) => {
-      await installUpdate(file, update, process.arch, process.env.APPIMAGE)
+      if (!updates) throw new Error('Updates come from the app store.')
+      await updates.install(file, update)
       if (!quitting) {
         app.relaunch({
           args: process.argv.slice(1),
-          ...(process.env.APPIMAGE ? { execPath: process.env.APPIMAGE } : {}),
+          ...(updates.relaunchPath ? { execPath: updates.relaunchPath } : {}),
         })
         app.quit()
       }
@@ -222,7 +196,11 @@ async function start(): Promise<void> {
   })
   const recovery = new RecoveryWindows({
     updater,
-    wayland,
+    platform: platform.id,
+    updates: platform.updates !== null,
+    compositorPlaced: platform.compositorPlaced,
+    hideFromTaskbar: (window) => platform.hideFromTaskbar(window),
+    trayAvailable: () => platform.trayAvailable(),
     root,
     version: app.getVersion(),
     logDirectory,
@@ -239,19 +217,23 @@ async function start(): Promise<void> {
       await window.load()
     },
   })
-  // The notification daemon cannot read Electron ASAR paths; give it a physical bundled icon.
-  const icon = app.isPackaged
-    ? join(process.resourcesPath, 'icon.png')
-    : join(root, 'resources/icon.png')
-  const notifications = new LinuxNotifications(icon, log)
+  const icon = platform.icon
+  const notifications = platform.notifications
+  // Filled once the menu exists; the engine names ringing reminders on it from then on.
+  const trayHolder: { tray?: ResidentTray } = {}
   const engine = new NotificationEngine({
     show: (alarm, id, confirming, audible) =>
       notifications.show(alarm, id, confirming, audible),
     close: (id) => notifications.close(id),
     audio: (active) => recovery.setAudio(active),
+    ringing: (titles) => {
+      if (platform.namesRingingInTray)
+        trayHolder.tray?.setTitle(ringingLabel(titles))
+    },
     open: (reminderId, occurrenceId) =>
       window.openReminder(reminderId, occurrenceId),
     write: (id, action) => client.write(id, action),
+    deliveryFailed: () => platform.text.deliveryFailed(),
     error: (message, kind) => {
       log(message)
       if (kind === 'action')
@@ -278,11 +260,23 @@ async function start(): Promise<void> {
     },
     engine,
   )
-  notifications.onAction = (id, action) => {
-    void engine.action(id, action)
-  }
+  notifications.onAction = (id, action) => engine.action(id, action)
   notifications.onClosed = (id, reason) => engine.closed(id, reason)
   notifications.onRestart = () => engine.daemonRestarted()
+  // A system that refuses this app's notifications turns them off once, with the reason.
+  notifications.onUnavailable = () => {
+    void settings
+      .apply({ notifications: false })
+      .then(() =>
+        dialog.showErrorBox(
+          platform.text.notificationsUnavailableTitle(),
+          platform.text.notificationsUnavailable(),
+        ),
+      )
+      .catch((error: unknown) =>
+        log('Could not turn notifications off after a refusal', error),
+      )
+  }
 
   /** Clear the complete private profile, including personal offline cache and pending writes. */
   async function clearSignIn(): Promise<void> {
@@ -338,19 +332,18 @@ async function start(): Promise<void> {
       return true
     } catch (error) {
       client.stop()
-      log('Linux notification registration failed', error)
+      log(platform.text.notificationsFailedLog, error)
       dialog.showErrorBox(
-        nativeText('Linux notifications unavailable'),
-        nativeText(
-          'Persistent needs a working desktop notification service with action support. Notifications remain off. Check your desktop session and app log, then try again.',
-        ),
+        platform.text.notificationsUnavailableTitle(),
+        platform.text.notificationsUnavailable(),
       )
       return false
     }
   }
   const settings = new HostSettings(
     store,
-    startup,
+    platform.id,
+    platform.startup,
     window,
     enableNotifications,
     log,
@@ -444,7 +437,7 @@ async function start(): Promise<void> {
     Menu.buildFromTemplate([
       {
         label: nativeText('Open Persistent'),
-        click: () => window.show(tray.getBounds()),
+        click: () => window.show(trayHolder.tray?.getBounds()),
       },
       {
         label: nativeText('Open in browser'),
@@ -465,30 +458,34 @@ async function start(): Promise<void> {
       { type: 'separator' },
       { label: nativeText('Exit'), click: () => app.quit() },
     ])
-  const tray = new ResidentTray(
+  const resident = new ResidentTray(
     icon,
+    platform.traySize,
     buildMenu(),
     (bounds) => window.toggle(bounds),
     log,
+    platform.watchTray ? () => platform.trayAvailable() : undefined,
+    platform.trayMenuOnSecondaryClick,
   )
+  trayHolder.tray = resident
   onNativeLocaleChanged(() => {
-    tray.setMenu(buildMenu())
+    resident.setMenu(buildMenu())
     window.syncChrome()
     recovery.syncLocale()
     void engine.refreshPresentation()
     client.resume()
   })
-  Menu.setApplicationMenu(null)
+  Menu.setApplicationMenu(platform.applicationMenu())
   shutdown = async () => {
     updater.stop()
     client.stop()
     await engine.reset()
     notifications.dispose()
     authentication.dispose()
-    tray.destroy()
+    resident.destroy()
     recovery.dispose()
     window.dispose()
-    await kwin?.dispose()
+    await platform.dispose()
   }
   if (store.current.notifications)
     store.save({
@@ -501,10 +498,7 @@ async function start(): Promise<void> {
   void window.load()
   // Always retain a launcher-accessible window. The first run is visible even without a tray extension.
   // Explicit autostart may hide only after a nonempty tray geometry is available; Wayland often supplies none.
-  if (
-    !process.argv.includes('--background') ||
-    !(await statusNotifierAvailable())
-  )
-    window.show(tray.getBounds())
-  log(`Linux host ready (${wayland ? 'Wayland' : 'X11'} window policy)`)
+  if (!platform.launchedInBackground() || !(await platform.trayAvailable()))
+    window.show(resident.getBounds())
+  log(platform.text.readyLog())
 }
