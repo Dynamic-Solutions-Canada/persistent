@@ -22,10 +22,22 @@ export interface NativeAppsPromotion {
   showLinux: boolean
 }
 
-/** Describe the useful companion app or apps without promoting the current host. */
+/**
+ * Describe the useful companion app or apps without promoting the current host.
+ * Null in the macOS app: Apple objects to promoting other mobile platforms, so there the
+ * other apps are listed only in Settings > Apps.
+ */
+export function getNativeAppsPromotion(
+  host: Exclude<NativeAppsPromoHost, 'macos'>,
+): NativeAppsPromotion
 export function getNativeAppsPromotion(
   host: NativeAppsPromoHost,
-): NativeAppsPromotion {
+): NativeAppsPromotion | null
+export function getNativeAppsPromotion(
+  host: NativeAppsPromoHost,
+): NativeAppsPromotion | null {
+  if (host === 'macos') return null
+
   if (host === 'android') {
     return {
       title: 'Persistent is available for Windows and Linux',
@@ -37,8 +49,8 @@ export function getNativeAppsPromotion(
     }
   }
 
-  // Desktop hosts promote Android. The macOS app is not listed until it is in the App Store.
-  if (host === 'windows' || host === 'linux' || host === 'macos') {
+  // The macOS app is not listed anywhere until it is in the App Store.
+  if (host === 'windows' || host === 'linux') {
     return {
       title: 'Get reliable alarms on Android',
       description:

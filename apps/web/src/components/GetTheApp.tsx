@@ -1,9 +1,9 @@
 /**
  * Nudges toward the native apps. The title-bar button is a web-only app chooser,
  * while one permanently dismissible banner adapts to its host: Android
- * promotes the desktop apps, both desktop hosts promote Android, and an
+ * promotes the desktop apps, the Windows and Linux hosts promote Android, and an
  * ordinary browser presents all three. This keeps the cross-device story visible without advertising the app the
- * user is already running.
+ * user is already running. The macOS app shows no banner (`appPromotion.ts`).
  */
 import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
@@ -65,6 +65,7 @@ export function NativeAppsPromoBanner() {
   if (hidden) return null
 
   const promotion = getNativeAppsPromotion(currentPromoHost())
+  if (!promotion) return null
   let icon = <DevicesRoundedIcon />
 
   if (!promotion.showAndroid) {

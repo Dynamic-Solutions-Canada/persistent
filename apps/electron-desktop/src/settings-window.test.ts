@@ -90,3 +90,42 @@ test('settings navigation preserves connection input; a late initial snapshot ca
     dom.window.close()
   }
 })
+
+test('only Linux shows the Android card; both systems keep Our other apps', async () => {
+  for (const platform of ['macos', 'linux'] as const) {
+    const dom = new JSDOM(
+      readFileSync(
+        new URL('../resources/connection.html', import.meta.url),
+        'utf8',
+      ),
+      { runScripts: 'outside-only' },
+    )
+    Object.defineProperty(dom.window, 'persistentLocal', {
+      value: {
+        request: async () => ({ platform, apps: [] }),
+        onSettings: () => {},
+      },
+    })
+    try {
+      for (const script of ['localization.js', 'connection.js'])
+        dom.window.eval(
+          readFileSync(
+            new URL(`../resources/${script}`, import.meta.url),
+            'utf8',
+          ),
+        )
+      await new Promise<void>((resolve) => setImmediate(resolve))
+      const document = dom.window.document
+      const card = document
+        .querySelector('[data-i18n-text="Alarms on Android work offline"]')!
+        .closest<HTMLElement>('.card')!
+      assert.equal(card.hidden, platform === 'macos')
+      assert.equal(
+        document.querySelector<HTMLElement>('[data-page=apps]')!.hidden,
+        false,
+      )
+    } finally {
+      dom.window.close()
+    }
+  }
+})

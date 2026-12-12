@@ -1,7 +1,8 @@
 /**
  * Notifications tab: how hard the reminder nags (notification vs alarm), the
  * re-sound interval, which tones it uses, where it sits in the Android shade, and
- * whether this person's Done asks to be confirmed. A reminder with no due date is
+ * whether this person's Done asks to be confirmed. Tones and shade are Android-only,
+ * so the macOS app leaves them out; an edit there keeps their values. A reminder with no due date is
  * always a notification, so it is offered no Alarm choice.
  * All of it describes a firing, so a note — which never has one — gets an
  * explanation instead.
@@ -21,6 +22,7 @@ import {
   type ShadeProminence,
 } from '@persistent/shared'
 import { DurationField } from '../../components/DurationField.js'
+import { desktopPlatform } from '../../native/desktopBridge.js'
 import { ReminderSoundsField } from './ReminderSoundsField.js'
 import { effectivePersistence, type FormState } from './formState.js'
 
@@ -95,38 +97,42 @@ export function NotificationsTab({
         </FormControl>
       )}
 
-      <ReminderSoundsField form={form} set={set} />
+      {desktopPlatform() !== 'macos' && (
+        <>
+          <ReminderSoundsField form={form} set={set} />
 
-      <FormControl>
-        <FormLabel>{tr('Your shade prominence')}</FormLabel>
-        <ChoiceRow>
-          {shadeProminenceLevels.map((p) => (
-            <ChoiceButton
-              key={p}
-              selected={form.shadeProminence === p}
-              onClick={() => set('shadeProminence', p)}
-            >
-              {tr(SHADE_PROMINENCE_LABELS[p])}
-            </ChoiceButton>
-          ))}
-        </ChoiceRow>
-        <Typography level="body-xs" sx={{ mt: 0.5 }}>
-          {tr('Only changes your notifications for this reminder.')}
-        </Typography>
-        <Typography level="body-xs" sx={{ mt: 0.5 }}>
-          {form.shadeProminence === 'MINIMIZED'
-            ? tr(
-                'Android only: tucks this reminder into the collapsed section at the bottom of the notification shade, with no pop-up banner. Visual only, it does not change the sound.',
-              )
-            : form.shadeProminence === 'NORMAL'
-              ? tr(
-                  'Android only: shows in the main notification shade and may pop up a banner. Visual only, it does not change the sound.',
-                )
-              : tr(
-                  'Android only: follows your device default (Settings). Controls where the notification sits in the shade, not the sound.',
-                )}
-        </Typography>
-      </FormControl>
+          <FormControl>
+            <FormLabel>{tr('Your shade prominence')}</FormLabel>
+            <ChoiceRow>
+              {shadeProminenceLevels.map((p) => (
+                <ChoiceButton
+                  key={p}
+                  selected={form.shadeProminence === p}
+                  onClick={() => set('shadeProminence', p)}
+                >
+                  {tr(SHADE_PROMINENCE_LABELS[p])}
+                </ChoiceButton>
+              ))}
+            </ChoiceRow>
+            <Typography level="body-xs" sx={{ mt: 0.5 }}>
+              {tr('Only changes your notifications for this reminder.')}
+            </Typography>
+            <Typography level="body-xs" sx={{ mt: 0.5 }}>
+              {form.shadeProminence === 'MINIMIZED'
+                ? tr(
+                    'Android only: tucks this reminder into the collapsed section at the bottom of the notification shade, with no pop-up banner. Visual only, it does not change the sound.',
+                  )
+                : form.shadeProminence === 'NORMAL'
+                  ? tr(
+                      'Android only: shows in the main notification shade and may pop up a banner. Visual only, it does not change the sound.',
+                    )
+                  : tr(
+                      'Android only: follows your device default (Settings). Controls where the notification sits in the shade, not the sound.',
+                    )}
+            </Typography>
+          </FormControl>
+        </>
+      )}
 
       {ownsDone && (
         <FormControl>
