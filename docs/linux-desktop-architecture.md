@@ -228,7 +228,12 @@ login helper gets its own sandbox. `scripts/build.mjs` renders the 1024 px icon 
 `assets/brand/icon-maskable.svg`. `npm run package:mas-dev` builds a sandboxed arm64
 copy signed with the Apple Development identity and no provisioning profile, for
 checking the sandbox on a developer Mac; it leaves out the identifier entitlements
-that would need one. `mac-app-store.yml` builds, signs, verifies and uploads, with
+that would need one. Electron's Info.plist carries vague microphone, camera and
+Bluetooth purpose strings; `extendInfo` replaces them with text saying the app uses
+none of these. They are replaced, not removed, because Chromium links those APIs and
+Apple checks for the strings. The microphone one can be seen: starting the alarm sound
+on an output device that also has an input makes macOS ask (observed in a VM,
+2026-12-12, unsandboxed build), and declining does not stop the sound. `mac-app-store.yml` builds, signs, verifies and uploads, with
 credentials set by `set-mac-ci-secrets.sh`.
 
 ## Verification record
