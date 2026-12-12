@@ -1,0 +1,172 @@
+name: Mac App Store
+
+# Build, sign and (optionally) upload the macOS app to App Store Connect as
+# ca.dynamicsolutions.persistent ("Persistent: Reminders That Nag", team G2YFY823CJ).
+#
+# Manual dispatch only, behind the CI gate, for the same reason as store-publish.yml:
+# a tag or a merge should not put a build in front of Apple that a human has not
+# chosen to send. `build` is the default: it builds, signs and verifies the package
+# and keeps it as a workflow artifact. `upload` also sends it to App Store Connect,
+# where it appears under TestFlight and can be attached to a version for review.
+# Submitting for review stays a step in App Store Connect.
+#
+# Credentials (apps/electron-desktop/set-mac-ci-secrets.sh sets them all):
+#   MAC_APP_DISTRIBUTION_P12        "Apple Distribution" certificate and key, base64 .p12
+#   MAC_INSTALLER_DISTRIBUTION_P12  "Mac Installer Distribution" certificate and key, base64 .p12
+#   MAC_CERTIFICATES_PASSWORD       the password both .p12 files were exported with
+#   MAC_APP_STORE_PROFILE           the Mac App Store provisioning profile, base64
+#   APP_STORE_CONNECT_KEY_ID        App Store Connect API key ID
+#   APP_STORE_CONNECT_ISSUER_ID     App Store Connect API issuer ID
+#   APP_STORE_CONNECT_API_KEY       the .p8 key's contents
+# and the MAC_CERTIFICATES_EXPIRES variable, which credential-expiry.yml watches.
+#
+# Every upload needs a build number App Store Connect has not seen, so the bundle's
+# CFBundleVersion is this workflow's run number; the marketing version is the
+# Electron package's own version.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'build = sign and verify only; upload = also send to App Store Connect'
+        required: true
+        default: build
+        type: choice
+        options: [build, upload]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-app-store
+  cancel-in-progress: false
+
+jobs:
+  # CI-4: publishing starts only once the gate passes for the same commit.
+  gate:
+    name: Gate
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: gate
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      KEYCHAIN: persistent-signing.keychain-db
+    steps:
+      - name: Check the signing credentials exist
+        env:
+          MODE: ${{ inputs.mode }}
+          MAC_APP_DISTRIBUTION_P12: ${{ secrets.MAC_APP_DISTRIBUTION_P12 }}
+          MAC_INSTALLER_DISTRIBUTION_P12: ${{ secrets.MAC_INSTALLER_DISTRIBUTION_P12 }}
+          MAC_CERTIFICATES_PASSWORD: ${{ secrets.MAC_CERTIFICATES_PASSWORD }}
+          MAC_APP_STORE_PROFILE: ${{ secrets.MAC_APP_STORE_PROFILE }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          set -euo pipefail
+          required=(MAC_APP_DISTRIBUTION_P12 MAC_INSTALLER_DISTRIBUTION_P12 MAC_CERTIFICATES_PASSWORD MAC_APP_STORE_PROFILE)
+          if [ "$MODE" = upload ]; then
+            required+=(APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY)
+          fi
+          missing=()
+          for name in "${required[@]}"; do [ -n "${!name}" ] || missing+=("$name"); done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing repository secrets: ${missing[*]}. Run apps/electron-desktop/set-mac-ci-secrets.sh."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run build --workspace @persistent/shared
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/electron-desktop/package-lock.json
+      - run: npm --prefix apps/electron-desktop ci
+
+      # A throwaway keychain holds the two certificates for this job only, and is
+      # deleted at the end whatever happens.
+      - name: Import the signing certificates and provisioning profile
+        env:
+          MAC_APP_DISTRIBUTION_P12: ${{ secrets.MAC_APP_DISTRIBUTION_P12 }}
+          MAC_INSTALLER_DISTRIBUTION_P12: ${{ secrets.MAC_INSTALLER_DISTRIBUTION_P12 }}
+          MAC_CERTIFICATES_PASSWORD: ${{ secrets.MAC_CERTIFICATES_PASSWORD }}
+          MAC_APP_STORE_PROFILE: ${{ secrets.MAC_APP_STORE_PROFILE }}
+        run: |
+          set -euo pipefail
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$password" "$KEYCHAIN"
+          for certificate in MAC_APP_DISTRIBUTION_P12 MAC_INSTALLER_DISTRIBUTION_P12; do
+            printf '%s' "${!certificate}" | base64 --decode > "$RUNNER_TEMP/$certificate.p12"
+            security import "$RUNNER_TEMP/$certificate.p12" -k "$KEYCHAIN" \
+              -P "$MAC_CERTIFICATES_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild
+            rm "$RUNNER_TEMP/$certificate.p12"
+          done
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          printf '%s' "$MAC_APP_STORE_PROFILE" | base64 --decode \
+            > apps/electron-desktop/build/embedded.provisionprofile
+          security find-identity -v "$KEYCHAIN" | sed -E 's/[0-9A-F]{40}/<hash>/'
+
+      - name: Build the Mac App Store package
+        env:
+          CSC_KEYCHAIN: ${{ env.KEYCHAIN }}
+        run: npm --prefix apps/electron-desktop run package:mas -- -c.buildVersion=${{ github.run_number }}
+
+      # electron-builder only logs a missing extra resource and carries on, so the
+      # notices (HYG-3, D-128) and the signatures are checked here before anything ships.
+      - name: Verify the package
+        working-directory: apps/electron-desktop/artifacts
+        run: |
+          set -euo pipefail
+          app=$(ls -d mas-universal/Persistent.app)
+          head -n 2 "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt" | grep -q '^THIRD-PARTY SOFTWARE NOTICES: ' || {
+            echo "::error::The package has no third-party notices file (HYG-3)."
+            exit 1
+          }
+          codesign --verify --deep --strict "$app"
+          codesign -d --entitlements - --xml "$app" | plutil -p - | grep -q 'com.apple.security.app-sandbox'
+          pkg=$(ls Persistent-MacAppStore-*.pkg)
+          pkgutil --check-signature "$pkg"
+          echo "PACKAGE=$PWD/$pkg" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: persistent-mac-app-store
+          path: ${{ env.PACKAGE }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload to App Store Connect
+        if: inputs.mode == 'upload'
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          set -euo pipefail
+          # altool reads the key from this folder by its ID.
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s' "$APP_STORE_CONNECT_API_KEY" \
+            > "$HOME/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          xcrun altool --upload-app --type macos --file "$PACKAGE" \
+            --apiKey "$APP_STORE_CONNECT_KEY_ID" --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+
+      - name: Remove the signing keychain and key
+        if: always()
+        run: |
+          security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+          rm -rf "$HOME/.appstoreconnect" apps/electron-desktop/build/embedded.provisionprofile

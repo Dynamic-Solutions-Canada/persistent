@@ -55,7 +55,7 @@ export default {
       output: 'apps/web/public/THIRD-PARTY-NOTICES.txt',
     },
     {
-      title: 'Persistent for Linux (AppImage)',
+      title: 'Persistent for Linux (AppImage) and macOS',
       packages: ['apps/electron-desktop', 'packages/shared'],
       output: 'apps/electron-desktop/THIRD-PARTY-NOTICES.txt',
     },

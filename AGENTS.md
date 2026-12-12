@@ -12,7 +12,7 @@ This repo follows the shared standards at https://github.com/Dynamic-Solutions-C
 - `apps/web` is the React PWA. It manages reminders and deliberately sends no notifications. Every native host shows it.
 - `apps/mobile` is the Capacitor (Android) wrapper of the built web app plus a custom native alarm plugin: the real persistence guarantee. See `docs/alarm-architecture.md`.
 - `apps/desktop` is the WinUI 3 (C#) Windows tray app showing the hosted PWA in a WebView2 flyout, with optional session-bound notifications built from the server-computed alarm projection, so it duplicates no reminder rules. See `docs/desktop-architecture.md`.
-- `apps/electron-desktop` is the Electron Linux tray host of the same UI and alarm projection, shipped only as an x64 and ARM64 AppImage. See `docs/linux-desktop-architecture.md`.
+- `apps/electron-desktop` is the Electron tray host of the same UI and alarm projection: shipped on Linux as an x64 and ARM64 AppImage, and being readied for the Mac App Store as a sandboxed menu-bar app (`.github/workflows/mac-app-store.yml`). See `docs/linux-desktop-architecture.md`.
 - `apps/api` also serves AI assistants: an OAuth 2.1 server and a remote MCP endpoint at `/mcp` whose tools reuse the routes' reminder operations, packaged for Claude Code in `.claude-plugin/` and `integrations/claude-plugin/`. See `docs/agent-access-architecture.md`.
 - `packages/shared` is the single source of truth for request and response shapes; never duplicate them elsewhere.
 

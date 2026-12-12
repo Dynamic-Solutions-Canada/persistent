@@ -196,6 +196,8 @@ async function start(platform: HostPlatform): Promise<void> {
   })
   const recovery = new RecoveryWindows({
     updater,
+    platform: platform.id,
+    updates: platform.updates !== null,
     compositorPlaced: platform.compositorPlaced,
     hideFromTaskbar: (window) => platform.hideFromTaskbar(window),
     trayAvailable: () => platform.trayAvailable(),

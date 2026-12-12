@@ -219,6 +219,18 @@ come from `notification-content.ts` on both systems. What the notification cente
 does with them, and what that means for the guarantee, is in
 [notification behaviour §5c](notification-behavior.md#5c-macos-app-notification-center-persistent-style).
 
+The Mac App Store package is electron-builder's `mas` target (`npm run package:mas`,
+universal): bundle ID `ca.dynamicsolutions.persistent`, team `G2YFY823CJ`, macOS 26
+and later, `LSUIElement` (no Dock icon) and `NSUserNotificationAlertStyle` `alert`, so
+the Persistent alert style is the default. `build/entitlements.mas*.plist` grant the
+sandbox, outgoing network and the team's application group, and nothing else; the
+login helper gets its own sandbox. `scripts/build.mjs` renders the 1024 px icon from
+`assets/brand/icon-maskable.svg`. `npm run package:mas-dev` builds a sandboxed arm64
+copy signed with the Apple Development identity and no provisioning profile, for
+checking the sandbox on a developer Mac; it leaves out the identifier entitlements
+that would need one. `mac-app-store.yml` builds, signs, verifies and uploads, with
+credentials set by `set-mac-ci-secrets.sh`.
+
 ## Verification record
 
 The worktree's native smoke-test record is

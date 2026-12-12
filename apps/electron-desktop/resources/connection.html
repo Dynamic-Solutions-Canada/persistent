@@ -187,9 +187,19 @@
                         Clear saved sign-in
                     </button>
                     <p
+                        data-platform="linux"
                         data-i18n-text="Clearing removes this PC's saved session and offline copy, then reloads. Your account and reminders are untouched."
                     >
                         Clearing removes this PC's saved session and offline
+                        copy, then reloads. Your account and reminders are
+                        untouched.
+                    </p>
+                    <p
+                        data-platform="macos"
+                        hidden=""
+                        data-i18n-text="Clearing removes this Mac's saved session and offline copy, then reloads. Your account and reminders are untouched."
+                    >
+                        Clearing removes this Mac's saved session and offline
                         copy, then reloads. Your account and reminders are
                         untouched.
                     </p>
@@ -199,6 +209,7 @@
                         Alarms on Android work offline
                     </h2>
                     <p
+                        data-platform="linux"
                         data-i18n-text="Linux can keep reminders present and loop alarm audio while this PC is awake and Persistent is running. It catches up after reconnecting, but it cannot wake a sleeping or shut-down PC. Android can sound alarms without an internet connection."
                     >
                         Linux can keep reminders present and loop alarm audio
@@ -206,6 +217,17 @@
                         catches up after reconnecting, but it cannot wake a
                         sleeping or shut-down PC. Android can sound alarms
                         without an internet connection.
+                    </p>
+                    <p
+                        data-platform="macos"
+                        hidden=""
+                        data-i18n-text="This Mac keeps reminders present and loops alarm audio while it is awake and Persistent is running. It catches up after reconnecting, but it cannot wake a sleeping or shut-down Mac. Android can sound alarms without an internet connection."
+                    >
+                        This Mac keeps reminders present and loops alarm audio
+                        while it is awake and Persistent is running. It catches
+                        up after reconnecting, but it cannot wake a sleeping or
+                        shut-down Mac. Android can sound alarms without an
+                        internet connection.
                     </p>
                 </div>
             </section>
@@ -221,8 +243,18 @@
                 <div class="card identity">
                     <img src="app-icon.png" width="48" height="48" alt="" />
                     <div>
-                        <h2 data-i18n-text="Persistent for Linux">
+                        <h2
+                            data-platform="linux"
+                            data-i18n-text="Persistent for Linux"
+                        >
                             Persistent for Linux
+                        </h2>
+                        <h2
+                            data-platform="macos"
+                            hidden=""
+                            data-i18n-text="Persistent for Mac"
+                        >
+                            Persistent for Mac
                         </h2>
                         <p id="version"></p>
                         <p
@@ -233,7 +265,7 @@
                         </p>
                     </div>
                 </div>
-                <div class="card">
+                <div class="card" id="updates-card">
                     <h2 data-i18n-text="Updates">Updates</h2>
                     <p
                         id="update-status"

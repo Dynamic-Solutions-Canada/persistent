@@ -20,10 +20,15 @@ import {
   settingsCatalog,
 } from './settings-catalog.js'
 import type { UpdateController } from './update-controller.js'
+import type { HostPlatformId } from './platform/host-platform.js'
 import { updatePrompt } from './update-prompt.js'
 
 interface RecoveryOptions {
   updater: UpdateController
+  /** Which system's wording the settings page and dialogs use. */
+  platform: HostPlatformId
+  /** False where the store owns updates, so the page hides its updater. */
+  updates: boolean
   /** The compositor decides where windows open (Wayland); see HostPlatform. */
   compositorPlaced: boolean
   /** Keep the settings window off taskbars where the system needs to be asked. */
@@ -241,6 +246,8 @@ export class RecoveryWindows {
       localization: localizationSnapshot(),
       server: this.options.store.current.server,
       version: this.options.version,
+      platform: this.options.platform,
+      updates: this.options.updates,
       appTheme: this.options.store.current.appTheme,
       maximized: this.settings?.isMaximized() ?? false,
       update: this.options.updater.snapshot(),
@@ -396,9 +403,14 @@ export class RecoveryWindows {
     const result = await dialog.showMessageBox(this.settings!, {
       type: 'warning',
       title: nativeText('Clear saved sign-in?'),
-      message: nativeText(
-        'This clears saved sign-in, personal cached data and pending offline changes on this Linux app.',
-      ),
+      message:
+        this.options.platform === 'macos'
+          ? nativeText(
+              'This clears saved sign-in, personal cached data and pending offline changes on this Mac app.',
+            )
+          : nativeText(
+              'This clears saved sign-in, personal cached data and pending offline changes on this Linux app.',
+            ),
       buttons: [nativeText('Cancel'), nativeText('Clear saved sign-in')],
       defaultId: 0,
       cancelId: 0,
