@@ -30,7 +30,7 @@
     "@persistent/shared": "file:../../packages/shared",
     "@types/node": "24.19.4",
     "@types/ws": "8.18.2",
-    "electron": "45.6.1",
+    "electron": "45.6.2",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
