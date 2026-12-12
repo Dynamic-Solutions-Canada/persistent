@@ -84,7 +84,12 @@
         "LSUIElement": true,
         "NSUserNotificationAlertStyle": "alert",
         "ElectronTeamID": "G2YFY823CJ",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "Persistent never records audio. macOS can ask this when an alarm plays through a device that also has a microphone, such as a headset. You can choose Don't Allow.",
+        "NSAudioCaptureUsageDescription": "Persistent never records audio. You can choose Don't Allow.",
+        "NSCameraUsageDescription": "Persistent never uses the camera. You can choose Don't Allow.",
+        "NSBluetoothAlwaysUsageDescription": "Persistent does not connect to Bluetooth devices. You can choose Don't Allow.",
+        "NSBluetoothPeripheralUsageDescription": "Persistent does not connect to Bluetooth devices. You can choose Don't Allow."
       }
     },
     "mas": {
