@@ -19,7 +19,7 @@ up to v0.30.1 are earlier Android releases and are never moved or reused.
 
 ## Newest kits first
 
-Before bumping any version, in every lane, run `node /development/_standards/scripts/check-newest-kits.mjs` (KIT-6). It stops the release while a shared kit is behind its newest tag: take that tag first, as its own commit following the kit's release notes. Only when the maintainer asks to ship an urgent fix behind, add `--allow-behind "<reason>"` and repeat the reason in the report.
+Before bumping any version, in every lane, run `scripts/check-newest-kits.mjs` from the [app standards](https://github.com/Dynamic-Solutions-Canada/app-standards) on this repo, and stop while it reports a shared kit behind. KIT-6 there says how to take the new tag, and when a release may go out behind.
 
 ## Linux lane
 
