@@ -171,4 +171,7 @@ jobs:
       # Generates apps/mobile/ios/ from scratch, then builds and tests it. Unsigned: a Simulator
       # needs no certificate.
       - run: npm --prefix apps/mobile run prepare:ios
+      # On a fresh runner the first Simulator command starts the service behind it. Without this,
+      # xcodebuild asked before any device was registered and failed to find the iPhone.
+      - run: xcrun simctl list devices available
       - run: npm run test:ios
