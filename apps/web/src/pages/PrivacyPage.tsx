@@ -13,7 +13,7 @@ import Link from '@mui/joy/Link'
 // Also the contact address on the Play listing — Google verifies it routes.
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
-const LAST_UPDATED = '9 December 2026'
+const LAST_UPDATED = '12 December 2026'
 
 function Section({
   title,
@@ -54,11 +54,11 @@ export function PrivacyPage() {
         <Section title="What we collect">
           <Typography level="body-sm">
             <strong>Account.</strong> Your email address, which identifies your
-            account and receives sign-in codes. If you sign in with Google, the
-            name on your Google profile. Your time zone, so reminders notify you
-            at the local time you meant, and your preferred language for account
-            emails. There is no password; sign-in uses a one-time email code,
-            Google, or a passkey.
+            account and receives sign-in codes. If you sign in with Google or
+            Apple, the name they share with us. Your time zone, so reminders
+            notify you at the local time you meant, and your preferred language
+            for account emails. There is no password; sign-in uses a one-time
+            email code, Google, Apple, or a passkey.
           </Typography>
           <Typography level="body-sm">
             <strong>Your reminders.</strong> The title, details, schedule, and
@@ -165,6 +165,13 @@ export function PrivacyPage() {
           <Typography level="body-sm">
             <strong>Google Sign-In</strong> is used only if you choose it, and
             returns your email address and profile name.
+          </Typography>
+          <Typography level="body-sm">
+            <strong>Sign in with Apple</strong> is used only if you choose it.
+            Apple returns your email address, or a private relay address if you
+            hide yours, and your name the first time. We keep an identifier
+            Apple gives us for your account and a token that we use only to end
+            the connection when you delete your account.
           </Typography>
           <Typography level="body-sm">
             <strong>Escalation contacts you choose.</strong> If you set a
