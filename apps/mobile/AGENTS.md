@@ -5,6 +5,8 @@ plugin: where the hard alarm guarantee actually lives. Architecture is in
 [`docs/alarm-architecture.md`](../../docs/alarm-architecture.md); build, wireless
 adb and signing are in `README.md`.
 
+The iOS app is in development in `ios-plugin/` and `ios-tests/`: read [`docs/ios-architecture.md`](../../docs/ios-architecture.md) and check changes with `npm run test:ios` on a Mac (the CI job `iOS unit tests` runs it too). Everything below is about Android.
+
 ## Standards
 
 This shell follows the Capacitor rules of the shared Android stack index, https://github.com/Dynamic-Solutions-Canada/app-standards/blob/main/stacks/android.md, on top of the root file's web standards. Where this file differs, it says why.

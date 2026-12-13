@@ -142,6 +142,16 @@ The Android app loads the hosted page from `server.url` in `apps/mobile/capacito
 | `@capacitor/app`                | `resume`                                                        | none                  | `initNative()` (navigation drain and resync), `StartupDataGate.tsx` and `useAlarmReadiness.ts`                                                                    |
 | `@capacitor/push-notifications` | `registration`, `registrationError`, `pushNotificationReceived` | token, error, push    | `initFcm()`: stores the token in memory and posts it with the device locale to `/api/push/subscriptions`; a received push schedules a resync                      |
 
+### The iOS app
+
+The iOS app (not yet released, [iOS architecture](ios-architecture.md)) is the same Capacitor channel with a Swift `AlarmPlugin`. `isNative()` is true in both apps; `nativePlatform()` says which, and anything only one system has is decided by it. Session metadata reports `ios`/`ios`.
+
+- **Implemented:** `scheduleAll`, `cancel`, `cancelAll`, `silence`, the three `drainPending*` calls, `consumePendingNavigation`, `pendingNavigation`, `alarmReadiness`, `openPermissionSettings`, `openInBrowser`, `setSyncConfig` (the tones are ignored), `setLocale`, `setAppearance` (the mode, backgrounds and accents) and `readNotices`. Every other method rejects with `UNIMPLEMENTED`, which the page already handles.
+- **`alarmReadiness`** reports the Android-only grants as held; `exactAlarms` is the AlarmKit permission.
+- **`requestPermission({ grant })`**, iOS only, shows the system's question for `notifications` or `exactAlarms` and resolves once answered.
+- **`AppleSignIn`**, iOS only: `signIn()` resolves `{ idToken, code?, givenName?, familyName? }` and rejects with the code `CANCELLED` or `FAILED`. `AppleSignInButton.tsx` posts the result to the server.
+- **`Passkey` and `GoogleAuth`** are absent, so the page hides both (`canUsePasskeys()`, `canUseGoogleSignIn()`).
+
 ### Other Android plugins and channels
 
 - **`Update`** (direct flavor only): an empty plugin whose registration marks the `direct` build; it has no methods (the in-app APK installer and `REQUEST_INSTALL_PACKAGES` are retired). The page uses only the plugin's presence (`hasNativeUpdater()`) to show the direct-build migration notice (`DirectBuildMigrationNotice.tsx`, `AppUpdateInformation.tsx`); see "Legacy Android update compatibility" in [data and event contract](data-event-contract.md).

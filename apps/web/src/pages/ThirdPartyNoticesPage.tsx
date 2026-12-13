@@ -2,7 +2,7 @@
  * The third-party notices (HYG-3), shown inside the app so every host, including
  * the Android WebView, keeps its own navigation around them. The web app's text is
  * the generated `/THIRD-PARTY-NOTICES.txt` (devkit-notices), fetched as served. In
- * the Android app the shell's own notices, bundled in the APK, follow it; an older
+ * the Android and iOS apps the shell's own notices, bundled with it, follow; an older
  * shell without `readNotices` simply shows the web list.
  */
 import { useTranslation } from 'react-i18next'
@@ -19,8 +19,8 @@ import { AlarmPlugin, isNative } from '../native/alarmBridge.js'
 /** Where devkit-notices writes the web app's file; Vite serves `public/` at the root. */
 const THIRD_PARTY_NOTICES_FILE = '/THIRD-PARTY-NOTICES.txt'
 
-/** The Android shell's notices, or null off Android and on shells without `readNotices`. */
-async function readAndroidNotices(): Promise<string | null> {
+/** The native shell's notices, or null elsewhere and on shells without `readNotices`. */
+async function readShellNotices(): Promise<string | null> {
   if (!isNative()) return null
   try {
     return (await AlarmPlugin.readNotices()).text
@@ -51,7 +51,7 @@ function NoticesText({ text }: { text: string }) {
 
 type NoticesState =
   | { status: 'loading' }
-  | { status: 'ready'; text: string; androidText: string | null }
+  | { status: 'ready'; text: string; shellText: string | null }
   | { status: 'failed' }
 
 export function ThirdPartyNoticesPage() {
@@ -72,7 +72,7 @@ export function ThirdPartyNoticesPage() {
         setState({
           status: 'ready',
           text,
-          androidText: await readAndroidNotices(),
+          shellText: await readShellNotices(),
         })
       } catch {
         if (!controller.signal.aborted) setState({ status: 'failed' })
@@ -94,8 +94,8 @@ export function ThirdPartyNoticesPage() {
           </Alert>
         )}
         {state.status === 'ready' && <NoticesText text={state.text} />}
-        {state.status === 'ready' && state.androidText && (
-          <NoticesText text={state.androidText} />
+        {state.status === 'ready' && state.shellText && (
+          <NoticesText text={state.shellText} />
         )}
       </Stack>
     </Box>

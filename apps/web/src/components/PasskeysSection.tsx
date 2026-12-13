@@ -26,6 +26,7 @@ import { extractErrorMessage } from '../localization/errorMessage.js'
 import { apiFetch } from '../lib/apiClient.js'
 import { formatDate } from '../lib/datetime.js'
 import { passkeyRegister } from '../native/passkeyClient.js'
+import { canUsePasskeys } from '../native/alarmBridge.js'
 import {
   describePasskey,
   type PasskeyVisualKind,
@@ -92,6 +93,9 @@ export function PasskeysSection() {
   })
 
   const list = passkeys.data?.passkeys ?? []
+  // Where a passkey can't be made or used, only existing ones are worth showing.
+  const canAdd = canUsePasskeys()
+  if (!canAdd && list.length === 0) return null
 
   return (
     <Stack spacing={1.5}>
@@ -168,15 +172,17 @@ export function PasskeysSection() {
         <Alert color="danger">{tr("Couldn't load passkeys.")}</Alert>
       )}
 
-      <Button
-        variant="outlined"
-        startDecorator={<KeyRoundedIcon />}
-        loading={add.isPending}
-        onClick={() => add.mutate()}
-        sx={{ alignSelf: 'flex-start', mt: 0.5 }}
-      >
-        {tr('Add a passkey')}
-      </Button>
+      {canAdd && (
+        <Button
+          variant="outlined"
+          startDecorator={<KeyRoundedIcon />}
+          loading={add.isPending}
+          onClick={() => add.mutate()}
+          sx={{ alignSelf: 'flex-start', mt: 0.5 }}
+        >
+          {tr('Add a passkey')}
+        </Button>
+      )}
     </Stack>
   )
 }

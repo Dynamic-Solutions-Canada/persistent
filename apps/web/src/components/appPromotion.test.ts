@@ -46,4 +46,5 @@ test('Linux promotes the Android companion without advertising its own download'
 
 test('the macOS app shows no banner; Settings > Apps still lists the other apps', () => {
   assert.equal(getNativeAppsPromotion('macos'), null)
+  assert.equal(getNativeAppsPromotion('ios'), null)
 })

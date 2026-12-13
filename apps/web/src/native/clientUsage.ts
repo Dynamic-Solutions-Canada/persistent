@@ -2,18 +2,18 @@
 import type { ClientUsage, DesktopPlatform } from '@persistent/shared'
 import { apiFetch } from '../lib/apiClient.js'
 import { App } from '@capacitor/app'
-import { isNative } from './alarmBridge.js'
+import { nativePlatform, type NativePlatform } from './alarmBridge.js'
 import { isDesktopHost, desktopPlatform } from './desktopBridge.js'
 
 /** Prefer native bridge identity; browser/PWA distinction is the current display mode. */
 export function classifyClient(
-  native: boolean,
+  native: NativePlatform | null,
   desktop: boolean,
   standalone: boolean,
   userAgent: string,
   hostPlatform: DesktopPlatform = 'windows',
 ): Pick<ClientUsage, 'app' | 'platform'> {
-  if (native) return { app: 'android', platform: 'android' }
+  if (native) return { app: native, platform: native }
   if (desktop) return { app: hostPlatform, platform: hostPlatform }
 
   let platform: ClientUsage['platform'] = 'unknown'
@@ -35,7 +35,7 @@ export async function collectClientUsage(
 ): Promise<ClientUsage> {
   signal?.throwIfAborted()
   let nativeVersion: string | null = null
-  if (identity.app === 'android') {
+  if (identity.app === 'android' || identity.app === 'ios') {
     try {
       nativeVersion = (await readNativeInfo()).version || null
     } catch {
@@ -54,7 +54,7 @@ export async function reportClientUsage(signal?: AbortSignal): Promise<void> {
     window.matchMedia('(display-mode: standalone)').matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   const identity = classifyClient(
-    isNative(),
+    nativePlatform(),
     isDesktopHost(),
     standalone,
     navigator.userAgent,

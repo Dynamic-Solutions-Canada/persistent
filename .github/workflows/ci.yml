@@ -146,3 +146,29 @@ jobs:
       - run: npm run lint:android
       # Every variant's notices: strict licences and full runtime-classpath coverage (HYG-3).
       - run: npm run check:android-notices
+
+  ios-tests:
+    name: iOS unit tests
+    runs-on: macos-26 # AlarmKit needs the iOS 26 SDK
+    timeout-minutes: 45 # booting the first Simulator and a cold Swift build take most of it
+    env:
+      # The image holds several Xcodes and its default moves (PLAT-16).
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          submodules: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The root install also has the renderer that draws the app icon.
+      - run: npm ci
+      - run: npm --prefix apps/mobile ci
+      # Generates apps/mobile/ios/ from scratch, then builds and tests it. Unsigned: a Simulator
+      # needs no certificate.
+      - run: npm --prefix apps/mobile run prepare:ios
+      - run: npm run test:ios

@@ -10,6 +10,14 @@ test('accepts native FCM registrations', () => {
   )
 })
 
+test('accepts both kinds of iOS registration', () => {
+  for (const kind of ['APNS', 'APNS_SANDBOX'])
+    assert.equal(
+      registerSubscriptionSchema.safeParse({ kind, token: 'ab12' }).success,
+      true,
+    )
+})
+
 test('rejects retired browser push registrations', () => {
   assert.equal(
     registerSubscriptionSchema.safeParse({

@@ -60,7 +60,17 @@ test('a genuine identity token yields the subject and a lower-cased verified ema
     subject: '001234.apple-subject',
     email: 'someone@privaterelay.appleid.com',
     emailVerified: true,
+    fromApp: false,
   })
+})
+
+test('a token issued to the iOS app is accepted and marked as its own', async () => {
+  const identity = await verifyAppleIdToken(
+    await idToken({ email: 'a@example.com' }, 'ca.dynamicsolutions.persistent'),
+    config,
+    keys,
+  )
+  assert.equal(identity.fromApp, true)
 })
 
 test('a token for another audience or from another signer is refused', async () => {
@@ -92,7 +102,7 @@ test('the client secret is an ES256 JWT for Apple, from the team, about the Serv
   const key = await generateKeyPair('ES256', { extractable: true })
   const pem = await exportPKCS8(key.privateKey)
   const now = new Date('2026-12-11T12:00:00Z')
-  const secret = await appleClientSecret(config, now, () => pem)
+  const secret = await appleClientSecret(config, false, now, () => pem)
   assert.equal(decodeProtectedHeader(secret).kid, config.keyId)
   const { payload } = await jwtVerify(secret, key.publicKey, {
     issuer: config.teamId,
@@ -123,6 +133,7 @@ test('code exchange and revocation post the expected forms and surface refusals'
 
   const token = await exchangeAppleCode(
     'one-time-code',
+    false,
     withKey,
     respond(200, { refresh_token: 'r-token' }),
   )
@@ -132,12 +143,35 @@ test('code exchange and revocation post the expected forms and surface refusals'
   assert.equal(calls[0]!.form.get('client_id'), config.serviceId)
   assert.ok(calls[0]!.form.get('client_secret'))
 
-  await revokeAppleToken('r-token', withKey, respond(200, {}))
+  await revokeAppleToken('r-token', false, withKey, respond(200, {}))
   assert.equal(calls[1]!.url, 'https://appleid.apple.com/auth/revoke')
   assert.equal(calls[1]!.form.get('token_type_hint'), 'refresh_token')
 
-  await assert.rejects(
-    exchangeAppleCode('bad', withKey, respond(400, { error: 'invalid_grant' })),
+  // The app's own client, and no Return URL: Apple refuses its code otherwise.
+  await exchangeAppleCode(
+    'app-code',
+    true,
+    withKey,
+    respond(200, { refresh_token: 'app-token' }),
   )
-  await assert.rejects(revokeAppleToken('r', withKey, respond(500, {})))
+  assert.equal(
+    calls[2]!.form.get('client_id'),
+    'ca.dynamicsolutions.persistent',
+  )
+  assert.equal(calls[2]!.form.has('redirect_uri'), false)
+  await revokeAppleToken('app-token', true, withKey, respond(200, {}))
+  assert.equal(
+    calls[3]!.form.get('client_id'),
+    'ca.dynamicsolutions.persistent',
+  )
+
+  await assert.rejects(
+    exchangeAppleCode(
+      'bad',
+      false,
+      withKey,
+      respond(400, { error: 'invalid_grant' }),
+    ),
+  )
+  await assert.rejects(revokeAppleToken('r', false, withKey, respond(500, {})))
 })

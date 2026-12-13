@@ -12,7 +12,7 @@ export const WINDOWS_STORE_URL =
 export { APP_PROMO_DISMISSED_KEY } from '../lib/deviceStorage.js'
 
 export type NativeAppsPromoHost =
-  'android' | 'windows' | 'linux' | 'macos' | 'web'
+  'android' | 'ios' | 'windows' | 'linux' | 'macos' | 'web'
 
 export interface NativeAppsPromotion {
   title: string
@@ -24,11 +24,11 @@ export interface NativeAppsPromotion {
 
 /**
  * Describe the useful companion app or apps without promoting the current host.
- * Null in the macOS app: Apple objects to promoting other mobile platforms, so there the
- * other apps are listed only in Settings > Apps.
+ * Null in the macOS and iOS apps: Apple objects to promoting other mobile platforms, so there
+ * the other apps are listed only in Settings > Apps.
  */
 export function getNativeAppsPromotion(
-  host: Exclude<NativeAppsPromoHost, 'macos'>,
+  host: Exclude<NativeAppsPromoHost, 'macos' | 'ios'>,
 ): NativeAppsPromotion
 export function getNativeAppsPromotion(
   host: NativeAppsPromoHost,
@@ -36,7 +36,7 @@ export function getNativeAppsPromotion(
 export function getNativeAppsPromotion(
   host: NativeAppsPromoHost,
 ): NativeAppsPromotion | null {
-  if (host === 'macos') return null
+  if (host === 'macos' || host === 'ios') return null
 
   if (host === 'android') {
     return {

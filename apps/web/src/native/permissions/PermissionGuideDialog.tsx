@@ -1,5 +1,5 @@
 /**
- * The permission guide wired to Android: live readiness (re-read on resume) and
+ * The permission guide wired to the native host: live readiness (re-read on resume) and
  * the real prompt and settings launches. See `PermissionGuideDialogContent`.
  */
 import { launchGrant } from './launchGrant.js'

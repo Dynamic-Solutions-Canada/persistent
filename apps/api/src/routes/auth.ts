@@ -248,7 +248,11 @@ authRouter.post('/apple', async (request, response) => {
   let refreshToken: string | null = null
   if (parsed.data.code) {
     try {
-      refreshToken = await exchangeAppleCode(parsed.data.code, appleConfig)
+      refreshToken = await exchangeAppleCode(
+        parsed.data.code,
+        identity.fromApp,
+        appleConfig,
+      )
     } catch (error) {
       logger.warn('Apple code exchange failed; sign-in continues', {
         userId: user.id,
@@ -257,9 +261,16 @@ authRouter.post('/apple', async (request, response) => {
     }
   }
   await prisma.appleSignIn.upsert({
-    where: { subject: identity.subject },
+    where: {
+      subject_fromApp: { subject: identity.subject, fromApp: identity.fromApp },
+    },
     update: { userId: user.id, ...(refreshToken ? { refreshToken } : {}) },
-    create: { userId: user.id, subject: identity.subject, refreshToken },
+    create: {
+      userId: user.id,
+      subject: identity.subject,
+      fromApp: identity.fromApp,
+      refreshToken,
+    },
   })
 
   await claimShareInvitations(user)
@@ -379,7 +390,7 @@ authRouter.delete('/me', async (request, response) => {
   // Read before the rows cascade away with the account; revoked once it is gone.
   const appleTokens = await prisma.appleSignIn.findMany({
     where: { userId, refreshToken: { not: null } },
-    select: { refreshToken: true },
+    select: { refreshToken: true, fromApp: true },
   })
 
   // EmailCode is keyed by email address, not userId, so it has no cascade —
@@ -419,9 +430,9 @@ authRouter.delete('/me', async (request, response) => {
   // Apple requires an app that offers Sign in with Apple to revoke its tokens when the
   // account is deleted. The account is already gone either way; a refusal is logged.
   if (appleConfig) {
-    for (const { refreshToken } of appleTokens) {
+    for (const { refreshToken, fromApp } of appleTokens) {
       if (!refreshToken) continue
-      await revokeAppleToken(refreshToken, appleConfig).catch(
+      await revokeAppleToken(refreshToken, fromApp, appleConfig).catch(
         (error: unknown) =>
           logger.warn('Apple token revocation failed after account deletion', {
             userId,

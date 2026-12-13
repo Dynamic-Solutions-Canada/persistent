@@ -56,6 +56,9 @@ enum OccurrenceStatus {
 
 enum PushKind {
   FCM
+  APNS
+  /// iOS builds run from Xcode, which use Apple's separate sandbox service.
+  APNS_SANDBOX
 }
 
 enum SharePermission {
@@ -420,14 +423,14 @@ model RecipientAlertState {
   @@index([snoozedUntil])
 }
 
-/// A registered native Android FCM target.
+/// A registered phone or tablet: FCM for Android, APNs for iOS.
 model PushSubscription {
   id           String   @id @default(cuid())
   userId       String
   kind         PushKind
   /// Last resolved device wording, used only for presentation.
   locale       String @default("en-US")
-  /// The FCM device token.
+  /// The service's device token.
   endpoint     String   @unique
   userAgent    String?
   createdAt    DateTime @default(now())
@@ -553,15 +556,19 @@ model OAuthToken {
 /// An Apple ID that has signed in to this account (Sign in with Apple). `subject` is
 /// Apple's stable user id for our team. `refreshToken` is kept only so account deletion
 /// can revoke it, as App Review requires (docs/auth-architecture.md); it is never sent
-/// to a client or exported, and it goes with the account.
+/// to a client or exported, and it goes with the account. One row each for the website and
+/// the iOS app, because Apple ties a refresh token to the client it was issued to.
 model AppleSignIn {
   id           String   @id @default(cuid())
   userId       String
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subject      String   @unique
+  subject      String
+  /// Signed in through the iOS app, not the website.
+  fromApp      Boolean  @default(false)
   refreshToken String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  @@unique([subject, fromApp])
   @@index([userId])
 }

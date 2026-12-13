@@ -4,30 +4,34 @@ import { classifyClient, collectClientUsage } from './clientUsage.js'
 import { clientUsageSchema } from '@persistent/shared'
 
 test('native bridges take precedence over WebView user agents and display mode', () => {
-  assert.deepEqual(classifyClient(true, false, false, 'Linux'), {
+  assert.deepEqual(classifyClient('android', false, false, 'Linux'), {
     app: 'android',
     platform: 'android',
   })
-  assert.deepEqual(classifyClient(false, true, true, 'Chrome Windows'), {
+  assert.deepEqual(classifyClient('ios', false, false, 'Macintosh'), {
+    app: 'ios',
+    platform: 'ios',
+  })
+  assert.deepEqual(classifyClient(null, true, true, 'Chrome Windows'), {
     app: 'windows',
     platform: 'windows',
   })
 })
 
 test('browser and PWA modes stay distinct and unsupported platforms stay unknown', () => {
-  assert.deepEqual(classifyClient(false, false, true, 'Android Linux'), {
+  assert.deepEqual(classifyClient(null, false, true, 'Android Linux'), {
     app: 'pwa',
     platform: 'android',
   })
-  assert.deepEqual(classifyClient(false, false, false, 'iPhone Mac OS X'), {
+  assert.deepEqual(classifyClient(null, false, false, 'iPhone Mac OS X'), {
     app: 'browser',
     platform: 'ios',
   })
-  assert.deepEqual(classifyClient(false, false, false, 'Macintosh'), {
+  assert.deepEqual(classifyClient(null, false, false, 'Macintosh'), {
     app: 'browser',
     platform: 'macos',
   })
-  assert.deepEqual(classifyClient(false, false, false, 'Unrecognized'), {
+  assert.deepEqual(classifyClient(null, false, false, 'Unrecognized'), {
     app: 'browser',
     platform: 'unknown',
   })
@@ -94,7 +98,7 @@ test('non-native sessions never invoke the native version bridge', async () => {
 })
 
 test('Linux native host identity is distinct from a Linux browser and validates against the shared contract', () => {
-  const identity = classifyClient(false, true, false, 'Linux', 'linux')
+  const identity = classifyClient(null, true, false, 'Linux', 'linux')
   assert.deepEqual(identity, { app: 'linux', platform: 'linux' })
   assert.equal(
     clientUsageSchema.safeParse({
@@ -107,7 +111,7 @@ test('Linux native host identity is distinct from a Linux browser and validates 
 })
 
 test('macOS native host identity validates against the shared contract', () => {
-  const identity = classifyClient(false, true, false, 'Macintosh', 'macos')
+  const identity = classifyClient(null, true, false, 'Macintosh', 'macos')
   assert.deepEqual(identity, { app: 'macos', platform: 'macos' })
   assert.equal(
     clientUsageSchema.safeParse({

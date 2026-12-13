@@ -1,5 +1,5 @@
 /**
- * The first-run permission guide on Android: after sign-in, walk through every
+ * The first-run permission guide in the Android and iOS apps: after sign-in, walk through every
  * missing alarm grant once, one at a time (see `PermissionGuideDialog`).
  *
  * It waits for startup data and for any other dialog (a notification deep link, the

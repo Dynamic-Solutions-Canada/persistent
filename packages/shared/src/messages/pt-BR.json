@@ -1150,5 +1150,20 @@
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "Você pode permitir que um assistente de IA, como Claude, Gemini ou ChatGPT, leia e gerencie seus lembretes. Adicione o Persistent no assistente com o endereço mostrado em Configurações > Conta (no Claude Code, instale o plugin do Persistent) e depois entre e escolha Permitir.",
   "An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "Um assistente vê tudo o que você vê, mas só altera lembretes que são apenas seus, nunca os compartilhados com você ou atribuídos a você. O que ele adiciona ou conclui aparece com o nome dele, e Desfazer conclusão reverte uma conclusão. Desconecte-o quando quiser em Configurações > Conta.",
   "Terms of service": "Termos de serviço",
-  "Connecting your assistant…": "Conectando seu assistente…"
+  "Connecting your assistant…": "Conectando seu assistente…",
+  "Reminders will not appear on this device.": "Os lembretes não aparecerão neste dispositivo.",
+  "Every reminder appears as a notification, and a nagging one comes back until you mark it done.": "Cada lembrete aparece como uma notificação, e os insistentes voltam até você marcá-los como concluídos.",
+  "Your device may ask whether Persistent can send notifications. If it does, choose Allow.": "Seu dispositivo pode perguntar se o Persistent pode enviar notificações. Se perguntar, escolha Permitir.",
+  "Settings > Notifications > Persistent": "Ajustes > Notificações > Persistent",
+  "Allow alarms": "Permitir alarmes",
+  "Alarms arrive as ordinary notifications, which silent mode or a Focus can hide.": "Os alarmes chegam como notificações comuns, que o modo silencioso ou um Foco pode ocultar.",
+  "This lets a reminder set as an alarm ring like the Clock app, even in silent mode or a Focus.": "Isso permite que um lembrete definido como alarme toque como o app Relógio, mesmo no modo silencioso ou com um Foco.",
+  "Your device may ask whether Persistent can schedule alarms. If it does, choose Allow.": "Seu dispositivo pode perguntar se o Persistent pode programar alarmes. Se perguntar, escolha Permitir.",
+  "On the next screen, turn on alarms for Persistent.": "Na próxima tela, ative os alarmes do Persistent.",
+  "Settings > Apps > Persistent": "Ajustes > Apps > Persistent",
+  "You can get updates through the App Store.": "Você pode receber atualizações pela App Store.",
+  "iOS app": "App para iOS",
+  "Allow notifications and alarms for Persistent. A reminder set as an alarm rings even in silent mode or a Focus. Stop ends that ring, and it rings again every few minutes until you mark it done. A nagging notification comes back after you swipe it away. iOS limits how many alerts an app can line up, so open Persistent now and then to keep them coming. Anything not allowed is listed at the top of the app.": "Permita notificações e alarmes para o Persistent. Um lembrete definido como alarme toca mesmo no modo silencioso ou com um Foco. Parar encerra esse toque, e ele toca de novo a cada poucos minutos até você marcá-lo como concluído. Uma notificação insistente volta depois de ser dispensada. O iOS limita quantos alertas um app pode preparar, então abra o Persistent de vez em quando para que continuem chegando. O que não estiver permitido aparece no topo do app.",
+  "Stop": "Parar",
+  "ios.alarm-permission": "O Persistent toca os lembretes que você define como alarmes, mesmo no modo silencioso ou com um Foco, até você marcá-los como concluídos."
 }

@@ -1,5 +1,5 @@
 /**
- * FCM subscription management for native Android devices. Tokens upsert by
+ * Push registrations of native devices: FCM for Android, APNs for iOS. Tokens upsert by
  * their unique value so re-registering never duplicates rows.
  */
 import { Router } from 'express'
@@ -33,12 +33,12 @@ pushRouter.post('/subscriptions', async (request, response) => {
     update: {
       userId,
       ...(parsed.data.locale ? { locale: parsed.data.locale } : {}),
-      kind: 'FCM',
+      kind: parsed.data.kind,
       userAgent: readUserAgent(request),
     },
     create: {
       userId,
-      kind: 'FCM',
+      kind: parsed.data.kind,
       endpoint,
       ...(parsed.data.locale ? { locale: parsed.data.locale } : {}),
       userAgent: readUserAgent(request),

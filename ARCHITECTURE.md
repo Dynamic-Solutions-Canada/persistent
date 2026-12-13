@@ -21,7 +21,7 @@ Undismissable notifications and repeating alarm sound while the app is closed ar
 - The **Windows and Linux apps** alert persistently while their tray process runs and the computer is awake, but cannot guarantee delivery through sleep or shutdown.
 - The **Android app** is where the real guarantee lives.
 
-Reminders fire offline through device-scheduled local alarms synced from the server, which is the source of truth; server push (FCM) is the cross-device, escalation and ad-hoc backup. Details: [alarm architecture](docs/alarm-architecture.md) and the user-facing guarantee in [notification behaviour](docs/notification-behavior.md).
+Reminders fire offline through device-scheduled local alarms synced from the server, which is the source of truth; server push (FCM, and APNs for the iOS app in development) is the cross-device, escalation and ad-hoc backup. Details: [alarm architecture](docs/alarm-architecture.md) and the user-facing guarantee in [notification behaviour](docs/notification-behavior.md).
 
 ## Auth
 

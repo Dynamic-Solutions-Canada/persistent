@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 test('server.url is the origin LaunchOrigin treats as the public address', async () => {
   // A dev override would replace the production address; this checks the shipping value.
   delete process.env.PERSISTENT_ANDROID_DEV_URL
+  delete process.env.PERSISTENT_IOS_DEV_URL
   const { default: config } = await import('../capacitor.config.ts')
 
   const kotlin = readFileSync(

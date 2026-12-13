@@ -73,7 +73,7 @@
   `broadcast(userId, …)` (`lib/realtime.ts`) so open clients refresh, and use the
   `dispatchToUser` / dismiss helpers so notifications stay in sync across devices.
   On reminder writes (which have no fire/dismiss payload) also call
-  `nudgeNativeSync(userId)`: an FCM-only `sync` so native devices re-pull
+  `nudgeNativeSync(userId)`: a push-only `sync` so native devices re-pull
   `/api/sync/occurrences`; open web clients converge over WS. A checklist
   tick needs it too: notification text is built from the firing's _unticked_ items
   (`notificationBody(reminder, checkedItemIds)`), so a tick makes an already-armed

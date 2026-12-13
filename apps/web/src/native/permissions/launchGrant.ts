@@ -1,11 +1,11 @@
 /**
- * Open the Android prompt or system screen that changes one alarm grant.
+ * Open the system prompt or system screen that changes one alarm grant.
  *
  * Only call this after the user has read the grant's explanation and pressed
  * Continue: it is the single place the app leaves for system settings.
  */
 import { PushNotifications } from '@capacitor/push-notifications'
-import { AlarmPlugin } from '../alarmBridge.js'
+import { AlarmPlugin, nativePlatform } from '../alarmBridge.js'
 import type { AlarmGrant, GrantRoute } from './alarmGrants.js'
 
 /** Capacitor's explicit answer from a host built before a method existed. */
@@ -53,7 +53,12 @@ export async function launchGrant(
   route: GrantRoute,
 ): Promise<boolean> {
   if (route === 'prompt') {
-    await PushNotifications.requestPermissions().catch(() => {})
+    // iOS asks through our plugin, which knows both of its grants.
+    await (
+      nativePlatform() === 'ios'
+        ? AlarmPlugin.requestPermission({ grant })
+        : PushNotifications.requestPermissions()
+    ).catch(() => {})
     return true
   }
 

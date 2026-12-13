@@ -31,6 +31,7 @@ import { BrandMark } from '../components/BrandMark.js'
 import { GoogleSignInButton } from '../components/GoogleSignInButton.js'
 import { AppleSignInButton } from '../components/AppleSignInButton.js'
 import { canOfferAppleSignIn } from '../auth/appleSignInAvailable.js'
+import { canUseGoogleSignIn, canUsePasskeys } from '../native/alarmBridge.js'
 
 /**
  * @param intro Replaces the tagline when sign-in serves a specific purpose, such
@@ -141,7 +142,7 @@ export function SignInPage({ intro }: { intro?: string } = {}) {
 
         {step === 'email' ? (
           <>
-            {config?.googleClientId && (
+            {config?.googleClientId && canUseGoogleSignIn() && (
               <Box sx={{ mb: 1.5, display: 'flex', justifyContent: 'center' }}>
                 <GoogleSignInButton
                   clientId={config.googleClientId}
@@ -158,16 +159,18 @@ export function SignInPage({ intro }: { intro?: string } = {}) {
                 />
               </Box>
             )}
-            <Button
-              variant="soft"
-              color="primary"
-              fullWidth
-              loading={passkeyBusy}
-              startDecorator={<KeyRoundedIcon />}
-              onClick={onPasskey}
-            >
-              {tr('Sign in with a passkey')}
-            </Button>
+            {canUsePasskeys() && (
+              <Button
+                variant="soft"
+                color="primary"
+                fullWidth
+                loading={passkeyBusy}
+                startDecorator={<KeyRoundedIcon />}
+                onClick={onPasskey}
+              >
+                {tr('Sign in with a passkey')}
+              </Button>
+            )}
 
             <Divider sx={{ my: 2 }}>
               <Typography level="body-xs" textColor="text.tertiary">

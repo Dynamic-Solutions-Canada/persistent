@@ -1150,5 +1150,20 @@
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "Claude、Gemini、ChatGPT などの AI アシスタントにリマインダーの閲覧と管理を許可できます。［設定］>［アカウント］に表示されるアドレスでアシスタントに Persistent を追加し（Claude Code では Persistent プラグインをインストール）、サインインして［許可］を選んでください。",
   "An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "アシスタントはあなたが見られるものをすべて見られますが、変更できるのはあなただけのリマインダーのみで、共有されたものや割り当てられたものは変更しません。追加や完了にはアシスタント名が表示され、［完了を取り消す］で完了を元に戻せます。［設定］>［アカウント］からいつでも接続を解除できます。",
   "Terms of service": "利用規約",
-  "Connecting your assistant…": "アシスタントに接続しています…"
+  "Connecting your assistant…": "アシスタントに接続しています…",
+  "Reminders will not appear on this device.": "このデバイスにリマインダーが表示されません。",
+  "Every reminder appears as a notification, and a nagging one comes back until you mark it done.": "すべてのリマインダーは通知として表示され、繰り返すものは完了にするまで戻ってきます。",
+  "Your device may ask whether Persistent can send notifications. If it does, choose Allow.": "Persistent に通知の送信を許可するか確認される場合があります。表示されたら「許可」を選んでください。",
+  "Settings > Notifications > Persistent": "設定 > 通知 > Persistent",
+  "Allow alarms": "アラームを許可",
+  "Alarms arrive as ordinary notifications, which silent mode or a Focus can hide.": "アラームは通常の通知として届き、消音モードや集中モードで気づかないことがあります。",
+  "This lets a reminder set as an alarm ring like the Clock app, even in silent mode or a Focus.": "アラームに設定したリマインダーが、消音モードや集中モードでも時計アプリのように鳴ります。",
+  "Your device may ask whether Persistent can schedule alarms. If it does, choose Allow.": "Persistent にアラームの設定を許可するか確認される場合があります。表示されたら「許可」を選んでください。",
+  "On the next screen, turn on alarms for Persistent.": "次の画面で、Persistent のアラームをオンにしてください。",
+  "Settings > Apps > Persistent": "設定 > アプリ > Persistent",
+  "You can get updates through the App Store.": "アップデートは App Store から入手できます。",
+  "iOS app": "iOS アプリ",
+  "Allow notifications and alarms for Persistent. A reminder set as an alarm rings even in silent mode or a Focus. Stop ends that ring, and it rings again every few minutes until you mark it done. A nagging notification comes back after you swipe it away. iOS limits how many alerts an app can line up, so open Persistent now and then to keep them coming. Anything not allowed is listed at the top of the app.": "Persistent の通知とアラームを許可してください。アラームに設定したリマインダーは、消音モードや集中モードでも鳴ります。「停止」でその回の音は止まりますが、完了にするまで数分ごとに再び鳴ります。繰り返す通知は、スワイプで消しても戻ってきます。iOS ではアプリが準備できる通知の数に上限があるため、届き続けるように時々 Persistent を開いてください。許可されていない項目はアプリの上部に表示されます。",
+  "Stop": "停止",
+  "ios.alarm-permission": "アラームに設定したリマインダーを、消音モードや集中モードでも、完了にするまで鳴らします。"
 }

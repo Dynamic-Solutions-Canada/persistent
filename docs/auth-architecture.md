@@ -172,14 +172,20 @@ audience the Services ID), requires a verified email, and upserts the user **by 
 exactly as Google does: an Apple ID sharing its real address joins the account already
 using it, and one hiding it behind a private-relay address gets an account of its own.
 
-The code is exchanged for a **refresh token**, stored on `AppleSignIn` (keyed by Apple's
-stable `subject`) for one purpose: account deletion revokes it, which App Review requires
+The iOS app shows the system's own sheet instead (`ios-plugin/AppleSignInPlugin.swift`),
+and the same endpoint takes its result. Those tokens are issued to the app's bundle ID,
+`ca.dynamicsolutions.persistent`, rather than the Services ID, so both audiences are
+accepted, and the app's code is exchanged without a Return URL.
+
+The code is exchanged for a **refresh token**, stored on `AppleSignIn` (one row per Apple
+`subject` and client, because a token can be revoked only as the client it was issued to)
+for one purpose: account deletion revokes it, which App Review requires
 of any app that offers Sign in with Apple. Calls to Apple's token and revoke endpoints
 authenticate with a five-minute ES256 client secret signed by the Sign in with Apple key.
 A refused exchange does not block sign-in; it is logged, and that sign-in has nothing to
 revoke. The token is never sent to a client or exported.
 
-The button is offered where Apple's popup can complete: the browser, and the macOS and
+The button is offered in the iOS app and where Apple's popup can complete: the browser, and the macOS and
 Linux apps, which allow `https://appleid.apple.com` as a sign-in popup beside Google's
 origin (`isProviderSignIn`). It is not offered in the Android app or the Windows app,
 whose flyout policy allows only Google's origin. Apple returns only to https Return URLs,

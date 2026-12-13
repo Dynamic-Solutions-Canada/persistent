@@ -8,7 +8,7 @@
 import { useTranslation } from 'react-i18next'
 import { Navigate } from 'react-router-dom'
 import { tr } from '../../localization/i18n.js'
-import { isNative } from '../../native/alarmBridge.js'
+import { nativePlatform } from '../../native/alarmBridge.js'
 import { DesktopSettings } from '../../native/desktop-settings/DesktopSettings.js'
 import { AndroidSoundsCard } from './AndroidSoundsCard.js'
 import { AndroidShadeCard } from './AndroidShadeCard.js'
@@ -26,7 +26,7 @@ export function DeviceSettingsPage() {
 
   return (
     <SettingsSubpage title={tr('This device')} subtitle={description}>
-      {isNative() && (
+      {nativePlatform() === 'android' && (
         <>
           <AndroidSoundsCard />
           <AndroidShadeCard />

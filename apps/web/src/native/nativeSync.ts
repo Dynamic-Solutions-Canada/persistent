@@ -1,6 +1,6 @@
 /**
- * Native sync: keep on-device exact alarms in step with the server. On the
- * native Android client this schedules the alarms that actually fire (offline,
+ * Native sync: keep on-device exact alarms in step with the server. In the
+ * Android and iOS apps this schedules the alarms that actually fire (offline,
  * full-screen, looping sound), drains acks the user made natively, and — for
  * live updates — re-syncs whenever a WS event says reminders/occurrences
  * changed, plus on app resume. No-op on the web.
@@ -21,7 +21,12 @@ import {
 import { getLocale } from '../localization/localeState.js'
 import { apiFetch } from '../lib/apiClient.js'
 import { subscribeWs } from '../lib/wsClient.js'
-import { AlarmPlugin, isNative, type ScheduledAlarm } from './alarmBridge.js'
+import {
+  AlarmPlugin,
+  isNative,
+  nativePlatform,
+  type ScheduledAlarm,
+} from './alarmBridge.js'
 import { navigateApp } from './navTo.js'
 import { SETTINGS_KEY } from '../lib/deviceStorage.js'
 
@@ -248,8 +253,12 @@ function scheduleResync(): void {
  * Firebase configured hard-crashes the app (a native error JS can't catch), so we
  * only register when the server reports FCM is set up — which means the operator
  * has provisioned Firebase and the APK ships google-services.json.
+ *
+ * Android only: the same plugin on iOS returns an APNs token, which the server would
+ * store as an FCM one and never reach.
  */
 async function initFcm(): Promise<void> {
+  if (nativePlatform() !== 'android') return
   let fcmEnabled: boolean
   try {
     fcmEnabled = (await apiFetch<PushConfig>('/api/push/config')).fcmEnabled
@@ -288,17 +297,9 @@ export async function initNative(): Promise<void> {
   await AlarmPlugin.setDefaultShadeProminence({
     minimized: defaultShadeMinimized(),
   }).catch(() => {})
-  await syncAlarms().catch(() => {})
-  // Autonomous background re-sync: the device keeps its own alarm schedule fresh
-  // from the server on a ~15-min cadence (and when connectivity returns) WITHOUT
-  // the WebView or a server push. This is what makes on-device alarms the trigger
-  // and server push mere insurance — a total push outage only staggers freshness,
-  // it never stops alarms from firing. Idempotent (KEEP), so this just ensures it.
-  await AlarmPlugin.ensureBackgroundSync().catch(() => {})
-  await initFcm().catch(() => {})
-  await consumePendingNavigation().catch(() => {})
-
-  // Live updates: react to the server's WS stream.
+  // Live updates: react to the server's WS stream. Subscribed before the first sync, which
+  // can take seconds to arm: a change made meanwhile would otherwise be missed until the
+  // next resume.
   subscribeWs((event) => {
     if (event.type === 'dismiss') {
       // Ack/snooze (from any device or the in-app Done button) clears the alarm:
@@ -331,6 +332,16 @@ export async function initNative(): Promise<void> {
       scheduleResync()
     }
   })
+  await syncAlarms().catch(() => {})
+  // Autonomous background re-sync: the device keeps its own alarm schedule fresh
+  // from the server on a ~15-min cadence (and when connectivity returns) WITHOUT
+  // the WebView or a server push. This is what makes on-device alarms the trigger
+  // and server push mere insurance — a total push outage only staggers freshness,
+  // it never stops alarms from firing. Idempotent (KEEP), so this just ensures it.
+  await AlarmPlugin.ensureBackgroundSync().catch(() => {})
+  await initFcm().catch(() => {})
+  await consumePendingNavigation().catch(() => {})
+
   // The reliable deep-link path: native pushes this the moment a tap parks a
   // target, whether or not the activity ever paused.
   void AlarmPlugin.addListener('pendingNavigation', () => {

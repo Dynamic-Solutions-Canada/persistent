@@ -1,5 +1,5 @@
 /**
- * The permission guide's dialog: explain one Android alarm grant at a time, then
+ * The permission guide's dialog: explain one alarm grant at a time, then
  * open the system screen that changes it only when the user presses Continue.
  *
  * Props-driven (readiness, re-check and launch come from the caller) so it renders
@@ -21,6 +21,7 @@ import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import { tr } from '../../localization/i18n.js'
 import { notify } from '../../lib/toast.js'
+import { nativePlatform } from '../alarmBridge.js'
 import { BackAwareModal } from '../../components/BackAwareModal.js'
 import {
   grantCopy,
@@ -192,8 +193,9 @@ function GuideStep({
   onCheckAgain: () => void
   onNotNow: () => void
 }) {
-  const copy = grantCopy(grant)
-  const route = routeFor(grant, state.promptTried.includes(grant))
+  const platform = nativePlatform()
+  const copy = grantCopy(grant, platform)
+  const route = routeFor(grant, state.promptTried.includes(grant), platform)
 
   return (
     <>

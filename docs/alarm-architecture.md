@@ -966,6 +966,9 @@ is a no-op instead of resurrecting a terminal occurrence.
 generated `app/build.gradle` applies the google-services plugin only when
 `google-services.json` is present, so the APK builds fine without it (FCM inert).
 
+The iOS app has its own backup through APNs, which wakes it to sync rather than carrying the
+alarm ([iOS architecture](ios-architecture.md), Push).
+
 ## Escalation
 
 A reminder may **escalate to an alarm** if unacknowledged — either N minutes

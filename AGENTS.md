@@ -29,7 +29,7 @@ The overview, subsystem documents and the list of where data lives are in `ARCHI
 - TypeScript everywhere with strict mode intact. `verbatimModuleSyntax` is on, so type-only imports use `import type`.
 - Non-trivial modules carry a short JSDoc header naming what they own and any non-obvious invariants.
 - Before setting up a checkout, changing the Prisma schema or `packages/shared`, or bumping devkit, read `.agents/guides/dev-environment.md`: the promo submodule, the shadow-database trap, and building the shared package before a lone test run.
-- Generated files are not edited by hand: a Claude Code hook (`scripts/hooks/README.md`) rejects edits under `apps/mobile/android/` and to files whose header says they are generated.
+- Generated files are not edited by hand: a Claude Code hook (`scripts/hooks/README.md`) rejects edits under `apps/mobile/android/` and `apps/mobile/ios/` and to files whose header says they are generated.
 
 ## Shared helpers (do not duplicate)
 
@@ -37,7 +37,7 @@ The overview, subsystem documents and the list of where data lives are in `ARCHI
 - API env: import `env` from `apps/api/src/lib/env.ts`; never read `process.env` in feature code.
 - Prisma: import `prisma` from `apps/api/src/lib/prisma.ts`; a script builds its own client with `createPrismaClient` from `apps/api/src/lib/prisma-client.ts`.
 - Realtime: `broadcast(userId, event)` from `apps/api/src/lib/realtime.ts`.
-- Push: `dispatchToUser(userId, payload)` from `apps/api/src/lib/delivery/`.
+- Push: `dispatchToUser(userId, payload)` from `apps/api/src/lib/delivery/` (FCM and APNs).
 - Email: `sendCloudflareEmail` from `apps/api/src/lib/cloudflare-email.ts`.
 - Web HTTP: `apiFetch` from `apps/web/src/lib/apiClient.ts`; never bare `fetch` for JSON.
 - Web realtime and caches: WebSocket events invalidate TanStack Query keys (`apps/web/src/lib/wsClient.ts`); components never poll.
@@ -47,18 +47,18 @@ The overview, subsystem documents and the list of where data lives are in `ARCHI
 
 The devkit-managed Compose stack is the complete development environment. Use the exact Node and npm versions in `package.json`.
 
-| Command                                                    | Proves                                                                                     | Does not prove                             |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
-| `npm run dev`                                              | Shared (watch), API and web run together                                                   | Anything native                            |
-| `npm run validate`                                         | Lint, tests, typecheck and Prisma schema validity; needs no database or `DATABASE_URL`     | Native Android, Windows or Linux behaviour |
-| `npm run db:migrate`                                       | Creates and applies Prisma migrations                                                      |                                            |
-| `npm run db:seed`                                          | Fills a dev account with reminders in every type and state (`-- --keep`, `-- --email=...`) |                                            |
-| `npm run build:linux`                                      | The Linux host builds under the pinned Node runtime                                        | Linux desktop runtime behaviour            |
-| `npm run test:desktop`, `test:android`, `test:integration` | Toolchain suites (.NET, Android SDK, a `_test` database), each a CI job                    |                                            |
-| `npm run verify:desktop`                                   | Full Windows Debug compile, including XAML                                                 | That the app starts                        |
-| `npm run install:desktop`                                  | Installs a dev-signed build on Windows: the only check that sees packaging and startup     | Store certification                        |
+| Command                                                                           | Proves                                                                                     | Does not prove                             |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `npm run dev`                                                                     | Shared (watch), API and web run together                                                   | Anything native                            |
+| `npm run validate`                                                                | Lint, tests, typecheck and Prisma schema validity; needs no database or `DATABASE_URL`     | Native Android, Windows or Linux behaviour |
+| `npm run db:migrate`                                                              | Creates and applies Prisma migrations                                                      |                                            |
+| `npm run db:seed`                                                                 | Fills a dev account with reminders in every type and state (`-- --keep`, `-- --email=...`) |                                            |
+| `npm run build:linux`                                                             | The Linux host builds under the pinned Node runtime                                        | Linux desktop runtime behaviour            |
+| `npm run test:desktop`, `test:android`, `test:integration`, `test:ios` (Mac only) | Toolchain suites (.NET, Android SDK, a `_test` database, Xcode), each a CI job             |                                            |
+| `npm run verify:desktop`                                                          | Full Windows Debug compile, including XAML                                                 | That the app starts                        |
+| `npm run install:desktop`                                                         | Installs a dev-signed build on Windows: the only check that sees packaging and startup     | Store certification                        |
 
-`npm test` is `devkit-test`: every `*.test.ts(x)` except `*.integration.test.ts` and `external/`. Kotlin and Java changes have their own compile check (`apps/mobile/AGENTS.md`), and the Windows app has its own plus a CI job (`apps/desktop/AGENTS.md`); neither is optional before finishing. Windows builds go through the shared build bridge from WSL: use the `desktop` skill. CI (`ci.yml`) runs `validate` and the three toolchain suites, and every publishing workflow calls it as its gate.
+`npm test` is `devkit-test`: every `*.test.ts(x)` except `*.integration.test.ts` and `external/`. Kotlin and Java changes have their own compile check (`apps/mobile/AGENTS.md`), and the Windows app has its own plus a CI job (`apps/desktop/AGENTS.md`); neither is optional before finishing. Windows builds go through the shared build bridge from WSL: use the `desktop` skill. CI (`ci.yml`) runs `validate` and the toolchain suites, and every publishing workflow calls it as its gate.
 
 ## Release
 
@@ -77,6 +77,7 @@ Only the `release` skill bumps the version (with notes in `release-notes/`) and 
 | `docs/alarm-architecture.md`                      | Changing the notification, alarm or escalation mechanism                     | `apps/api/src/lib/delivery`, `apps/mobile`                                                   |
 | `docs/notification-behavior.md`                   | Changing the user-facing done, silence or snooze guarantee                   | every surface                                                                                |
 | `docs/desktop-architecture.md`                    | Changing the Windows tray app                                                | `apps/desktop/**`                                                                            |
+| `docs/ios-architecture.md`                        | Changing the iOS app (in development, not released)                          | `apps/mobile/ios-plugin/**`, `apps/mobile/scripts/setup-ios.mjs`                             |
 | `docs/linux-desktop-architecture.md`              | Changing the Linux tray host                                                 | `apps/electron-desktop/**`                                                                   |
 | `docs/agent-access-architecture.md`               | Changing the OAuth server, MCP tools, consent page or connected apps         | `apps/api/src/lib/oauth/**`, `apps/api/src/lib/mcp/**`, `integrations/**`                    |
 | `docs/localization.md`                            | Changing copy, catalogs or locale handling                                   | `packages/shared/src/messages/**`, all UIs                                                   |

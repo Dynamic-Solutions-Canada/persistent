@@ -11,14 +11,16 @@ import type { CapacitorConfig } from '@capacitor/cli'
  *
  * webDir is the web build output; run the web build before `cap sync`.
  */
-// ADB reverse exposes the checkout on the phone's loopback interface. Restrict
+// ADB reverse exposes the checkout on the phone's loopback interface, and an iOS Simulator
+// shares the Mac's. Restrict
 // this build-time override to loopback so a dev test cannot expose HTTP sessions.
-const devUrl = process.env.PERSISTENT_ANDROID_DEV_URL
+const devUrl =
+  process.env.PERSISTENT_IOS_DEV_URL ?? process.env.PERSISTENT_ANDROID_DEV_URL
 if (devUrl) {
   const parsed = new URL(devUrl)
   if (!['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) {
     throw new Error(
-      'PERSISTENT_ANDROID_DEV_URL must use a loopback hostname (with adb reverse).',
+      'The development URL must use a loopback hostname (with adb reverse on Android).',
     )
   }
 }
@@ -32,6 +34,10 @@ const config: CapacitorConfig = {
     // loading it until it signs out (android-plugin/LaunchOrigin.kt).
     url: devUrl ?? 'https://persistent-reminders.app',
     cleartext: Boolean(devUrl?.startsWith('http:')),
+  },
+  ios: {
+    // Persistent's own delegate answers notification actions (ios-plugin/NotificationActions.swift).
+    handleApplicationNotifications: false,
   },
   android: {
     allowMixedContent: false,

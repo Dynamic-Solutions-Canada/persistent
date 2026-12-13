@@ -14,6 +14,9 @@
     "assemble:android": "cd android && ./gradlew --no-daemon --max-workers=${ANDROID_GRADLE_WORKERS:-2} --console=plain assembleDirectDebug",
     "assemble:release": "cd android && ./gradlew assembleDirectRelease",
     "bundle:play": "cd android && ./gradlew bundlePlayRelease",
+    "sync:ios": "cap sync ios && node scripts/setup-ios.mjs",
+    "prepare:ios": "npm run build:web && cap add ios && npm run sync:ios",
+    "test:ios": "npm run sync:ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -destination \"platform=iOS Simulator,name=${PERSISTENT_IOS_SIMULATOR:-iPhone 17}\" test",
     "prepare:android": "npm run build:web && npm run add:android && npm run setup:android && npm run sync",
     "verify:android": "npm run setup:android && cd android && ./gradlew --no-daemon --max-workers=${ANDROID_GRADLE_WORKERS:-2} --console=plain :app:compilePlayDebugKotlin :app:compilePlayDebugJavaWithJavac :app:compileDirectDebugKotlin :app:compileDirectDebugJavaWithJavac",
     "lint:android": "npm run setup:android && cd android && ./gradlew --no-daemon --max-workers=${ANDROID_GRADLE_WORKERS:-2} --console=plain :app:lintPlayDebug :app:lintDirectDebug",
@@ -24,6 +27,7 @@
     "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.1.2",
     "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "@capacitor/preferences": "8.0.1",
     "@capacitor/push-notifications": "8.1.3"
   },

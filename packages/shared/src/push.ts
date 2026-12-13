@@ -1,17 +1,18 @@
 /**
  * Native push subscription contracts. Browser notifications are unsupported;
- * FCM is the server backup for Android's on-device alarms.
+ * FCM (Android) and APNs (iOS) are the server's backup for the alarms a device arms.
  */
 import { z } from 'zod'
 import { localeSchema } from './locales.js'
 
-export const pushKinds = ['FCM'] as const
+/** An iOS build run from Xcode registers with Apple's separate sandbox service. */
+export const pushKinds = ['FCM', 'APNS', 'APNS_SANDBOX'] as const
 export const pushKindSchema = z.enum(pushKinds)
 export type PushKind = (typeof pushKinds)[number]
 
 /** Body for POST /api/push/subscriptions. */
 export const registerSubscriptionSchema = z.object({
-  kind: z.literal('FCM'),
+  kind: pushKindSchema,
   token: z.string().min(1).max(4096),
   locale: localeSchema.optional(),
 })

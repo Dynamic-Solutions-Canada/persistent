@@ -2,7 +2,8 @@
  * "Continue with Apple": Sign in with Apple JS in its popup mode. Apple's script opens
  * appleid.apple.com in a popup and resolves with the identity token, the one-time code
  * and, on the very first sign-in only, the person's name; all three go to
- * useAuth().loginWithApple. Shown only when the server reports Apple's settings, and
+ * useAuth().loginWithApple. The iOS app shows the system's own sheet instead, which returns
+ * the same three. Shown only when the server reports Apple's settings, and
  * only where a popup can reach Apple (`auth/appleSignInAvailable.ts`).
  */
 import { useTranslation } from 'react-i18next'
@@ -13,6 +14,7 @@ import AppleIcon from '@mui/icons-material/Apple'
 import { extractErrorMessage } from '../localization/errorMessage.js'
 import { useSettings } from '../settings/useSettings.js'
 import { useAuth } from '../auth/useAuth.js'
+import { AppleSignInNative, nativePlatform } from '../native/alarmBridge.js'
 
 interface AppleSignInResponse {
   authorization: { id_token: string; code?: string }
@@ -73,15 +75,24 @@ function loadAppleScript(language: string): Promise<AppleIdAuth> {
   return script
 }
 
-/** Apple's script rejects with `{ error: '<code>' }` rather than an Error. */
+/** Apple's script rejects with `{ error: '<code>' }`; the iOS app's plugin with `{ code }`. */
 function appleErrorCode(error: unknown): string | null {
-  if (typeof error !== 'object' || error === null || !('error' in error))
-    return null
-  return String((error as { error: unknown }).error)
+  if (typeof error !== 'object' || error === null) return null
+  if ('error' in error) return String(error.error)
+  if (
+    'code' in error &&
+    (error.code === 'CANCELLED' || error.code === 'FAILED')
+  )
+    return error.code
+  return null
 }
 
-/** A closed popup is the person changing their mind, not a failure. */
-const CANCELLED = ['popup_closed_by_user', 'user_cancelled_authorize']
+/** A closed popup or sheet is the person changing their mind, not a failure. */
+const CANCELLED = [
+  'popup_closed_by_user',
+  'user_cancelled_authorize',
+  'CANCELLED',
+]
 
 export function AppleSignInButton({
   serviceId,
@@ -100,6 +111,10 @@ export function AppleSignInButton({
   async function signIn() {
     setBusy(true)
     try {
+      if (nativePlatform() === 'ios') {
+        await loginWithApple(await AppleSignInNative.signIn())
+        return
+      }
       const apple = await loadAppleScript(appleLocale(locale))
       apple.auth.init({
         clientId: serviceId,

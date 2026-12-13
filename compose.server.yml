@@ -79,6 +79,8 @@ services:
       APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
       APPLE_SIGN_IN_KEY_ID: ${APPLE_SIGN_IN_KEY_ID:-}
       APPLE_SIGN_IN_KEY_FILE: ${APPLE_SIGN_IN_KEY_FILE:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_KEY_FILE: ${APNS_KEY_FILE:-}
       # Self-hosted Umami for web browsers only; both empty -> no tracker.
       UMAMI_SCRIPT_URL: ${UMAMI_SCRIPT_URL:-}
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
@@ -109,7 +111,8 @@ services:
     # FCM_SERVICE_ACCOUNT_FILE in .env at the in-container path on the right.
     # The Sign in with Apple key lives in its own folder, so the mount works before
     # the key exists (a missing single-file source would become a directory). Point
-    # APPLE_SIGN_IN_KEY_FILE at /run/secrets/apple/<the .p8 file name>.
+    # APPLE_SIGN_IN_KEY_FILE, and APNS_KEY_FILE for the push key, at
+    # /run/secrets/apple/<the .p8 file name>.
     volumes:
       - ./.secrets/fcm-service-account.json:/run/secrets/fcm-service-account.json:ro
       - ./.secrets/apple:/run/secrets/apple:ro

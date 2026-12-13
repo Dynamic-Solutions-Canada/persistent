@@ -1,8 +1,9 @@
 /**
- * Bridge to the native Android AlarmPlugin (Kotlin), which schedules on-device
- * exact alarms that fire offline and show an ongoing/full-screen notification.
+ * Bridge to the native AlarmPlugin: Kotlin on Android, Swift on iOS. Both schedule
+ * on-device alarms that fire offline. The iOS plugin leaves out the methods that mean
+ * nothing there, which reject with `UNIMPLEMENTED` as on an older Android host.
  * On the web (non-native) these are no-ops; browsers do not notify. See
- * docs/alarm-architecture.md.
+ * docs/alarm-architecture.md and docs/ios-architecture.md.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { AlarmGrant } from './permissions/alarmGrants.js'
@@ -143,6 +144,11 @@ export interface AlarmPluginPlugin {
     grant: AlarmGrant
   }): Promise<{ opened: boolean }>
   /**
+   * iOS only: show the system's question for one grant and resolve once it is
+   * answered. iOS asks once ever, so a grant refused before resolves at once.
+   */
+  requestPermission(options: { grant: AlarmGrant }): Promise<void>
+  /**
    * The shell's own third-party notices, bundled in the APK. Missing from older
    * hosts, which reject with `UNIMPLEMENTED`; a build without the asset rejects too.
    */
@@ -263,8 +269,47 @@ export interface GoogleAuthNativePlugin {
 export const GoogleAuthNative =
   registerPlugin<GoogleAuthNativePlugin>('GoogleAuth')
 
+/** Native Sign in with Apple, in the iOS app only (ios-plugin/AppleSignInPlugin.swift). */
+export interface AppleSignInNativePlugin {
+  /** Rejects with the code `CANCELLED` when the person closes Apple's sheet. */
+  signIn(): Promise<{
+    idToken: string
+    code?: string
+    givenName?: string
+    familyName?: string
+  }>
+}
+
+export const AppleSignInNative =
+  registerPlugin<AppleSignInNativePlugin>('AppleSignIn')
+
+/** Whether the page runs in one of the phone and tablet apps, Android or iOS. */
 export function isNative(): boolean {
   return Capacitor.isNativePlatform()
+}
+
+export type NativePlatform = 'android' | 'ios'
+
+/**
+ * Which phone or tablet app this is, or null elsewhere. Use it, not `isNative()`,
+ * for anything one system has and the other lacks: permissions, sounds, the shade,
+ * stores and wording.
+ */
+export function nativePlatform(): NativePlatform | null {
+  if (!isNative()) return null
+  return Capacitor.getPlatform() === 'ios' ? 'ios' : 'android'
+}
+
+/**
+ * Whether this host can run a passkey or Google sign-in. Both fail inside the iOS
+ * app's web view, so they wait there for a native plugin; every other host has them.
+ */
+export function canUsePasskeys(): boolean {
+  return nativePlatform() !== 'ios' || Capacitor.isPluginAvailable('Passkey')
+}
+
+export function canUseGoogleSignIn(): boolean {
+  return nativePlatform() !== 'ios' || Capacitor.isPluginAvailable('GoogleAuth')
 }
 
 /**

@@ -12,6 +12,7 @@ const appLabels = {
   browser: 'Web browser',
   pwa: 'Installed PWA',
   android: 'Android app',
+  ios: 'iOS app',
   windows: 'Windows app',
   linux: 'Linux app',
   macos: 'macOS app',
@@ -87,6 +88,7 @@ export function ClientUsageTable({
                     />
                   </Typography>
                   {(client.app === 'android' ||
+                    client.app === 'ios' ||
                     client.app === 'windows' ||
                     client.app === 'linux' ||
                     client.app === 'macos') && (

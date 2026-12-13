@@ -1150,5 +1150,20 @@
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "Vous pouvez permettre à un assistant IA comme Claude, Gemini ou ChatGPT de lire et gérer vos rappels. Ajoutez Persistent dans l’assistant avec l’adresse indiquée dans Paramètres > Compte (dans Claude Code, installez le plugin Persistent), puis connectez-vous et choisissez Autoriser.",
   "An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "Un assistant voit tout ce que vous voyez, mais ne modifie que les rappels qui ne concernent que vous, jamais ceux partagés avec vous ou qui vous sont attribués. Ce qu’il ajoute ou termine porte son nom, et Annuler la fin annule une validation. Déconnectez-le à tout moment dans Paramètres > Compte.",
   "Terms of service": "Conditions d’utilisation",
-  "Connecting your assistant…": "Connexion de votre assistant…"
+  "Connecting your assistant…": "Connexion de votre assistant…",
+  "Reminders will not appear on this device.": "Les rappels n’apparaîtront pas sur cet appareil.",
+  "Every reminder appears as a notification, and a nagging one comes back until you mark it done.": "Chaque rappel apparaît sous forme de notification, et un rappel insistant revient jusqu’à ce que vous le marquiez comme terminé.",
+  "Your device may ask whether Persistent can send notifications. If it does, choose Allow.": "Votre appareil peut demander si Persistent peut envoyer des notifications. Dans ce cas, choisissez Autoriser.",
+  "Settings > Notifications > Persistent": "Réglages > Notifications > Persistent",
+  "Allow alarms": "Autoriser les alarmes",
+  "Alarms arrive as ordinary notifications, which silent mode or a Focus can hide.": "Les alarmes arrivent sous forme de notifications ordinaires, que le mode silencieux ou un mode de concentration peut masquer.",
+  "This lets a reminder set as an alarm ring like the Clock app, even in silent mode or a Focus.": "Cela permet à un rappel défini comme alarme de sonner comme l’app Horloge, même en mode silencieux ou avec un mode de concentration.",
+  "Your device may ask whether Persistent can schedule alarms. If it does, choose Allow.": "Votre appareil peut demander si Persistent peut programmer des alarmes. Dans ce cas, choisissez Autoriser.",
+  "On the next screen, turn on alarms for Persistent.": "Sur l’écran suivant, activez les alarmes pour Persistent.",
+  "Settings > Apps > Persistent": "Réglages > Apps > Persistent",
+  "You can get updates through the App Store.": "Vous pouvez obtenir les mises à jour via l’App Store.",
+  "iOS app": "Application iOS",
+  "Allow notifications and alarms for Persistent. A reminder set as an alarm rings even in silent mode or a Focus. Stop ends that ring, and it rings again every few minutes until you mark it done. A nagging notification comes back after you swipe it away. iOS limits how many alerts an app can line up, so open Persistent now and then to keep them coming. Anything not allowed is listed at the top of the app.": "Autorisez les notifications et les alarmes pour Persistent. Un rappel défini comme alarme sonne même en mode silencieux ou avec un mode de concentration. Arrêter met fin à cette sonnerie, et elle reprend toutes les quelques minutes jusqu’à ce que vous marquiez le rappel comme terminé. Une notification insistante revient après avoir été balayée. iOS limite le nombre d’alertes qu’une app peut préparer : ouvrez Persistent de temps en temps pour qu’elles continuent d’arriver. Tout ce qui n’est pas autorisé est indiqué en haut de l’application.",
+  "Stop": "Arrêter",
+  "ios.alarm-permission": "Persistent fait sonner les rappels que vous définissez comme alarmes, même en mode silencieux ou avec un mode de concentration, jusqu’à ce que vous les marquiez comme terminés."
 }

@@ -5,6 +5,7 @@ export const clientAppSchema = z.enum([
   'browser',
   'pwa',
   'android',
+  'ios',
   'windows',
   'linux',
   'macos',

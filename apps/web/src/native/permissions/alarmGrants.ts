@@ -1,10 +1,13 @@
 /**
- * The Android grants a fired alarm depends on, with the words the app uses to
+ * The system grants a fired alarm depends on, with the words the app uses to
  * explain each one before sending the user to the system screen that changes it.
  *
  * Pure data and helpers, free of Capacitor, so the guide's step selection can be
  * tested and recomputed from a fresh readiness read at any time (including after
  * Android killed the app while the user was in settings).
+ *
+ * iOS has two of them, notifications and alarms (`exactAlarms`, the AlarmKit permission),
+ * with its own words; its host reports the Android-only ones as held.
  *
  * Invariant: a grant counts as missing only when the host reports it `false`.
  * The hosted web bundle reaches installed Android wrappers before any new APK,
@@ -20,8 +23,8 @@ export type AlarmGrant =
 export type AlarmReadiness = Record<AlarmGrant, boolean | undefined>
 
 /**
- * How the user changes a grant. `prompt` is Android's own runtime dialog, which
- * stops appearing after repeated denials, so a grant that has one also falls back
+ * How the user changes a grant. `prompt` is the system's own runtime dialog, which
+ * Android stops showing after repeated denials and iOS shows once ever, so a grant that has one also falls back
  * to its settings screen.
  */
 export type GrantRoute = 'prompt' | 'settings'
@@ -118,9 +121,47 @@ export const ALARM_GRANTS: readonly AlarmGrantCopy[] = [
   },
 ]
 
-/** The copy for one grant. */
-export function grantCopy(grant: AlarmGrant): AlarmGrantCopy {
-  return ALARM_GRANTS.find((entry) => entry.grant === grant)!
+/** The grants iOS has, in its own words. */
+export const IOS_ALARM_GRANTS: readonly AlarmGrantCopy[] = [
+  {
+    grant: 'notifications',
+    severity: 'critical',
+    title: 'Turn on notifications',
+    consequence: 'Reminders will not appear on this device.',
+    why: 'Every reminder appears as a notification, and a nagging one comes back until you mark it done.',
+    instructions: {
+      prompt:
+        'Your device may ask whether Persistent can send notifications. If it does, choose Allow.',
+      settings: 'On the next screen, turn on notifications for Persistent.',
+    },
+    manualPath: 'Settings > Notifications > Persistent',
+  },
+  {
+    grant: 'exactAlarms',
+    severity: 'critical',
+    title: 'Allow alarms',
+    consequence:
+      'Alarms arrive as ordinary notifications, which silent mode or a Focus can hide.',
+    why: 'This lets a reminder set as an alarm ring like the Clock app, even in silent mode or a Focus.',
+    instructions: {
+      prompt:
+        'Your device may ask whether Persistent can schedule alarms. If it does, choose Allow.',
+      settings: 'On the next screen, turn on alarms for Persistent.',
+    },
+    manualPath: 'Settings > Apps > Persistent',
+  },
+]
+
+/** The copy for one grant, in the words of the system that asks for it. */
+export function grantCopy(
+  grant: AlarmGrant,
+  platform: 'android' | 'ios' | null = 'android',
+): AlarmGrantCopy {
+  const ios =
+    platform === 'ios'
+      ? IOS_ALARM_GRANTS.find((entry) => entry.grant === grant)
+      : undefined
+  return ios ?? ALARM_GRANTS.find((entry) => entry.grant === grant)!
 }
 
 /**
@@ -169,10 +210,14 @@ export function isFullySetUp(readiness: AlarmReadiness): boolean {
 
 /**
  * Which route to offer for a grant. A grant with a runtime prompt uses it first;
- * once the prompt has been tried and the grant is still off, Android has likely
+ * once the prompt has been tried and the grant is still off, the system has likely
  * stopped showing it, so the settings screen is the only way left.
  */
-export function routeFor(grant: AlarmGrant, promptTried: boolean): GrantRoute {
-  const copy = grantCopy(grant)
+export function routeFor(
+  grant: AlarmGrant,
+  promptTried: boolean,
+  platform: 'android' | 'ios' | null = 'android',
+): GrantRoute {
+  const copy = grantCopy(grant, platform)
   return copy.instructions.prompt && !promptTried ? 'prompt' : 'settings'
 }

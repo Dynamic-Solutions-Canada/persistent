@@ -16,7 +16,7 @@ import Typography from '@mui/joy/Typography'
 import Chip from '@mui/joy/Chip'
 import Link from '@mui/joy/Link'
 import { SectionHeading } from '../components/SectionHeading.js'
-import { isNative } from '../native/alarmBridge.js'
+import { nativePlatform } from '../native/alarmBridge.js'
 import { desktopPlatform, isDesktopHost } from '../native/desktopBridge.js'
 import { desktopNotificationsTitle } from '../native/desktopPlatformCopy.js'
 
@@ -51,7 +51,19 @@ function Section({
 /** Explain the notification capability of the host currently rendering Help. */
 function NotificationsOnThisDevice() {
   useTranslation()
-  if (isNative()) {
+  if (nativePlatform() === 'ios') {
+    return (
+      <Section title={tr('Permissions on this device')}>
+        <Typography level="body-sm">
+          {tr(
+            'Allow notifications and alarms for Persistent. A reminder set as an alarm rings even in silent mode or a Focus. Stop ends that ring, and it rings again every few minutes until you mark it done. A nagging notification comes back after you swipe it away. iOS limits how many alerts an app can line up, so open Persistent now and then to keep them coming. Anything not allowed is listed at the top of the app.',
+          )}
+        </Typography>
+      </Section>
+    )
+  }
+
+  if (nativePlatform() === 'android') {
     return (
       <Section title={tr('Permissions on this device')}>
         <Typography level="body-sm">

@@ -1150,5 +1150,20 @@
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "你可以让 Claude、Gemini 或 ChatGPT 等 AI 助手读取和管理你的提醒。在助手中用“设置 > 账户”中显示的地址添加 Persistent（在 Claude Code 中，安装 Persistent 插件），然后登录并选择“允许”。",
   "An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "助手能看到你能看到的一切，但只会更改仅属于你的提醒，绝不会更改与你共享或分配给你的提醒。它添加或完成的内容会标注其名称，“撤销完成”可以撤回一次完成。你可以随时在“设置 > 账户”中断开它。",
   "Terms of service": "服务条款",
-  "Connecting your assistant…": "正在连接你的助手…"
+  "Connecting your assistant…": "正在连接你的助手…",
+  "Reminders will not appear on this device.": "提醒不会显示在此设备上。",
+  "Every reminder appears as a notification, and a nagging one comes back until you mark it done.": "每个提醒都会以通知形式显示，反复提醒的会不断出现，直到你将其标记为完成。",
+  "Your device may ask whether Persistent can send notifications. If it does, choose Allow.": "你的设备可能会询问是否允许 Persistent 发送通知。如果询问，请选择“允许”。",
+  "Settings > Notifications > Persistent": "设置 > 通知 > Persistent",
+  "Allow alarms": "允许闹钟",
+  "Alarms arrive as ordinary notifications, which silent mode or a Focus can hide.": "闹钟会以普通通知的形式出现，静音模式或专注模式可能会将其隐藏。",
+  "This lets a reminder set as an alarm ring like the Clock app, even in silent mode or a Focus.": "这样，设为闹钟的提醒就能像“时钟”App 一样响铃，即使处于静音模式或专注模式。",
+  "Your device may ask whether Persistent can schedule alarms. If it does, choose Allow.": "你的设备可能会询问是否允许 Persistent 设定闹钟。如果询问，请选择“允许”。",
+  "On the next screen, turn on alarms for Persistent.": "在下一个屏幕上，为 Persistent 开启闹钟。",
+  "Settings > Apps > Persistent": "设置 > App > Persistent",
+  "You can get updates through the App Store.": "你可以通过 App Store 获取更新。",
+  "iOS app": "iOS 应用",
+  "Allow notifications and alarms for Persistent. A reminder set as an alarm rings even in silent mode or a Focus. Stop ends that ring, and it rings again every few minutes until you mark it done. A nagging notification comes back after you swipe it away. iOS limits how many alerts an app can line up, so open Persistent now and then to keep them coming. Anything not allowed is listed at the top of the app.": "请允许 Persistent 发送通知和使用闹钟。设为闹钟的提醒即使在静音模式或专注模式下也会响铃。点按“停止”会结束这次响铃，但它每隔几分钟会再次响起，直到你将其标记为完成。反复提醒的通知在划掉后会再次出现。iOS 限制应用可预先安排的提醒数量，因此请不时打开 Persistent，让提醒持续送达。尚未允许的项目会列在应用顶部。",
+  "Stop": "停止",
+  "ios.alarm-permission": "对于你设为闹钟的提醒，Persistent 会持续响铃，直到你将其标记为完成，即使处于静音模式或专注模式。"
 }

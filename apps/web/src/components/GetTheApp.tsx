@@ -3,7 +3,7 @@
  * while one permanently dismissible banner adapts to its host: Android
  * promotes the desktop apps, the Windows and Linux hosts promote Android, and an
  * ordinary browser presents all three. This keeps the cross-device story visible without advertising the app the
- * user is already running. The macOS app shows no banner (`appPromotion.ts`).
+ * user is already running. The macOS and iOS apps show no banner (`appPromotion.ts`).
  */
 import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
@@ -17,7 +17,7 @@ import AndroidIcon from '@mui/icons-material/Android'
 import CloseIcon from '@mui/icons-material/Close'
 import DevicesRoundedIcon from '@mui/icons-material/DevicesRounded'
 import WindowRoundedIcon from '@mui/icons-material/WindowRounded'
-import { isNative } from '../native/alarmBridge.js'
+import { isNative, nativePlatform } from '../native/alarmBridge.js'
 import { desktopPlatform, isDesktopHost } from '../native/desktopBridge.js'
 import {
   APP_PROMO_DISMISSED_KEY,
@@ -29,7 +29,8 @@ import { NativeAppsDialog } from './NativeAppsDialog.js'
 
 /** Identify the surface so the banner does not promote the app already in use. */
 function currentPromoHost(): NativeAppsPromoHost {
-  if (isNative()) return 'android'
+  const native = nativePlatform()
+  if (native) return native
   if (isDesktopHost()) return desktopPlatform() ?? 'web'
   return 'web'
 }

@@ -1,6 +1,7 @@
 {
   "generatedDirectories": [
     "apps/mobile/android",
+    "apps/mobile/ios",
     "assets/generated",
     "apps/api/src/generated",
     "apps/desktop/Persistent.Desktop/Resources",

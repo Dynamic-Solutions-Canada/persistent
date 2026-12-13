@@ -2,7 +2,7 @@
  * Notifications tab: how hard the reminder nags (notification vs alarm), the
  * re-sound interval, which tones it uses, where it sits in the Android shade, and
  * whether this person's Done asks to be confirmed. Tones and shade are Android-only,
- * so the macOS app leaves them out; an edit there keeps their values. A reminder with no due date is
+ * so the macOS and iOS apps leave them out; an edit there keeps their values. A reminder with no due date is
  * always a notification, so it is offered no Alarm choice.
  * All of it describes a firing, so a note — which never has one — gets an
  * explanation instead.
@@ -22,6 +22,7 @@ import {
   type ShadeProminence,
 } from '@persistent/shared'
 import { DurationField } from '../../components/DurationField.js'
+import { nativePlatform } from '../../native/alarmBridge.js'
 import { desktopPlatform } from '../../native/desktopBridge.js'
 import { ReminderSoundsField } from './ReminderSoundsField.js'
 import { effectivePersistence, type FormState } from './formState.js'
@@ -97,7 +98,8 @@ export function NotificationsTab({
         </FormControl>
       )}
 
-      {desktopPlatform() !== 'macos' && (
+      {/* Tones and the shade are Android's; the Apple apps do not mention them. */}
+      {desktopPlatform() !== 'macos' && nativePlatform() !== 'ios' && (
         <>
           <ReminderSoundsField form={form} set={set} />
 

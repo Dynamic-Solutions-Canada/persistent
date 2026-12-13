@@ -35,7 +35,7 @@ export function dropSignedOutData(queryClient: QueryClient): void {
 /**
  * Clear native alerts belonging to the account being signed out.
  *
- * Android alarms and desktop notifications outlive the web session that armed
+ * Phone alarms and desktop notifications outlive the web session that armed
  * them. Without this cleanup, a reminder belonging to the previous account can
  * still appear after sign-out. Both host calls are no-ops in a normal browser.
  */
@@ -46,7 +46,7 @@ export async function clearNativeAlerts(): Promise<void> {
     // not leave the authenticated web session or cached account data in place.
     await AlarmPlugin.cancelAll().catch(() => {
       console.warn(
-        'Could not clear local Android alerts during account cleanup.',
+        'Could not clear local device alerts during account cleanup.',
       )
     })
   }

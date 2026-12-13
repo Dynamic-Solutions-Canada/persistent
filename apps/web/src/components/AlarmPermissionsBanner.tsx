@@ -1,5 +1,5 @@
 /**
- * Persistent warning for missing Android alarm grants.
+ * Persistent warning for missing alarm grants.
  *
  * Red while anything critical is missing (an alarm could ring unseen, late, or
  * collapsed into a banner); a softer warning when only the battery exemption
@@ -31,6 +31,7 @@ import {
   missingGrants,
   type AlarmGrant,
 } from '../native/permissions/alarmGrants.js'
+import { nativePlatform } from '../native/alarmBridge.js'
 import { PermissionGuideDialog } from '../native/permissions/PermissionGuideDialog.js'
 import { useAlarmReadiness } from '../native/permissions/useAlarmReadiness.js'
 
@@ -57,11 +58,12 @@ function bannerTitle(
 export function AlarmPermissionsBanner() {
   useTranslation()
   const { readiness, refresh } = useAlarmReadiness()
+  const platform = nativePlatform()
   const [guiding, setGuiding] = useState<AlarmGrant | null>(null)
 
   const missing = readiness ? missingGrants(readiness, BANNER_GRANTS) : []
   const critical = missing.some(
-    (grant) => grantCopy(grant).severity === 'critical',
+    (grant) => grantCopy(grant, platform).severity === 'critical',
   )
   const color = critical ? 'danger' : 'warning'
 
@@ -82,7 +84,7 @@ export function AlarmPermissionsBanner() {
               {missing.map((grant) => (
                 <Box key={grant}>
                   <Typography level="body-sm">
-                    {tr(grantCopy(grant).consequence)}
+                    {tr(grantCopy(grant, platform).consequence)}
                   </Typography>
                   <Button
                     size="sm"
@@ -91,7 +93,7 @@ export function AlarmPermissionsBanner() {
                     sx={{ mt: 0.5 }}
                     onClick={() => setGuiding(grant)}
                   >
-                    {tr(grantCopy(grant).title)}
+                    {tr(grantCopy(grant, platform).title)}
                   </Button>
                 </Box>
               ))}

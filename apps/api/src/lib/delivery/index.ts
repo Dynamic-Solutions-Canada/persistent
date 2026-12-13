@@ -1,18 +1,25 @@
 /**
- * Native push dispatcher. FCM is the server backup for Android's on-device
- * alarms; the escalation email channel targets a contact separately.
+ * Native push dispatcher: FCM for Android and APNs for iOS, each the server's backup for the
+ * alarms the device arms itself. The escalation email channel targets a contact separately.
  */
 import type { PushPayload } from '@persistent/shared'
+import { sendApnsPush } from './apns-push.js'
 import { sendFcmPush, isFcmConfigured } from './fcm-push.js'
 
 export { isFcmConfigured }
 
-/** Deliver a push payload to all of a user's registered Android devices. */
+/** Deliver a push payload to all of a user's registered phones and tablets. */
 export async function dispatchToUser(
   userId: string,
   payload: PushPayload,
 ): Promise<void> {
-  await sendFcmPush(userId, payload)
+  // Neither service waits for, or is stopped by, a failure of the other.
+  const results = await Promise.allSettled([
+    sendFcmPush(userId, payload),
+    sendApnsPush(userId, payload),
+  ])
+  for (const result of results)
+    if (result.status === 'rejected') throw result.reason
 }
 
 /**
@@ -23,5 +30,5 @@ export async function dispatchToUser(
  * plus the fire/dismiss pushes remain the backstop while the app is fully closed.
  */
 export async function nudgeNativeSync(userId: string): Promise<void> {
-  await sendFcmPush(userId, { type: 'sync' })
+  await dispatchToUser(userId, { type: 'sync' })
 }

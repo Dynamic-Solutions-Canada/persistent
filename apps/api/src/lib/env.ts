@@ -81,6 +81,14 @@ const envSchema = z.object({
       ),
   ),
   APPLE_SIGN_IN_KEY_FILE: blankToUndefined(z.string()),
+  // Push to the iOS app (lib/delivery/apns-push.ts): an APNs key's ID and .p8 file, used with
+  // APPLE_TEAM_ID. Both unset -> no iOS push; the app still arms its own alarms.
+  APNS_KEY_ID: blankToUndefined(
+    z
+      .string()
+      .regex(/^[A-Z0-9]{10}$/, 'APNS_KEY_ID must be the 10-character key ID'),
+  ),
+  APNS_KEY_FILE: blankToUndefined(z.string()),
   // Self-hosted, cookieless Umami (lib/analytics.ts). Analytics is on only when both are set;
   // otherwise the web app loads no tracker and the CSP names no analytics host.
   UMAMI_SCRIPT_URL: blankToUndefined(
