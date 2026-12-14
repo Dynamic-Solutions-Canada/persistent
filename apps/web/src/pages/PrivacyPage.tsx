@@ -179,7 +179,7 @@ export function PrivacyPage() {
             <strong>Escalation contacts you choose.</strong> If you set a
             reminder to escalate by email, we send that address the reminder's
             title and any message you wrote. You control that address and what
-            it says — please don't put anything there you wouldn't want that
+            it says, so please don't put anything there you wouldn't want that
             person to read.
           </Typography>
         </Section>
