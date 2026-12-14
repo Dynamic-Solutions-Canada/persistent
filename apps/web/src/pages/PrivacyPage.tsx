@@ -1,5 +1,5 @@
 /**
- * Public privacy policy. Reachable at /privacy WITHOUT signing in — Google Play
+ * Public privacy policy. Reachable at /privacy WITHOUT signing in: Google Play
  * requires the policy URL to resolve for a logged-out crawler, so App.tsx routes
  * this ahead of the auth gate. Keep it factually in sync with
  * apps/api/prisma/schema.prisma and the delivery integrations in
@@ -10,7 +10,7 @@ import Box from '@mui/joy/Box'
 import Typography from '@mui/joy/Typography'
 import Link from '@mui/joy/Link'
 
-// Also the contact address on the Play listing — Google verifies it routes.
+// Also the contact address on the Play listing: Google verifies it routes.
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
 const LAST_UPDATED = '14 December 2026'

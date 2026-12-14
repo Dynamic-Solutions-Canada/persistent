@@ -67,7 +67,7 @@ export function useDeleteReminder() {
 
 /**
  * Tick or untick one item on a **note's** checklist. Notes have no occurrence, so
- * unlike every other checklist this writes the reminder itself — see
+ * unlike every other checklist this writes the reminder itself; see
  * `docs/notification-behavior.md` §7 and the route's own comment.
  */
 export function useCheckReminderItem() {
@@ -78,7 +78,7 @@ export function useCheckReminderItem() {
 
 /**
  * Append one item to a reminder's checklist from the reading dialog, instead of opening the
- * editor for it. Items belong to the reminder, so this writes the definition —
+ * editor for it. Items belong to the reminder, so this writes the definition:
  * every later firing carries the new item, and it starts unticked.
  */
 export function useAddTodoItem() {
@@ -125,7 +125,7 @@ export function useRenameTodoItem() {
 
 /**
  * Collapse or expand the ticked items on a reminder's checklist. Stored on the
- * reminder rather than in `settings/useSettings`, which is per-device — the point
+ * reminder rather than in `settings/useSettings`, which is per-device: the point
  * of this one is that a list stays the way you left it on your other device.
  */
 export function useSetHideCheckedItems() {

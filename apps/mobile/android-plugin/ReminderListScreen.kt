@@ -12,14 +12,14 @@ import androidx.car.app.model.SectionedItemList
 import androidx.car.app.model.Template
 
 /**
- * The Android Auto root screen: everything the device knows about, in three sections —
- * what is nagging now, what is still to come, and the notes kept to be read.
+ * The Android Auto root screen: everything the device knows about, in three sections
+ * (what is nagging now, what is still to come, and the notes kept to be read).
  *
  * **Direct flavor only**; see [ReminderCarAppService] for why.
  *
  * This is the surface that made it reasonable to stop dumping the backlog into the car
  * on connect. A standing nag no longer announces itself when the car starts, so it has
- * to be *findable*, and this is where it is found — at the driver's own pace instead of
+ * to be *findable*, and this is where it is found, at the driver's own pace instead of
  * as a burst of cards they didn't ask for.
  *
  * Head units cap how many rows one list may carry, and the cap is lower while driving
@@ -43,7 +43,7 @@ class ReminderListScreen(carContext: CarContext, private val offset: Int = 0) : 
         if (all.isEmpty()) return emptyTemplate()
 
         // One row of the budget is spent on "More" whenever there is a next page, so the
-        // page itself gets one fewer — a full page plus the row would exceed the cap.
+        // page itself gets one fewer: a full page plus the row would exceed the cap.
         val limit = carContext.getCarService(ConstraintManager::class.java)
             .getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
             .coerceAtLeast(2)
@@ -72,7 +72,7 @@ class ReminderListScreen(carContext: CarContext, private val offset: Int = 0) : 
         }
         if (more) {
             // Its own section, so it can never be mistaken for a reminder, and it SAYS how
-            // many are behind it — a driver deciding whether to look deserves the number.
+            // many are behind it: a driver deciding whether to look deserves the number.
             val hidden = remaining.size - page.size
             val label = if (hidden == 1) NativeText.text(carContext, "1 more reminder") else NativeText.text(carContext, "{{count}} more reminders", mapOf("count" to hidden))
             val row = Row.Builder()
@@ -108,7 +108,7 @@ class ReminderListScreen(carContext: CarContext, private val offset: Int = 0) : 
 
     /**
      * Nothing to show. That is either a genuinely clear list or a device that has never
-     * synced, and the difference matters to a driver wondering why the car is empty —
+     * synced, and the difference matters to a driver wondering why the car is empty,
      * so a device with no API origin recorded is told to sign in rather than told that
      * all is well.
      */

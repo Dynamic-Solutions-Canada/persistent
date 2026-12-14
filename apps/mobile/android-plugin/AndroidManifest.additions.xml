@@ -24,7 +24,7 @@
 <!-- REQUEST_INSTALL_PACKAGES is deliberately NOT here: it belongs to the `direct`
      flavor only (flavor/direct/AndroidManifest.xml). Google Play forbids an app it
      distributes from updating itself, and that permission is the signal review
-     looks for — it must never reach the `play` build. -->
+     looks for: it must never reach the `play` build. -->
 
 
 <!-- ===== inside <application> ===== -->

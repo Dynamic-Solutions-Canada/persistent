@@ -108,7 +108,7 @@ export function useSilenceOccurrence() {
 
 /**
  * Tick / untick one checklist item on one firing. Ticking everything does not
- * confirm the firing — Done still does that (docs/notification-behavior.md §1a).
+ * confirm the firing: Done still does that (docs/notification-behavior.md §1a).
  */
 export function useCheckOccurrenceItem() {
   return useMutation<unknown, Error, { id: string; arg: CheckItemInput }>({

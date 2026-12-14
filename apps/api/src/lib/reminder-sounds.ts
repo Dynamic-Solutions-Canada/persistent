@@ -3,7 +3,7 @@
  *
  * A reminder stores three (`reminderSoundsSchema`) and any single firing plays at
  * most two of them, picked by whether it rings: an alarm loops one continuous tone
- * and has no follow-up to re-tone, so it carries no nag tone at all — the same rule
+ * and has no follow-up to re-tone, so it carries no nag tone at all; the same rule
  * the device applies to `nagSoundUri`.
  *
  * It lives here rather than at each call site because two paths must answer it

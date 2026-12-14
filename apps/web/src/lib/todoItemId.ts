@@ -2,7 +2,7 @@
  * Mints the id a checklist item carries for the rest of its life.
  *
  * A checklist item's id keys the per-occurrence checked set, so it has to be
- * unique and — crucially — *stable* across edits: renaming or reordering an item
+ * unique and (crucially) *stable* across edits: renaming or reordering an item
  * must not move a tick onto a different one. So ids are minted once, here, and
  * carried through every read and write untouched.
  *

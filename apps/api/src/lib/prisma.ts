@@ -3,7 +3,7 @@
  *
  * Unlike printstream there is no tenant-scoping extension: ownership is plain
  * per-user, enforced by always including `{ userId }` in `where` clauses. That
- * single rule is the data-isolation boundary — see docs/backend-conventions.md.
+ * single rule is the data-isolation boundary; see docs/backend-conventions.md.
  *
  * The client, its connection pool and its redacted logging are built by
  * `createPrismaClient`; Prisma's lines go through the API logger. Outside

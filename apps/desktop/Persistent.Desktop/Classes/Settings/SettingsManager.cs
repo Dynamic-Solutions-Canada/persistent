@@ -21,7 +21,7 @@ public static class SettingsManager
     public static string SettingsFilePath => Path.Combine(AppDataDirectory, "settings.json");
 
     /// <summary>
-    /// Where WebView2 keeps its profile — cookies, localStorage, the service worker
+    /// Where WebView2 keeps its profile: cookies, localStorage, the service worker
     /// and its caches. This is what makes the app stay signed in across restarts and
     /// render offline, so it must be a stable per-user path, never a temp folder.
     /// </summary>

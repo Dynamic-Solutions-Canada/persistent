@@ -4,7 +4,7 @@
  * whether this person's Done asks to be confirmed. Tones and shade are Android-only,
  * so the macOS and iOS apps leave them out; an edit there keeps their values. A reminder with no due date is
  * always a notification, so it is offered no Alarm choice.
- * All of it describes a firing, so a note — which never has one — gets an
+ * All of it describes a firing, so a note (which never has one) gets an
  * explanation instead.
  */
 import { useTranslation } from 'react-i18next'

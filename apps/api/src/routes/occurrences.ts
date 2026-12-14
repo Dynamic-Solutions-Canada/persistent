@@ -3,7 +3,7 @@
  * completion (ack), explicit undo, snooze, silence, and checklist-item actions.
  *
  * Acknowledging or snoozing broadcasts a `dismiss` (over WS and push) so the
- * notification clears on every one of the user's devices — the cross-device
+ * notification clears on every one of the user's devices: the cross-device
  * dismiss sync that backs the "device-scheduled + server backup" model.
  * Silencing an escalation instead broadcasts a `silence`: it stops the alarm but
  * keeps the occurrence FIRED/nagging, and suppresses any further escalation.
@@ -107,7 +107,7 @@ occurrencesRouter.post('/:id/check', async (request, response) => {
 })
 
 // Silence an escalation alarm: stop the alarm but keep the occurrence FIRED so it
-// keeps nagging (and never escalates again — escalationSilencedAt suppresses the
+// keeps nagging (and never escalates again; escalationSilencedAt suppresses the
 // sweep and the on-device escalation alarm). Unlike ack/snooze this does NOT
 // dismiss the notification; it downgrades it across every device.
 occurrencesRouter.post('/:id/silence', async (request, response) => {
@@ -118,7 +118,7 @@ occurrencesRouter.post('/:id/silence', async (request, response) => {
 
   // Silence only means something for a nagging occurrence. It must NEVER touch a
   // terminal one: a device can queue a silence and an ack for the same occurrence
-  // and drain them in one batch — without this guard the trailing silence flipped
+  // and drain them in one batch; without this guard the trailing silence flipped
   // the just-ACKNOWLEDGED occurrence back to FIRED, resurrecting a done reminder.
   if (
     personal.status !== 'FIRED' &&
@@ -207,7 +207,7 @@ async function silenceEverywhere(
 ): Promise<void> {
   broadcast(userId, { type: 'silence', occurrenceId: occurrence.id })
   // No tones here, deliberately. What the alarm drops back to is a soft nag, which
-  // should re-sound in the reminder's soft tone — but the device already has that:
+  // should re-sound in the reminder's soft tone, but the device already has that:
   // an escalation upgrades the base occurrence in place, so the armed base alarm is
   // this firing's pre-escalation form, tones included. `AlarmService.silenceOccurrence`
   // reads it from there, which is also the only thing that can work for the two

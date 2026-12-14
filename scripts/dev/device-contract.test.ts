@@ -3,7 +3,7 @@
  * language's type system connects the two ends of it: the server emits
  * `deviceAlarmSchema` / `deviceAgendaEntrySchema` (Zod), and `SyncClient.parseAlarm` /
  * `AgendaEntry.fromJson` pick fields out of a `JSONObject` by string. Rename or add a
- * field on the server and both sides still compile — the device just quietly loses it,
+ * field on the server and both sides still compile: the device just quietly loses it,
  * which on the alarm path means an alarm that rings with the wrong fidelity and on the
  * agenda path a car list missing whatever was added.
  *
@@ -12,7 +12,7 @@
  * tests `env.ts` against the compose file: a contract split across two toolchains needs
  * a test that reads both.
  *
- * It reads the Kotlin as text on purpose — the alternative is compiling it, which is
+ * It reads the Kotlin as text on purpose: the alternative is compiling it, which is
  * what the Android build already does for everything a compiler *can* catch.
  */
 import { test } from 'node:test'
@@ -49,7 +49,7 @@ test('the native alarm parser reads every field the server sends', () => {
   assert.deepEqual(
     missed,
     [],
-    `SyncClient.parseAlarm ignores DeviceAlarm field(s): ${missed.join(', ')} — the device would arm an alarm without them`,
+    `SyncClient.parseAlarm ignores DeviceAlarm field(s): ${missed.join(', ')}; the device would arm an alarm without them`,
   )
 })
 
@@ -60,13 +60,13 @@ test('the native agenda parser reads every field the server sends', () => {
   assert.deepEqual(
     missed,
     [],
-    `AgendaEntry.fromJson ignores DeviceAgendaEntry field(s): ${missed.join(', ')} — the car list would silently drop them`,
+    `AgendaEntry.fromJson ignores DeviceAgendaEntry field(s): ${missed.join(', ')}; the car list would silently drop them`,
   )
 })
 
 test('the agenda round-trips through its own storage', () => {
   // AgendaStore persists what it parsed, so a field it can read but not write is lost on
-  // the next process — the same silent loss, one step later.
+  // the next process: the same silent loss, one step later.
   const sent = Object.keys(deviceAgendaEntrySchema.shape)
   const written = keysWrittenBy('apps/mobile/android-plugin/AgendaStore.kt')
   const missed = sent.filter((key) => !written.has(key))

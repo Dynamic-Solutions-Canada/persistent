@@ -13,11 +13,11 @@
  *
  * **No screen repeats a reminder.** Two cards for one reminder is the app's
  * headline behavior (independent occurrences), but as a *picture* it reads as a
- * duplicate bug rather than a feature — two identical cards separated only by a
+ * duplicate bug rather than a feature: two identical cards separated only by a
  * timestamp. The copy makes that claim in words instead; every screen here shows
  * distinct reminders. Keep it that way when adding to this list.
  *
- * Occurrences are written directly rather than left to the scheduler — an
+ * Occurrences are written directly rather than left to the scheduler; an
  * already-fired, still-unconfirmed 8:00 a.m. is not a state you can reach by
  * waiting, and the alternative is the back-fill dance this replaces.
  *
@@ -172,7 +172,7 @@ const outTheDoor = checklist('go', text.outTheDoor.items)
 
 const seeds: Seed[] = [
   {
-    note: 'due — the hero; twice daily is what a "must not miss" routine looks like',
+    note: 'due: the hero; twice daily is what a "must not miss" routine looks like',
     reminder: {
       title: text.puppy.title,
       details: text.puppy.details,
@@ -198,7 +198,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'due — second distinct card on Current',
+    note: 'due: second distinct card on Current',
     reminder: {
       title: text.plants.title,
       details: text.plants.details,
@@ -220,7 +220,7 @@ const seeds: Seed[] = [
     // The one live checklist. `checkedItems` sits on the occurrence, not the
     // reminder, so a part-ticked card is a firing's own state and a repeat starts
     // blank; leaving two ticked is what shows that a nag is about what is *left*.
-    note: 'due — a part-ticked checklist, the only live one',
+    note: 'due: a part-ticked checklist, the only live one',
     reminder: {
       title: text.outTheDoor.title,
       details: text.outTheDoor.details,
@@ -240,7 +240,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'due — third distinct card, and the reminder the alarm shot uses',
+    note: 'due: third distinct card, and the reminder the alarm shot uses',
     reminder: {
       title: text.bins.title,
       details: text.bins.details,
@@ -254,7 +254,7 @@ const seeds: Seed[] = [
     occurrences: [{ scheduledFor: binsDue, status: 'FIRED', firedAt: binsDue }],
   },
   {
-    note: 'escalation configured, nothing live — the Escalation tab shot opens this',
+    note: 'escalation configured, nothing live: the Escalation tab shot opens this',
     reminder: {
       title: text.timesheet.title,
       details: text.timesheet.details,
@@ -275,7 +275,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'checklist, not yet due — shows the Checklist type the copy still sells',
+    note: 'checklist, not yet due: shows the Checklist type the copy still sells',
     reminder: {
       title: text.groceries.title,
       type: 'TODO',
@@ -305,7 +305,7 @@ const seeds: Seed[] = [
     occurrences: [{ scheduledFor: at(day(1), '09:00'), status: 'PENDING' }],
   },
   {
-    note: 'a note — sits under Notes on Current, never fires',
+    note: 'a note: sits under Notes on Current, never fires',
     reminder: {
       title: text.trip.title,
       type: 'TODO',
@@ -316,7 +316,7 @@ const seeds: Seed[] = [
     },
   },
   {
-    note: 'monthly — a distinct History row and a distant Upcoming entry',
+    note: 'monthly: a distinct History row and a distant Upcoming entry',
     reminder: {
       title: text.filter.title,
       details: text.filter.details,

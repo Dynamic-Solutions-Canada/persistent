@@ -115,7 +115,7 @@ public sealed partial class MainWindow : Window
         }
 
         // The tray icon is this app's ONLY entry point. Without it the process
-        // keeps running with no window, no icon and no way to reach it — which
+        // keeps running with no window, no icon and no way to reach it, which
         // looks exactly like "nothing happened when I launched it". Never let that
         // stand silently: say so, and open the flyout so the app is still usable.
         int err = Marshal.GetLastWin32Error();
@@ -197,7 +197,7 @@ public sealed partial class MainWindow : Window
         }
         if (msg == WmTaskbarCreated)
         {
-            // Explorer restarted — our tray icon was lost; re-add it.
+            // Explorer restarted: our tray icon was lost; re-add it.
             _trayAdded = false;
             AddTrayIcon();
             return IntPtr.Zero;

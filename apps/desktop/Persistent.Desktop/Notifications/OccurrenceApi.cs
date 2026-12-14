@@ -16,7 +16,7 @@ namespace Persistent.Desktop.Notifications;
 ///
 /// <para>What keeps it faithful: it sends an id and (for snooze) a duration, and
 /// takes the server's answer as final. It holds no occurrence state, decides
-/// nothing about whether an action is allowed, and mirrors no status rules — the
+/// nothing about whether an action is allowed, and mirrors no status rules: the
 /// server already rejects an ack on a terminal or not-yet-due occurrence with a
 /// 409, and a rejection is simply reported. The one user-facing rule this surface
 /// owns is the two-tap Done confirm (docs/notification-behavior.md §1), which is
@@ -77,7 +77,7 @@ internal sealed class OccurrenceApi
             if (response.IsSuccessStatusCode) return true;
 
             // A 409 is the server refusing the action (already terminal, not yet
-            // due) — its call to make, and the reason this client holds no rules of
+            // due): its call to make, and the reason this client holds no rules of
             // its own about when an action is valid.
             Logger.Warn("Toast action {0} rejected with {1}", path, (int)response.StatusCode);
             return false;

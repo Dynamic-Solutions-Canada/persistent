@@ -102,7 +102,7 @@ export const authConfigSchema = z.object({
 })
 export type AuthConfig = z.infer<typeof authConfigSchema>
 
-/** Body for POST /api/auth/google — a Google ID token (JWT credential). */
+/** Body for POST /api/auth/google: a Google ID token (JWT credential). */
 export const googleLoginSchema = z.object({
   credential: z.string().min(1),
   timeZone: z.string().max(64).optional(),
@@ -149,7 +149,7 @@ export const passkeyRegisterFinishSchema = z.object({
 })
 
 /**
- * Body for DELETE /api/auth/me — permanent account deletion.
+ * Body for DELETE /api/auth/me: permanent account deletion.
  *
  * The caller must echo back their own email address. Deletion is irreversible
  * and cascades to every reminder, occurrence, session, passkey, and push

@@ -8,11 +8,11 @@ import org.json.JSONObject
  * The device's **agenda**: the wider reminder set it may LIST, as against the alarm
  * set it arms ([AlarmStore]).
  *
- * The server sends both from one sync (`GET /api/sync/occurrences` — `alarms` and
+ * The server sends both from one sync (`GET /api/sync/occurrences`: `alarms` and
  * `agenda`). They are stored apart on purpose, and this is the important part: every
  * code path that arms an exact alarm, re-arms after boot, or re-posts a nag iterates
  * [AlarmStore]. Nothing reads this but the Android Auto screens, so an agenda entry
- * cannot ring, cannot survive as a notification, and cannot be acked into existence —
+ * cannot ring, cannot survive as a notification, and cannot be acked into existence:
  * it is a row of text with a time on it.
  *
  * Shared by both flavors even though only `direct` compiles the car screens: the sync
@@ -20,7 +20,7 @@ import org.json.JSONObject
  * compiled in would be the kind of coupling `CarListRefresh` avoids the same way.
  *
  * Not merged with the alarm set here either. [CarReminders] does that at read time,
- * where the alarm set wins for any occurrence in both — it is what the phone is
+ * where the alarm set wins for any occurrence in both: it is what the phone is
  * actually about to do.
  */
 data class AgendaEntry(
@@ -76,7 +76,7 @@ object AgendaStore {
         return out
     }
 
-    /** Replace the whole agenda — it is a snapshot of the server's answer, not a log. */
+    /** Replace the whole agenda: it is a snapshot of the server's answer, not a log. */
     fun replaceAll(context: Context, entries: List<AgendaEntry>) {
         val array = JSONArray()
         for (entry in entries) array.put(entry.toJson())

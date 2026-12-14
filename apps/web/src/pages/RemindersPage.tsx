@@ -5,13 +5,13 @@
  * independently, most recently fired first (`lib/firingOrder.ts`).
  *
  * What is merely *scheduled* lives on its own tab (`UpcomingPage`). The two answer
- * different questions — "what do I have to deal with" versus "what is coming" —
+ * different questions ("what do I have to deal with" versus "what is coming")
  * and ran together as one column for long enough to prove that a divider between
  * them wasn't enough separation once either group got long.
  *
  * **Notes have their own tab** (`pages/NotesPage.tsx`). They sat at the foot of this
  * screen while there were only ever one or two, but this screen answers "is anything
- * waiting on me?" — and a page of kept reference material under the answer turns that
+ * waiting on me?", and a page of kept reference material under the answer turns that
  * into a scroll. Nothing about a note belongs to it either: no status, no Done, no
  * Snooze, because there is no occurrence to act on.
  *
@@ -80,7 +80,7 @@ export function RemindersPage() {
           {attention.isLoading && (
             <Typography level="body-sm">{tr('Loading…')}</Typography>
           )}
-          {/* An empty Current is the *good* state — everything is confirmed — so it
+          {/* An empty Current is the *good* state (everything is confirmed) so it
               says so and points at the tab that has something to show, rather than
               reading like an error or an empty app. */}
           {attention.ready && attention.items.length === 0 && (

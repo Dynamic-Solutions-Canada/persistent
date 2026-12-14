@@ -1,5 +1,5 @@
 /**
- * "Continue with Google" — native uses Credential Manager (the GoogleAuth
+ * "Continue with Google": native uses Credential Manager (the GoogleAuth
  * plugin) to get an ID token; web uses Google Identity Services' rendered button.
  * Both hand the ID token to useAuth().loginWithGoogle. Only shown when the server
  * reports a configured Google client id.

@@ -1,12 +1,12 @@
 /**
  * Auth routes: passwordless email-code sign-up/sign-in, plus session lifecycle.
  *
- * - POST /api/auth/request-code  — issue a one-time code (rate-limited).
- * - POST /api/auth/verify-code   — verify, upsert the user, start a session.
- * - POST /api/auth/logout        — revoke the current session.
- * - GET  /api/auth/me            — current user or null.
+ * - POST /api/auth/request-code: issue a one-time code (rate-limited).
+ * - POST /api/auth/verify-code: verify, upsert the user, start a session.
+ * - POST /api/auth/logout: revoke the current session.
+ * - GET  /api/auth/me: current user or null.
  * - GET  /api/auth/me/export     : download a copy of the account's data (rate-limited).
- * - DELETE /api/auth/me          — permanently delete the account and all its data.
+ * - DELETE /api/auth/me: permanently delete the account and all its data.
  */
 import { sessionMoveTarget } from './session-move.js'
 import { Prisma } from '../generated/prisma/client.js'
@@ -87,7 +87,7 @@ authRouter.post('/request-code', async (request, response) => {
   const parsed = requestCodeSchema.safeParse(request.body)
   if (!parsed.success) throw badRequest('Enter a valid email address.')
 
-  // The review account's code is fixed, so there is nothing to issue or send —
+  // The review account's code is fixed, so there is nothing to issue or send;
   // just advance the client to the code screen. Reporting the same shape as a real
   // request keeps the account indistinguishable from any other from the outside.
   if (isReviewAccount(parsed.data.email)) {
@@ -351,7 +351,7 @@ authRouter.patch('/preferences', async (request, response) => {
  *
  * Every child row (Session, Passkey, Reminder, ReminderOccurrence,
  * PushSubscription) is removed by the schema's `onDelete: Cascade`, so deleting
- * the User row is sufficient and atomic. Irreversible — there is no soft-delete
+ * the User row is sufficient and atomic. Irreversible: there is no soft-delete
  * or restore window, which is why the caller must echo their own email back.
  */
 authRouter.delete('/me', async (request, response) => {
@@ -393,7 +393,7 @@ authRouter.delete('/me', async (request, response) => {
     select: { refreshToken: true, fromApp: true },
   })
 
-  // EmailCode is keyed by email address, not userId, so it has no cascade —
+  // EmailCode is keyed by email address, not userId, so it has no cascade:
   // clear it explicitly or the address outlives the account it identified.
   await prisma.$transaction([
     prisma.emailCode.deleteMany({ where: { email: user.email } }),

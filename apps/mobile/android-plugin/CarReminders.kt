@@ -6,17 +6,17 @@ import java.util.concurrent.TimeUnit
 /**
  * The reminder set the Android Auto screens list, and how to phrase it.
  *
- * **Direct flavor only** (see `setup-android.mjs`, `DIRECT_ONLY_KT`) — it exists to
+ * **Direct flavor only** (see `setup-android.mjs`, `DIRECT_ONLY_KT`): it exists to
  * serve `ReminderCarAppService`, which the Play build doesn't ship.
  *
  * Read from three local sources, never a car-specific fetch, so the list works offline
  * and with the WebView dead exactly as the alarms do:
  *
- * - [AlarmStore] — the alarm set the last sync armed (everything due plus the server's
+ * - [AlarmStore]: the alarm set the last sync armed (everything due plus the server's
  *   48-hour window). **Authoritative** where it overlaps: it is what the phone is
  *   about to ring, so nothing here can disagree with it.
- * - [AlarmService]'s live sets — which of those are showing, ringing, silenceable.
- * - [AgendaStore] — the wider set the same sync said the device may *show*: out to a
+ * - [AlarmService]'s live sets: which of those are showing, ringing, silenceable.
+ * - [AgendaStore]: the wider set the same sync said the device may *show*: out to a
  *   week, plus the notes, none of it armed. This is what makes the screen answer "my
  *   reminders" rather than "my next two days of alarms".
  *
@@ -27,14 +27,14 @@ import java.util.concurrent.TimeUnit
 data class CarReminder(
     /**
      * Empty unless this row is a real firing. A note never has one, and neither does a
-     * *projected* future firing — the server expands the week past its materialized
+     * *projected* future firing: the server expands the week past its materialized
      * horizon without writing rows for it, so those exist only as a line on this list.
      * Both cases are what makes a row unactionable: there is nothing yet to confirm.
      */
     val occurrenceId: String,
     val reminderId: String,
     val title: String,
-    /** The firing's unticked checklist items / description — already cut server-side. */
+    /** The firing's unticked checklist items / description, already cut server-side. */
     val body: String,
     val fireAtMs: Long,
     /** Fired and not yet confirmed: this one is nagging now. */
@@ -52,14 +52,14 @@ data class CarReminder(
      * note's instant is 0, and a reminder can't fire twice in the same millisecond).
      *
      * Rows are addressed by this rather than by occurrence id precisely so a row that has
-     * no firing can still be opened — and so nothing can mistake such a key for a firing
+     * no firing can still be opened, and so nothing can mistake such a key for a firing
      * to act on.
      */
     val key: String get() = if (occurrenceId.isNotEmpty()) occurrenceId else "$reminderId@$fireAtMs"
 
     /**
      * Whether Done / Snooze mean anything for this row. False for a note and for a
-     * projected firing (no occurrence to act on), and false before it fires — the same
+     * projected firing (no occurrence to act on), and false before it fires; the same
      * rule the phone follows: you act on a notification, and there isn't one yet.
      */
     val actionable: Boolean get() = !note && due && occurrenceId.isNotEmpty()
@@ -69,7 +69,7 @@ object CarReminders {
 
     /**
      * Everything the device currently knows about, due first and then in fire order,
-     * with the notes last — they have no time, so they belong to no point in that order.
+     * with the notes last: they have no time, so they belong to no point in that order.
      *
      * The armed set goes in first and the agenda only fills what it didn't cover, so an
      * occurrence the device holds an alarm for is described by that alarm: its live
@@ -91,8 +91,8 @@ object CarReminders {
                     title = spec.title,
                     body = NativeText.body(context, spec),
                     fireAtMs = spec.fireAtMs,
-                    // An armed alarm outlives its fire in the store — it's removed only on
-                    // Done/snooze — so a fire time in the past means "fired, unconfirmed".
+                    // An armed alarm outlives its fire in the store (it's removed only on
+                    // Done/snooze) so a fire time in the past means "fired, unconfirmed".
                     // That's the same rule AlarmService.ensureNags re-posts on.
                     due = AlarmService.isActive(spec.occurrenceId) || spec.fireAtMs <= now,
                     ringing = AlarmService.isAlarmActive(spec.occurrenceId),
@@ -109,8 +109,8 @@ object CarReminders {
                     title = entry.title,
                     body = entry.body,
                     fireAtMs = entry.fireAtMs,
-                    // An agenda firing can be due — the device may have been out of
-                    // touch long enough for one to come round — but never *ringing*:
+                    // An agenda firing can be due (the device may have been out of
+                    // touch long enough for one to come round) but never *ringing*:
                     // nothing armed it, so there is no local alarm to be sounding.
                     due = !entry.note && entry.fireAtMs <= now,
                     ringing = false,
@@ -123,13 +123,13 @@ object CarReminders {
             notes.sortedBy { it.title.lowercase() }
     }
 
-    /** Re-find a row by its [CarReminder.key] — see there for why not by occurrence id. */
+    /** Re-find a row by its [CarReminder.key]; see there for why not by occurrence id. */
     fun find(context: Context, key: String): CarReminder? =
         if (key.isEmpty()) null else load(context).firstOrNull { it.key == key }
 
     /**
      * The one-line status a row carries under its title: how overdue a nag is, or how
-     * long until the next one fires. Deliberately relative rather than a clock time —
+     * long until the next one fires. Deliberately relative rather than a clock time:
      * a driver reads "in 20 min" at a glance, and it needs no time-zone or 12/24-hour
      * handling to be right.
      */
@@ -146,7 +146,7 @@ object CarReminders {
         return if (deltaMs < TimeUnit.MINUTES.toMillis(1)) NativeText.text(context, "Due now") else NativeText.text(context, "In {{duration}}", mapOf("duration" to duration(context, deltaMs)))
     }
 
-    /** A coarse "2 h 15 min" / "3 days" phrasing — precision no driver needs. */
+    /** A coarse "2 h 15 min" / "3 days" phrasing: precision no driver needs. */
     private fun duration(context: Context, ms: Long): String {
         val minutes = TimeUnit.MILLISECONDS.toMinutes(ms)
         if (minutes < 60) return NativeText.text(context, "{{count}} min", mapOf("count" to minutes))

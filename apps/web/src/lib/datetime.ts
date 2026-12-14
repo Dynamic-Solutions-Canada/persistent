@@ -1,7 +1,7 @@
 /**
  * Date/time formatting honoring the user's 12h/24h preference (see
  * settings/useSettings.tsx). Use these everywhere a date or time is shown so the
- * format stays consistent — never call toLocaleString/Date formatting directly
+ * format stays consistent; never call toLocaleString/Date formatting directly
  * in components. Times never include seconds.
  */
 import { getFormattingLocale } from '../localization/localeState.js'

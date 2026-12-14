@@ -15,7 +15,7 @@ const REMINDER_TYPE_LABELS: Record<ReminderType, string> = {
  * The user-facing name of a reminder type, for pickers, icons and copy.
  *
  * A value from outside the enum falls back to the raw value, and a *missing* one
- * to the generic label — an older persisted cache carries no `type` at all
+ * to the generic label: an older persisted cache carries no `type` at all
  * (it predates the rename from `category`), so the absent case is the one that
  * actually happens.
  */

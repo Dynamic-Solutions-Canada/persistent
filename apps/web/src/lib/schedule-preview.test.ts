@@ -7,7 +7,7 @@ import {
   type SchedulePreviewInput,
 } from './schedule-preview.js'
 
-// Fixed "now" with seconds past the minute — the real trigger: a new reminder's
+// Fixed "now" with seconds past the minute, the real trigger: a new reminder's
 // default time is the current minute (HH:mm), so by save it has just slipped past.
 const NOW = new Date(2026, 6, 1, 12, 0, 30) // Jul 1 2026, 12:00:30 local
 

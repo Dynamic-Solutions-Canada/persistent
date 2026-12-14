@@ -6,18 +6,18 @@
  * "Due" is only honest when the reminder actually had a moment to be due at. Two
  * cases don't, and they want opposite treatments:
  *
- * - **Orphaned** — fired before a reschedule moved the reminder's window past it
+ * - **Orphaned**: fired before a reschedule moved the reminder's window past it
  *   (see `occurrenceSchedule.ts`). Reads as "Unconfirmed": the label is carrying
  *   real information, because a firing the current schedule doesn't cover
  *   otherwise looks like a bug, and this is what tells the user it needs clearing.
- * - **Unscheduled** (`none`) — fired on creation because the user asked to be
+ * - **Unscheduled** (`none`): fired on creation because the user asked to be
  *   reminded, not because a deadline arrived. This one gets **no chip at all**.
  *   There is no second state for it to be in: an unscheduled firing is either
  *   nagging (and the card's own Done/Snooze say so) or confirmed and gone. A chip
  *   that is a constant is decoration, and "Unconfirmed" reads as a warning about
  *   a reminder that is behaving exactly as asked.
  *
- * A snoozed or escalated unscheduled firing still gets its real chip — those are
+ * A snoozed or escalated unscheduled firing still gets its real chip: those are
  * genuine states worth showing. Only the FIRED case is the constant.
  *
  * A due Alarm reminder says **Ringing** instead of Due: it is the one making noise.

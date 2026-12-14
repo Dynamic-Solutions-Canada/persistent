@@ -33,13 +33,13 @@ Play build; the direct flavor remains for legacy installs and local development:
 | ------------------------------------------------------------------- | ----------------------- | ------------------------ |
 | `UpdatePlugin` (empty presence marker since the updater's removal)  | yes                     | **no**                   |
 | `REQUEST_INSTALL_PACKAGES` (removed from `direct` too)              | no                      | **no**                   |
-| `ReminderCarAppService` (Android Auto screen)                       | yes                     | **no** — see #1a         |
-| `com.google.android.gms.car.application` (Auto notification mirror) | yes                     | **no** — see #1b         |
+| `ReminderCarAppService` (Android Auto screen)                       | yes                     | **no**; see #1a          |
+| `com.google.android.gms.car.application` (Auto notification mirror) | yes                     | **no**; see #1b          |
 | `androidx.car.app` dependency and implementation                    | yes                     | **no** (see #1b)         |
 
 - Flavor sources: `apps/mobile/android-plugin/flavor/{play,direct}/`
 - `setup-android.mjs` copies them into `android/app/src/<flavor>/` and injects the `productFlavors` block
-- Shared `MainActivity` calls `FlavorPlugins.register(this)` — it can't name `UpdatePlugin`, which exists in only one flavor
+- Shared `MainActivity` calls `FlavorPlugins.register(this)`: it can't name `UpdatePlugin`, which exists in only one flavor
 - Build: `npm run assemble:release` (direct APK) / `npm run bundle:play` (Play AAB)
 
 **Verified on the built artifacts, not just the source:** the `playDebug` packaged
@@ -55,13 +55,13 @@ no source file for the `play` flavor mentions.
 ### 1b. The Auto notification mirror was the actual policy hit
 
 On 2026-08-17 Play raised _Auto App Quality Guidelines: Message functionality_ against
-the app — "your app is not able to send outgoing messages / receive incoming messages" —
+the app ("your app is not able to send outgoing messages / receive incoming messages")
 with updates to be rejected until fixed. Nothing about the car _screen_ caused it: that
 was already direct-only. The cause was `<meta-data com.google.android.gms.car.application>`
 pointing at `<uses name="notification"/>`, which shipped in **both** flavors on the
 reasoning that it "needs no category". It needs no category, but to Auto it means _this
 app sends and receives messages_, and review holds it to that. A reminder app cannot pass
-a messaging test, so the declaration moved to `direct` — which is the alternative Play's
+a messaging test, so the declaration moved to `direct`, which is the alternative Play's
 own remediation offers ("exclude your app from Android Auto by removing the Android Auto
 manifest entry"). The Play build now has no Auto surface; the sideloaded build keeps
 both the mirror and the screen.
@@ -82,17 +82,17 @@ source set. Play compiles against no-op projection and notification-extension se
 no AndroidX Car App dependency to contribute components through manifest merging.
 
 The web UI is the same hosted bundle for both flavors, so it cannot be compiled
-differently — every updater surface gates on `hasNativeUpdater()`
+differently: every updater surface gates on `hasNativeUpdater()`
 (`Capacitor.isPluginAvailable('Update')`) instead of `isNative()`.
 
 ⚠️ **Never upload the `direct` artifact to Play.** CI now asserts this on every
 release ("Verify the Play bundle carries no direct-only components"): it locates the
-`playRelease` packaged manifest and fails the run if any direct-only marker appears —
+`playRelease` packaged manifest and fails the run if any direct-only marker appears:
 `REQUEST_INSTALL_PACKAGES`, `androidx.car.app`, or
 `com.google.android.gms.car.application`. **Add a marker the moment a component becomes
 flavor-specific.** The Auto notification meta-data was missing from this list, so the
 step ran green for months while the entry shipped in the Play build and eventually drew
-the enforcement in #1b — the guard was only ever as good as its list.
+the enforcement in #1b: the guard was only ever as good as its list.
 
 Comments are stripped before matching, because a comment is not a declaration:
 `src/main`'s manifest carries a note saying where the Auto entry lives now, and a plain
@@ -107,12 +107,12 @@ perl -0777 -pe 's/<!--.*?-->//gs' \
   grep -cE 'REQUEST_INSTALL_PACKAGES|androidx.car.app|com.google.android.gms.car.application'   # expect 0
 ```
 
-Run the same against `directRelease` and expect a non-zero count — a guard nobody has
+Run the same against `directRelease` and expect a non-zero count: a guard nobody has
 seen fail is a guard nobody knows works.
 
 (CI searches for that path rather than hard-coding it, since AGP relocates
 `packaged_manifests` between versions. If the manifest can't be found the step
-warns instead of failing, so an AGP upgrade can't block a release — but that
+warns instead of failing, so an AGP upgrade can't block a release, but that
 warning means the check has stopped running and the path needs updating.)
 
 ## 1a. Android Auto car screen ✅ DONE (kept out of the Play build)
@@ -123,7 +123,7 @@ Android Auto's **notification** extension, which mirrors a nag into the car via
 reasons in #1b, and the CI guard above covers its manifest entry.
 
 A **templated car app** (`CarAppService`) is different: it must declare one of Auto's
-approved categories, and a reminder app is honestly none of them — navigation,
+approved categories, and a reminder app is honestly none of them: navigation,
 parking, charging, POI, IOT, settings, messaging, calling, weather. Declaring one
 anyway puts an Auto review in the path of _every_ Play release, and a rejection there
 blocks the whole release, not just the car part. Not worth it for a screen, so
@@ -134,7 +134,7 @@ Consequence to remember: seeing the car screen needs Android Auto's developer se
 **"Add new apps to launcher"**, as any sideloaded car app does (Auto only runs car
 apps from Play-installed apps otherwise). That is a one-time toggle on the phone.
 
-**If this is ever wanted on Play**, the decision to revisit is the category — check
+**If this is ever wanted on Play**, the decision to revisit is the category: check
 what the Play Console's Android Auto declaration will actually accept for this app
 before moving the manifest entry out of `flavor/direct/`, and move the sources out of
 `DIRECT_ONLY_KT` in `setup-android.mjs` at the same time. The CI assertion above will
@@ -143,7 +143,7 @@ fail loudly until both are done deliberately.
 ## 2. targetSdk 35 ✅ DONE (device check outstanding)
 
 Play requires new apps and updates to target API 35+. This was a toolchain
-upgrade, not a version bump — AGP 8.2.1 refuses `compileSdk 35`, and AGP 8.6 needs
+upgrade, not a version bump; AGP 8.2.1 refuses `compileSdk 35`, and AGP 8.6 needs
 Gradle 8.7, so all three moved together:
 
 |                            | was                   | now                     |
@@ -162,17 +162,17 @@ inset handling anywhere. The hosted web UI sets `viewport-fit=cover` but uses no
 `env(safe-area-inset-*)` rules, so the list would have run under the status bar
 and the **full-screen alarm's Done/Snooze buttons under the system bars**. Insets
 are now applied natively in `AlarmActivity`, `SnoozePickerActivity`
-(`AlarmUi.applySystemBarInsets`) and the WebView (`MainActivity`) — natively, so
+(`AlarmUi.applySystemBarInsets`) and the WebView (`MainActivity`): natively, so
 the web bundle shared with the browser PWA is untouched.
 
-**Verified on a Pixel 9 Pro (Android 15).** Insets are correct — the header clears
+**Verified on a Pixel 9 Pro (Android 15).** Insets are correct: the header clears
 the status bar and the bottom nav clears the gesture bar.
 
 The device check also caught a regression compiling could never have shown: under
 `targetSdk 35`, Android refused the alarm's activity launch with `BAL_BLOCK`, so a
 ringing alarm collapsed to a heads-up banner **whenever the phone was unlocked**
 (locked was unaffected, which is what made it easy to miss). Fixed by holding
-`SYSTEM_ALERT_WINDOW` — see #5 and `docs/alarm-architecture.md`. Re-tested with the
+`SYSTEM_ALERT_WINDOW`; see #5 and `docs/alarm-architecture.md`. Re-tested with the
 phone unlocked: full-screen surface restored, zero BAL blocks in logcat.
 
 ## 2a. targetSdk 36 ✅ DONE
@@ -181,7 +181,7 @@ Play requires updates to target the API level of the last Android release: from
 2026-08-30 that is **Android 16 (API 36)**, and the console flagged the app on
 2026-08-18 with "your highest non-compliant target API level is Android 15".
 
-Same shape as #2 — a toolchain upgrade, not a version bump, since AGP caps the
+Same shape as #2: a toolchain upgrade, not a version bump, since AGP caps the
 compileSdk it will build:
 
 |                            | was                   | now                           |
@@ -269,7 +269,7 @@ work for them: the emailed one-time code needs a mailbox they don't have, and de
 mode can't help because it returns the code for _every_ address (hence
 `demoMode` being hard-disabled in production).
 
-One designated account can now sign in with a fixed code —
+One designated account can now sign in with a fixed code:
 `REVIEW_ACCOUNT_EMAIL` + `REVIEW_ACCOUNT_CODE`, both required, unset by default
 (`apps/api/src/lib/review-access.ts`, documented in `docs/auth-architecture.md`).
 The Play Console "App access" wording is in [`listings.md`](listings.md); the secret
@@ -292,20 +292,20 @@ with `user: null`, and other signed-out routes still show sign-in).
 Covers what's collected, the FCM / Cloudflare / Google Sign-In third
 parties, the user-configured escalation contact, retention, and deletion.
 
-Contact address is `contact@dynamic-solutions.ca` — use the same one on the Play
+Contact address is `contact@dynamic-solutions.ca`: use the same one on the Play
 listing, since Google verifies it routes.
 
 Listing URL: `https://persistent-reminders.app/privacy`
 
 ## 4. Account deletion ✅ DONE
 
-- `DELETE /api/auth/me` (`apps/api/src/routes/auth.ts`) — requires the caller to echo their own email; a session cookie alone won't trigger it.
-- Settings → **Delete account** (`apps/web/src/components/DeleteAccountCard.tsx`) — dialog keeps the button disabled until the typed email matches.
+- `DELETE /api/auth/me` (`apps/api/src/routes/auth.ts`): requires the caller to echo their own email; a session cookie alone won't trigger it.
+- Settings → **Delete account** (`apps/web/src/components/DeleteAccountCard.tsx`): dialog keeps the button disabled until the typed email matches.
 - `deleteAccountSchema` in `packages/shared/src/auth.ts`.
 
 Verified end-to-end against a throwaway account: user, reminders, occurrences,
 sessions **and** `EmailCode` rows all gone. Note `EmailCode` is keyed by email
-rather than `userId`, so it has no cascade and is deleted explicitly — without
+rather than `userId`, so it has no cascade and is deleted explicitly; without
 that the address outlived the account.
 
 Guards verified: wrong email → 400, missing body → 400, no session → 401, and the
@@ -321,8 +321,8 @@ and gives an email fallback for anyone who can't sign in.
 
 ## 5. Restricted permissions each need a Play Console declaration 🟡
 
-These are permitted for this app — a reminder/alarm app is exactly the allowed
-use case — but each requires a written justification, and vague answers get
+These are permitted for this app (a reminder/alarm app is exactly the allowed
+use case) but each requires a written justification, and vague answers get
 bounced.
 
 Play additionally demands a **demonstration video** for the foreground-service,
@@ -334,13 +334,13 @@ take a link rather than a file.
 | Permission                             | What to say                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `USE_EXACT_ALARM`                      | Core function is user-set alarms that must fire at an exact time; allowed alarm-app exception.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `SCHEDULE_EXACT_ALARM`                 | Same. (`USE_EXACT_ALARM` alone may suffice on API 33+ — dropping the other reduces surface.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `SCHEDULE_EXACT_ALARM`                 | Same. (`USE_EXACT_ALARM` alone may suffice on API 33+: dropping the other reduces surface.)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `FOREGROUND_SERVICE_SPECIAL_USE`       | Highest-risk one. Google reviews `specialUse` case-by-case and rejects weak justifications. Reuse the manifest property text: an alarm must keep sounding until explicitly confirmed, and no existing FGS type covers it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `USE_FULL_SCREEN_INTENT`               | Alarm surface must wake the screen over the lock screen. Alarm/calling apps qualify.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | The riskiest of these to justify. Google allows the direct request only when Doze or App Standby breaks the app's core function, and reminder apps are not in its [accepted-use table](https://developer.android.com/training/monitoring-device-state/doze-standby#exemption-cases). Do **not** argue that Doze delays the alarm itself: exact allow-while-idle alarms already fire through it, and review can check that. The honest argument is cross-device persistence, the app's core function: a reminder keeps nagging on every device until it is confirmed once. Doze defers the 15-minute re-sync and holds back the network that delivers a confirmation (or snooze) made on the phone, so the user's other devices and email escalation keep firing for something already done, and aggressive OEM battery managers stop the background re-sync entirely. The request is optional and shown only after an in-app explanation. The app never re-prompts on its own once declined (a declined exemption leaves a softer in-app warning whose button the user can choose to press), and it never asks when already exempt. If review still rejects it, fall back to `ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS` and drop the permission (an Android release). |
-| `SYSTEM_ALERT_WINDOW`                  | **Added for targetSdk 35.** Not used to draw an overlay — it is the exemption from Android 15's background-activity-launch rules, without which a ringing alarm cannot take over the screen while the phone is unlocked (verified: `BAL_BLOCK` in logcat). Say exactly that; "display over other apps" is heavily scrutinised and a vague justification will be rejected. See `docs/alarm-architecture.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `SYSTEM_ALERT_WINDOW`                  | **Added for targetSdk 35.** Not used to draw an overlay; it is the exemption from Android 15's background-activity-launch rules, without which a ringing alarm cannot take over the screen while the phone is unlocked (verified: `BAL_BLOCK` in logcat). Say exactly that; "display over other apps" is heavily scrutinised and a vague justification will be rejected. See `docs/alarm-architecture.md`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-Note `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM` are declared together — check
+Note `SCHEDULE_EXACT_ALARM` and `USE_EXACT_ALARM` are declared together: check
 whether both are actually needed at your min/target SDK, since each extra
 restricted permission is another thing review can object to.
 
@@ -396,7 +396,7 @@ API tests cover the upload, promotion and testing-track retirement sequences.
 `node scripts/play-publish.mjs --check --version-code <n>`, which authenticates,
 prints every track's current releases, and fails in seconds if `<n>` isn't strictly
 above everything on Play. This matters because **versionCode is baked in at
-assemble time** — without the pre-flight a collision only surfaces at upload, after
+assemble time**: without the pre-flight a collision only surfaces at upload, after
 a full build. It uses a throwaway edit and deletes it, so it changes nothing.
 
 **versionCode is `github.run_number` + `PLAY_VERSION_CODE_OFFSET`.** Play requires a
@@ -409,7 +409,7 @@ exact offset to set:
 gh variable set PLAY_VERSION_CODE_OFFSET --body "100"
 ```
 
-Raise it only — lowering it re-burns codes Play has already seen.
+Raise it only: lowering it re-burns codes Play has already seen.
 
 **Ad-hoc runs.** `workflow_dispatch` takes an existing tag and `play_status`
 (`completed` or `draft`). Production is fixed. It builds the named tag, receives a
@@ -425,11 +425,11 @@ new versionCode and retires phone testing releases in the same edit.
 3. **Create a service account** in Google Cloud, then in Play Console →
    _Users and permissions_ invite it and grant **Release manager** (or at minimum
    _Releases: create and edit_) for this app. Download its JSON key.
-4. **Add the GitHub secret** `PLAY_SERVICE_ACCOUNT_JSON` — the JSON key file's
+4. **Add the GitHub secret** `PLAY_SERVICE_ACCOUNT_JSON`: the JSON key file's
    contents, pasted whole (not base64).
 
 **Remaining trap:** `play_status` must be `draft` on an app that has never been
-published — the API rejects `completed` on a draft app. This app is past that, so
+published; the API rejects `completed` on a draft app. This app is past that, so
 `completed` is the default. The script also handles Play declining to auto-submit
 for review (it retries the commit with `changesNotSentForReview=true`) rather than
 failing the release.
@@ -449,17 +449,17 @@ Two things to know before pushing:
 
 - **The edits API has no merge.** Anything edited by hand in the Console is
   overwritten. Run `check` first; it reports per-field CHANGED/unchanged.
-- **`listing.md` can run ahead of what's live.** It did for months — the
+- **`listing.md` can run ahead of what's live.** It did for months: the
   CHECKLISTS section and the monthly-schedule bullet were added here and never
   reached Play, partly because the description had quietly grown past the 4,000
   cap and could not be pasted in. The publisher now refuses an over-limit
   description instead of letting it rot.
 
-## 6. AAB build ✅ DONE — Play App Signing enrolled ✅
+## 6. AAB build ✅ DONE: Play App Signing enrolled ✅
 
 `npm run bundle:play` produces the AAB (`bundlePlayRelease`), and
 `.github/workflows/release.yml` builds it alongside the sideload APK on every tag.
-It is uploaded as a **workflow artifact**, deliberately not as a release asset —
+It is uploaded as a **workflow artifact**, deliberately not as a release asset:
 publishing it next to the APK would invite installing the wrong one.
 
 **Play App Signing is enrolled**, so Play holds the signing key and
@@ -488,14 +488,14 @@ repo; `docs/auth-architecture.md` records what to look for.
 
 Currently `versionCode 9` / `versionName "0.4.0"` in the generated project,
 overridden from env by `scripts/setup-android.mjs`. Note that the gradle value is
-stale relative to the repo's 0.14.0 — harmless since CI injects it, but make sure
+stale relative to the repo's 0.14.0: harmless since CI injects it, but make sure
 the Play track starts above whatever versionCode you've already published on
 GitHub, and never reuse one.
 
 ## 8. Smaller things 🟢
 
 - `android:allowBackup` is **`false`**, set by `setup-android.mjs` (the Capacitor template ships `true`, and the generated project is gitignored, so it has to be patched rather than edited). Every reminder lives on the server and the app re-syncs from it, so a Google backup only duplicated cloud data the account already held while adding a Data Safety obligation and a second copy of reminder content. Cloud backup only: device-to-device transfer on API 31+ is `android:dataExtractionRules`, left alone because a phone-to-phone copy never reaches Google. **Takes effect in the next build, not in versionCode 47.**
-- The WebView loads the live site from `persistent-reminders.app` (installs signed in before the move keep `persistent.dynamic-solutions.ca` until they sign out). This is allowed, and the substantial native alarm plugin clears Play's minimum-functionality bar comfortably — but it means **a server-side web change alters shipped app behavior without review.** Keep the hosted UI consistent with what you declared.
+- The WebView loads the live site from `persistent-reminders.app` (installs signed in before the move keep `persistent.dynamic-solutions.ca` until they sign out). This is allowed, and the substantial native alarm plugin clears Play's minimum-functionality bar comfortably, but it means **a server-side web change alters shipped app behavior without review.** Keep the hosted UI consistent with what you declared.
 - Content rating questionnaire: the escalation email is a one-way system message, not user-to-user chat, so "users can communicate" is reasonably **no**.
 
 ---
@@ -510,7 +510,7 @@ GitHub, and never reuse one.
 6. ~~Raise targetSdk to 35 + handle edge-to-edge~~ ✅
 7. ~~Reviewer sign-in credentials~~ ✅
 8. ~~Automated Play publishing in CI~~ ✅ live, production only (#6b)
-9. ~~Verify the alarm UI on an Android 15+ device~~ ✅ (Pixel 9 Pro, Android 15 — see #2)
+9. ~~Verify the alarm UI on an Android 15+ device~~ ✅ (Pixel 9 Pro, Android 15; see #2)
 10. ~~Create the app, upload one AAB manually, add `PLAY_SERVICE_ACCOUNT_JSON`~~ ✅ (#6b)
 11. ~~Decide Play App Signing~~ ✅ enrolled (#6), with the passkey consequence handled
 12. ~~Play Console paperwork: restricted-permission declarations (#5), Data Safety, App access and the deletion URL (`listing.md`), then submit~~ ✅

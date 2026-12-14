@@ -1,7 +1,7 @@
 /**
  * Single-reminder detail: a reading view with focused title and note-body edits,
  * plus active occurrences' Done / Snooze / De-escalate actions. This is where a
- * **notification tap** lands, and where History links — editing is one step away,
+ * **notification tap** lands, and where History links: editing is one step away,
  * behind the Edit button, so the common case (confirm / snooze a nag) is front and
  * center and the large tabbed form isn't in the way.
  *
@@ -127,7 +127,7 @@ export function ReminderDetailPage({
   // the two don't read as one block of text.
   const bodyGap = isTimeless(reminder.schedule.kind) ? 0.5 : 1.5
   // Each pending occurrence gets its own action block, ordered as on the main
-  // list — escalations first, then most recently fired (`lib/firingOrder.ts`).
+  // list: escalations first, then most recently fired (`lib/firingOrder.ts`).
   const occurrences = (active.data ?? [])
     .filter((o) => o.reminderId === reminder.id)
     .sort(compareFirings)

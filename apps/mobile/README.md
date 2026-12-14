@@ -1,4 +1,4 @@
-# @persistent/mobile — Capacitor Android client
+# @persistent/mobile: Capacitor Android client
 
 Wraps the built web app (`apps/web/dist`) in a native Android shell and adds the
 custom **AlarmPlugin** that provides the hard persistence guarantee: exact alarms
@@ -21,18 +21,18 @@ hosted UI changes do not require a new APK.
 
 ## Layout
 
-- `capacitor.config.ts` — app id/name; `server.url` loads the UI from production
+- `capacitor.config.ts`: app id/name; `server.url` loads the UI from production
   (so web changes ship without a new APK), with `webDir` as the offline fallback.
-- `src/alarm/` — TypeScript bridge to the native plugin (`registerPlugin`).
-- `src/native-sync.ts` — pulls `/api/sync/occurrences`, schedules on-device
+- `src/alarm/`: TypeScript bridge to the native plugin (`registerPlugin`).
+- `src/native-sync.ts`: pulls `/api/sync/occurrences`, schedules on-device
   alarms, registers FCM, drains native acks. Realizes "device-scheduled + server
   backup".
-- `src/main.ts` — `initNative()` bootstrap; call it from the web app behind a
+- `src/main.ts`: `initNative()` bootstrap; call it from the web app behind a
   `Capacitor.isNativePlatform()` check.
 - `android-tests/`: native JVM regression tests, copied into both flavors by setup.
-- `android-plugin/` — the Kotlin sources for the AlarmPlugin + `UpdatePlugin`
-  (in-app APK download/install), copied into the generated Android project — see
-  below — plus `AndroidManifest.additions.xml`.
+- `android-plugin/`: the Kotlin sources for the AlarmPlugin + `UpdatePlugin`
+  (in-app APK download/install), copied into the generated Android project (see
+  below) plus `AndroidManifest.additions.xml`.
 
 ## First-time setup
 
@@ -44,9 +44,9 @@ npm run prepare:android   # build web -> cap add android -> wire plugin -> cap s
 
 `prepare:android` runs these in order (each is also a standalone script):
 
-1. `build:web` — build `@persistent/shared` then `@persistent/web` (produces `apps/web/dist`).
-2. `add:android` — `cap add android` to generate the `android/` project.
-3. `setup:android` — run `scripts/setup-android.mjs`, which wires the native
+1. `build:web`: build `@persistent/shared` then `@persistent/web` (produces `apps/web/dist`).
+2. `add:android`: `cap add android` to generate the `android/` project.
+3. `setup:android`: run `scripts/setup-android.mjs`, which wires the native
    plugins into the generated project (idempotent):
    - copies `android-plugin/*.kt` into `android/.../ca/persistent/app/alarm/`,
    - copies `android-tests/*.kt` into the generated JVM test source set,
@@ -60,7 +60,7 @@ npm run prepare:android   # build web -> cap add android -> wire plugin -> cap s
      foreground so it cannot shadow them,
    - adds the `firebase-messaging` dependency and registers `FcmService` in the
      manifest (in place of Capacitor's `MessagingService`, via `tools:node="remove"`),
-     so server FCM pushes are handled natively even when the bridge is dead — see
+     so server FCM pushes are handled natively even when the bridge is dead; see
      `docs/alarm-architecture.md`,
    - pins the minimum Android version to 7.0 (API 24), required by Play automatic
      protection. Older devices keep their installed version but cannot receive
@@ -69,7 +69,7 @@ npm run prepare:android   # build web -> cap add android -> wire plugin -> cap s
      **Android Auto** integration: the `com.google.android.gms.car.application`
      meta-data plus `automotive_app_desc.xml` that project reminder notifications into
      the car (`CarProjection.kt`), and the templated car screen listing the whole
-     reminder set (`ReminderCarAppService.kt`). The Play build carries no Auto surface —
+     reminder set (`ReminderCarAppService.kt`). The Play build carries no Auto surface:
      declaring the notification mirror makes it a _messaging_ app in Play's Auto review,
      which a reminder app fails; see `docs/alarm-architecture.md` (Android Auto) and
      `store-assets/play/play-readiness.md` #1b,
@@ -83,10 +83,10 @@ npm run prepare:android   # build web -> cap add android -> wire plugin -> cap s
    - if `ANDROID_KEYSTORE_FILE` is set, copies the keystore in and injects a
      release `signingConfig` (passwords read from env at build time), plus
      `versionName`/`versionCode` from `ANDROID_VERSION_NAME`/`_CODE`.
-4. `sync` — `cap sync android` to copy the web bundle + Capacitor plugins.
+4. `sync`: `cap sync android` to copy the web bundle + Capacitor plugins.
 
 To turn on FCM (the wake / cross-device / closed-app backup; on-device alarms cover
-the core firing), provision Firebase — it stays inert until you do:
+the core firing), provision Firebase; it stays inert until you do:
 
 - **APK:** drop `google-services.json` into `android/app/` before assembling (the
   generated `app/build.gradle` applies the Google Services Gradle plugin only when
@@ -109,7 +109,7 @@ the core firing), provision Firebase — it stays inert until you do:
 > which prevents an Android compile from starving WSL. Set
 > `ANDROID_GRADLE_WORKERS` for a deliberate local override.
 >
-> Use `verify:android` as the quick check after editing `android-plugin/` — it
+> Use `verify:android` as the quick check after editing `android-plugin/`: it
 > re-copies the sources and compiles Kotlin and Java for both `play` and `direct`
 > (no full APK); `test:android` then runs each flavor's JVM tests. The plugin is
 > Kotlin, but `MainActivity.java` is Java and the Kotlin task alone will happily
@@ -133,7 +133,7 @@ npm run android:launch
 
 The adb auth key lives in `~/.android`, which the development stack persists in a
 named volume, so the device's "always allow from this computer" trust **survives
-container rebuilds** — you pair once, not every rebuild.
+container rebuilds**: you pair once, not every rebuild.
 
 Two things make the connection fiddly, and the development stack handles both:
 
@@ -149,12 +149,12 @@ scanning and remembers the result in `~/.android/adb-endpoint` (a persisted
 volume) so the next start is instant.
 
 ```bash
-# .env — optional; discovery also works from the remembered endpoint alone
+# .env: optional; discovery also works from the remembered endpoint alone
 ADB_CONNECT=192.168.1.50:43193
 ```
 
 mDNS would be the obvious way to discover this and does not work here: it is
-multicast, which doesn't cross the container's Docker/WSL bridge. Hence the scan —
+multicast, which doesn't cross the container's Docker/WSL bridge. Hence the scan;
 see the header of `adb-discover.py`. To re-find the phone by hand:
 
 ```bash
@@ -273,7 +273,7 @@ Manual release runs can hold a release as a `draft`, but cannot select tester
 tracks. They build the named tag and receive a fresh versionCode.
 
 The `PLAY_SERVICE_ACCOUNT_JSON` secret is required; a missing key fails the release. Before
-the Android build, the workflow pre-flights the release — it authenticates, prints
+the Android build, the workflow pre-flights the release: it authenticates, prints
 every track's current versionCodes, and fails within seconds if this run's
 versionCode isn't strictly higher than everything on Play (the code is baked in at
 assemble time, so finding that afterwards would waste the whole build). The fix it
@@ -346,7 +346,7 @@ listed in `setup-android.mjs`'s `DIRECT_ONLY_KT`; the script copies both into
 `MainActivity` calls `FlavorPlugins.register(this)` rather than naming
 `UpdatePlugin`, which only exists in one flavor.
 
-**Never publish the `direct` build to Play** — `REQUEST_INSTALL_PACKAGES` plus a
+**Never publish the `direct` build to Play**: `REQUEST_INSTALL_PACKAGES` plus a
 self-updater is a Device and Network Abuse violation, and the car screen would draw an
 Auto review. CI asserts both on every release. To confirm what a build actually
 contains:
@@ -366,7 +366,7 @@ build time.
 2. Put the device in **airplane mode**, lock it, wait.
 3. Expect: the alarm fires offline, shows full-screen over the lock screen, loops
    the sound, and is not swipe-dismissable. Only **Done** stops it.
-4. Re-enable networking — the queued ack is delivered to the server (the
+4. Re-enable networking: the queued ack is delivered to the server (the
    occurrence flips to ACKNOWLEDGED and clears on other devices).
 5. Reboot the device with a future alarm pending; confirm it still fires
    (`BootReceiver` re-arms from `AlarmStore`).

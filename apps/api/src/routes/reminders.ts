@@ -153,7 +153,7 @@ remindersRouter.patch('/:id/content', async (request, response) => {
  * through it would make a card restate every field it doesn't show, racing a real
  * edit from another device.
  *
- * What it adds is an *item*, and items belong to the reminder — so it joins the
+ * What it adds is an *item*, and items belong to the reminder, so it joins the
  * definition and every later firing carries it. There is no per-firing item list
  * to add to; only the *ticks* are per firing (docs/notification-behavior.md §1a),
  * and this touches none of them.
@@ -177,7 +177,7 @@ remindersRouter.post('/:id/items', async (request, response) => {
       // act on, and the statement below manipulates `typeData.items` as jsonb, which
       // raises on the wrong type rather than returning no rows. Postgres does not
       // promise to evaluate WHERE clauses in order, so a `jsonb_typeof` guard *in the
-      // statement* cannot be relied on to run before `jsonb_array_length` — the shape
+      // statement* cannot be relied on to run before `jsonb_array_length`: the shape
       // has to be settled out here. Nothing reachable writes a malformed bag (the editor
       // validates, this endpoint appends), and saving once in the editor repairs one.
       const stored = (existing.typeData ?? {}) as { items?: unknown }
@@ -202,7 +202,7 @@ remindersRouter.post('/:id/items', async (request, response) => {
       // Appended in ONE atomic statement, exactly as a tick is: the add row stays open
       // for the next line, so two adds are routinely in flight together, and a
       // read-modify-write would have both read the same list and the second overwrite
-      // the first — silently dropping an item the user watched appear.
+      // the first, silently dropping an item the user watched appear.
       //
       // Both clauses carry a rule, not just the message above them: `@>` makes a
       // replayed add a no-op (the client mints the id, so a duplicate id IS the same
@@ -230,7 +230,7 @@ remindersRouter.post('/:id/items', async (request, response) => {
       })
       // Nothing updated and the item isn't there: a racing add took the last slot
       // between the check above and the statement. An id that IS there is the idempotent
-      // case — the stored list is already what the client asked for, so it goes back
+      // case: the stored list is already what the client asked for, so it goes back
       // as-is rather than erroring on a request that has already had its effect.
       if (
         appended === 0 &&
@@ -245,7 +245,7 @@ remindersRouter.post('/:id/items', async (request, response) => {
   )
   const ownerId = updated.userId
 
-  // The new item arrives unticked, so it joins the body of every live firing —
+  // The new item arrives unticked, so it joins the body of every live firing,
   // which is a tick's problem in reverse, and needs the same nudge: web clients
   // converge on the WS event, native devices re-pull /api/sync/occurrences and
   // re-post the nag silently (`alertOnce`). A note is the exception, as it is for
@@ -275,7 +275,7 @@ remindersRouter.post('/:id/items', async (request, response) => {
  * write would have deleted whatever the client hadn't heard about yet, which is exactly
  * what a drag on a phone that has been offline for an hour would send.
  *
- * Ticks are untouched — ids are stable, so an item carries its ticked state with it.
+ * Ticks are untouched: ids are stable, so an item carries its ticked state with it.
  */
 remindersRouter.post('/:id/items/order', async (request, response) => {
   const userId = requireUserId(request)
@@ -337,7 +337,7 @@ remindersRouter.post('/:id/items/order', async (request, response) => {
   const ownerId = updated.userId
 
   // The notification body lists the unticked items *in order*, so a reorder changes the
-  // text of an already-armed alarm exactly as adding one does — hence the same nudge,
+  // text of an already-armed alarm exactly as adding one does; hence the same nudge,
   // and the same exception for a note, which notifies nobody.
   broadcast(ownerId, { type: 'reminder.changed', reminderId: updated.id })
   await broadcastSharedChange(updated.id, ownerId)
@@ -365,7 +365,7 @@ remindersRouter.post('/:id/items/order', async (request, response) => {
  *
  * **Registered after `/:id/items/order` on purpose.** Express matches in registration
  * order, so this parametric route sitting above the literal one swallowed every reorder
- * and answered it with "Invalid checklist item." — a drag that looked like a validation
+ * and answered it with "Invalid checklist item.": a drag that looked like a validation
  * bug. `reminders.routes.test.ts` pins the order, and the guard below means the order
  * being forgotten again costs nothing.
  */
@@ -452,7 +452,7 @@ remindersRouter.post('/:id/items/:itemId', async (request, response, next) => {
   const ownerId = updated.userId
 
   // The renamed line is part of the notification body, so an armed alarm's text is now
-  // stale — the same nudge adding and reordering send, and the same exception for a
+  // stale: the same nudge adding and reordering send, and the same exception for a
   // note, which notifies nobody.
   broadcast(ownerId, { type: 'reminder.changed', reminderId: updated.id })
   await broadcastSharedChange(updated.id, ownerId)
@@ -559,14 +559,14 @@ remindersRouter.post('/:id/check', async (request, response) => {
  * Collapse or expand the ticked items on this reminder's checklist.
  *
  * A view preference, stored server-side purely so it follows the user between
- * devices — the per-device display prefs live in the web client's localStorage.
+ * devices: the per-device display prefs live in the web client's localStorage.
  * It changes nothing the user is on the hook for, so unlike a tick it does *not*
  * nudge native sync: notification text is built from the unticked items either
  * way, and no armed alarm goes stale because someone collapsed a list.
  *
  * Kept off `PUT /api/reminders/:id` deliberately. That endpoint replaces the
  * whole definition from the editor form, and this is set by a button in the reading dialog
- * the editor never sees — routing it through the form would make every collapse
+ * the editor never sees: routing it through the form would make every collapse
  * a full-definition write, racing a real edit made on another device.
  */
 remindersRouter.post('/:id/hide-checked', async (request, response) => {

@@ -7,7 +7,7 @@ import android.content.Intent
 /**
  * Re-arms all stored exact alarms after a device reboot (AlarmManager alarms do
  * not survive reboot). Past-due alarms are armed in the past, so AlarmManager
- * fires them immediately — the user still gets nagged for anything they missed
+ * fires them immediately: the user still gets nagged for anything they missed
  * while powered off, until the next server sync reconciles state.
  */
 class BootReceiver : BroadcastReceiver() {

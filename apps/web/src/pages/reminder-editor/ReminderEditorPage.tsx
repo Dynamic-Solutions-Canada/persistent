@@ -232,7 +232,7 @@ export function ReminderEditorPage({
     }))
   }
 
-  // Only the text changes — the row keeps the id it was minted with, so a firing
+  // Only the text changes: the row keeps the id it was minted with, so a firing
   // part-way through this checklist keeps its ticks on the right items.
   function setTodo(index: number, text: string) {
     setForm((prev) => ({
@@ -264,7 +264,7 @@ export function ReminderEditorPage({
 
   // For a new reminder, the repeat default tracks the type until the user edits
   // Repeat themselves. Existing reminders keep their saved schedule. Medication
-  // implies a real schedule, so it also flips the reminder to scheduled — but only
+  // implies a real schedule, so it also flips the reminder to scheduled, but only
   // from the untouched default, so neither explicit When choice (Schedule it, or
   // Never) is ever undone by picking a type.
   function setType(type: ReminderType) {
@@ -309,7 +309,7 @@ export function ReminderEditorPage({
    * left at an instant that has already passed fires straight away and lands on
    * Current, which this sends to Upcoming. That is a one-tap correction, whereas
    * resolving it properly would mean predicting the server's firing decision on
-   * the client — the sort of duplicated rule that drifts.
+   * the client: the sort of duplicated rule that drifts.
    */
   function landingTab(kind: ScheduleKind): string {
     if (kind === 'never') return '/notes'
@@ -367,7 +367,7 @@ export function ReminderEditorPage({
     // Preserve both the opening version and submission time through offline queueing.
     const editedAt = new Date().toISOString()
     // Offline, the mutation is queued (optimistically applied to the cache) and
-    // replayed on reconnect — so navigate immediately instead of awaiting it.
+    // replayed on reconnect, so navigate immediately instead of awaiting it.
     if (!navigator.onLine) {
       if (id) update.mutate({ id, input, editedAt, expectedUpdatedAt })
       else create.mutate({ ...input, shares: draftShares })
@@ -411,7 +411,7 @@ export function ReminderEditorPage({
       )
       finish(destination)
     } catch (err) {
-      // Still here, edits intact — re-arm the guard that the departure disabled.
+      // Still here, edits intact; re-arm the guard that the departure disabled.
       setLeaving(false)
       setError(extractErrorMessage(err))
     }
@@ -444,7 +444,7 @@ export function ReminderEditorPage({
    * (docs/notification-behavior.md §1a), so there is nothing to show while
    * creating a reminder or editing one that is merely scheduled. Occurrences are
    * also independent (§4): a checklist can have several unconfirmed at once, each
-   * with its own ticks, and merging them would invent a state no firing is in — so
+   * with its own ticks, and merging them would invent a state no firing is in, so
    * this takes the one the user is most likely acting on, in the same order the
    * lists use.
    */
@@ -455,7 +455,7 @@ export function ReminderEditorPage({
       .sort(compareFirings)[0]
   }, [active.data, id, form.type])
   // A note has no firing, so its ticks live on the reminder itself
-  // (docs/notification-behavior.md §7) — the one case where the definition holds them.
+  // (docs/notification-behavior.md §7): the one case where the definition holds them.
   //
   // Judged by what is *saved*, not by the draft: the server rejects a tick on anything
   // that is not already a note, so keying this off `form.when` would offer a checkbox
@@ -468,8 +468,8 @@ export function ReminderEditorPage({
     todoFiring?.checkedItemIds ?? noteTicks?.checkedItemIds
 
   /**
-   * Ticking from the editor writes the same object the card's checkbox writes — the
-   * firing, or a note's own reminder row — and lands immediately rather than on Save.
+   * Ticking from the editor writes the same object the card's checkbox writes (the
+   * firing, or a note's own reminder row) and lands immediately rather than on Save.
    * Absent when there is nothing to tick, which is what hides the column.
    */
   const onToggleTodo = todoFiring
@@ -487,7 +487,7 @@ export function ReminderEditorPage({
     create.isPending || createAssignment.isPending || update.isPending
   // Driven purely by the toggle now that `none` and `never` are real saved states:
   // editing an unscheduled reminder (or a note) must keep showing it as what it is
-  // — and offer to give it a schedule — instead of forcing the date/time controls
+  // (and offer to give it a schedule) instead of forcing the date/time controls
   // open.
   const showSchedule = form.when === 'scheduled'
   // Reminders and notes are separate things that never convert into each other,
@@ -667,13 +667,13 @@ export function ReminderEditorPage({
                     fontWeight: 'md',
                     color: 'text.tertiary',
                     bgcolor: 'transparent',
-                    // Only a bottom edge — kill the default all-sides border so the
+                    // Only a bottom edge; kill the default all-sides border so the
                     // active color can't paint a full box.
                     border: 'none',
                     borderBottom: '2px solid transparent',
                     marginBottom: '-1px',
                     borderRadius: 0,
-                    // No focus/selected box — the bottom underline is the only indicator.
+                    // No focus/selected box; the bottom underline is the only indicator.
                     '&:focus, &:focus-visible': { outline: 'none' },
                     '&:hover': {
                       bgcolor: 'transparent',
@@ -772,7 +772,7 @@ export function ReminderEditorPage({
               )}
             </Alert>
           ) : !showSchedule ? (
-            // An unscheduled reminder fires once, on creation — so this is a promise
+            // An unscheduled reminder fires once, on creation, so this is a promise
             // when creating one and a statement of history when editing one.
             <Alert color={id ? 'neutral' : 'primary'} variant="soft" size="sm">
               {id

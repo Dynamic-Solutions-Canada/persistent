@@ -218,7 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     refreshAfterDeletion: async () => {
       // The server already destroyed the session and every row behind it, so
-      // unlike logout there is nothing to call and nothing that can fail —
+      // unlike logout there is nothing to call and nothing that can fail;
       // just tear down local state (including the persisted query cache, which
       // would otherwise leave the deleted account's reminders readable offline).
       setSessionNetwork(false)

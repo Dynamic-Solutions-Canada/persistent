@@ -8,9 +8,9 @@ namespace Persistent.Desktop.Notifications;
 /// Builds, shows, replaces and removes the Windows toasts.
 ///
 /// <para>Every toast is tagged with its <b>occurrence</b> id, not its reminder id.
-/// Occurrences are independent (docs/notification-behavior.md §4) — a reminder
+/// Occurrences are independent (docs/notification-behavior.md §4) (a reminder
 /// with three times of day can have three unconfirmed firings at once, each
-/// confirmed separately — so tagging by reminder would let the 13:00 dose replace
+/// confirmed separately) so tagging by reminder would let the 13:00 dose replace
 /// the still-unconfirmed 09:00 one in the Action Center, which is the exact
 /// collapse the app was built to reject.</para>
 ///
@@ -56,7 +56,7 @@ internal sealed class ToastNotifier
     /// The snooze durations offered on a toast: a five-item subset of
     /// `SNOOZE_PRESETS` in `apps/web/src/lib/durations.ts`, chosen to span the same
     /// range (minutes to a day) within the platform's limit. Snoozing is a *choice*
-    /// about when to be asked again, so the picker stays — the full seven are one
+    /// about when to be asked again, so the picker stays: the full seven are one
     /// click away in the flyout.
     ///
     /// **Do not add a sixth.** See <see cref="MaxComboItems"/>.
@@ -96,7 +96,7 @@ internal sealed class ToastNotifier
 
     /// <summary>
     /// Start receiving activations. Unpackaged, this also creates the Start-menu
-    /// shortcut Windows needs to attribute a toast to an app — a visible side
+    /// shortcut Windows needs to attribute a toast to an app: a visible side
     /// effect, which is why it happens only once the user has turned notifications
     /// on rather than at every startup.
     /// </summary>
@@ -251,7 +251,7 @@ internal sealed class ToastNotifier
     /// <summary>
     /// Clear one occurrence's toast everywhere it is showing. Driven by the
     /// server's `dismiss` event, so confirming on the phone clears the desktop
-    /// toast too — the cross-device dismiss in docs/data-event-contract.md.
+    /// toast too: the cross-device dismiss in docs/data-event-contract.md.
     /// </summary>
     public async Task RemoveAsync(string occurrenceId)
     {
@@ -304,7 +304,7 @@ internal sealed class ToastNotifier
     /// The offered duration closest to <paramref name="minutes"/>. The stored
     /// default comes from a settings combo that may be edited by hand or predate a
     /// change to the list, and a picker whose selection matches no item renders
-    /// blank — so this always resolves to something real.
+    /// blank, so this always resolves to something real.
     ///
     /// Takes the choices actually added to the picker, not the full list: selecting
     /// an item that was truncated away would leave the picker blank.

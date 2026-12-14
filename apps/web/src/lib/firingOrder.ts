@@ -1,17 +1,17 @@
 /**
- * How pending firings are ordered wherever more than one is shown at once — the
+ * How pending firings are ordered wherever more than one is shown at once: the
  * main list's attention cards and a reminder's detail view. Shared so the two
  * can't drift, the same way `firingTone.ts` shares how loudly they present.
  *
  * **Newest first.** The firing that just arrived is the one the user is reacting
  * to, so it belongs at the top rather than under something they have already
  * looked at and left. This is a deliberate reversal of "most overdue first": age
- * is what the nag itself is for — an old unconfirmed firing keeps nagging until
+ * is what the nag itself is for; an old unconfirmed firing keeps nagging until
  * it is confirmed, so it does not also need to hold the top of the list.
  *
  * Escalations still come first regardless of age. An escalated firing is ringing
  * an alarm right now, which is the one case where urgency outranks recency (it is
- * also the only firing that gets a loud card — see `firingTone.ts`).
+ * also the only firing that gets a loud card; see `firingTone.ts`).
  *
  * **An edit counts too, on the lists.** Where firings of different reminders share
  * a list ([compareListFirings]), the one edited last wins a tie: firings that

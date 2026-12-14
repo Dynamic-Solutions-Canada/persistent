@@ -3,7 +3,7 @@
  * optional line of explanatory text under it.
  *
  * It exists so the four tab screens read as one app. They had drifted into three
- * different treatments — `title-md` on the lists but `title-lg` on Settings and
+ * different treatments: `title-md` on the lists but `title-lg` on Settings and
  * Help, a subtitle that was `text.tertiary` in some places and default in others,
  * and gaps built from a mix of `mb` on the subtitle and a `mt: -1` pulling it back
  * up under its title.

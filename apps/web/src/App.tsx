@@ -105,7 +105,7 @@ export function App() {
   }
 
   // Google Play fetches the listing's privacy-policy and account-deletion URLs,
-  // and AI assistant directories the terms, without a session, so they must resolve signed out — hence routing them ahead
+  // and AI assistant directories the terms, without a session, so they must resolve signed out; hence routing them ahead
   // of the gate as well as inside the app shell below.
   if (!user) {
     return (

@@ -4,7 +4,7 @@
  * Capacitor's default Back walks the WebView's *history*, which is why the app
  * felt wrong: a web history records every hop you made (list -> reminder -> edit
  * -> back to reminder -> list -> settings...), so Back retraced that whole trail
- * and could take many presses to leave — something no native app does.
+ * and could take many presses to leave, something no native app does.
  *
  * Android's model is a *hierarchy*, not a trail: Back goes up one level, and the
  * number of presses to leave a screen is a property of where you are, not of how
@@ -81,7 +81,7 @@ export function parentRoute(pathname: string): string | null {
 
 /**
  * Whether a Back press found somewhere to go. `exhausted` means the user is at
- * the root with nothing above it — what each host does about that differs
+ * the root with nothing above it: what each host does about that differs
  * (Android leaves the app, the Windows flyout closes), which is why this reports
  * rather than decides.
  */
@@ -89,8 +89,8 @@ export type BackResult = 'handled' | 'exhausted'
 
 /**
  * One Back press, walking the screen hierarchy. Shared by every host that has a
- * Back affordance — Android's gesture/button and the Windows flyout's title-bar
- * button — so the two can never drift into answering Back differently.
+ * Back affordance (Android's gesture/button and the Windows flyout's title-bar
+ * button) so the two can never drift into answering Back differently.
  */
 export function performBack(
   pathname: string,
@@ -102,12 +102,12 @@ export function performBack(
     window.history.back()
     return 'handled'
   }
-  // A screen may claim Back — the editor does, to ask before dropping edits.
+  // A screen may claim Back: the editor does, to ask before dropping edits.
   // Checked after dialogs so its own confirm dialog closes with Back normally.
   if (runBackInterceptor()) return 'handled'
 
   const parent = parentRoute(pathname)
-  // `replace`, not push: going up must shrink the trail, never extend it —
+  // `replace`, not push: going up must shrink the trail, never extend it;
   // otherwise Back would eventually walk forwards through screens you left.
   if (parent !== null) {
     navigate(parent, { replace: true })
@@ -157,14 +157,14 @@ export function useNativeBack(): void {
   //
   // Handled by an EXPLICIT switch, never a fall-through. This used to end with a
   // bare `if (performBack(...) === 'exhausted') requestClose()`, so every message
-  // that wasn't `navigate` was treated as a Back press — and when `checkForUpdate`
+  // that wasn't `navigate` was treated as a Back press, and when `checkForUpdate`
   // was added, the host began posting it on every resume. Back from the root
   // screen is "exhausted", so opening the flyout immediately asked the host to
   // close it: a flyout that vanished the instant it appeared, and that the pin
   // could not save because this is an explicit close, not light dismiss.
   //
   // `back` is the flyout's title-bar button, which posts a message rather than
-  // navigating itself; exhausting the hierarchy closes the flyout — the same
+  // navigating itself; exhausting the hierarchy closes the flyout: the same
   // "leave" that exitApp is on Android. `navigate` is a click on a Windows toast,
   // opening the reminder's reading dialog exactly as a notification tap does on
   // every other surface (notification-behavior.md).

@@ -2,7 +2,7 @@ import { tr } from '../localization/i18n.js'
 /**
  * Shared TanStack Query client + offline support.
  *
- * Live updates arrive over WebSocket and invalidate these caches — components
+ * Live updates arrive over WebSocket and invalidate these caches: components
  * must not poll. For offline use the query cache is persisted to localStorage
  * (see persistQuery.ts) and mutations are registered with *defaults* here so a
  * mutation queued while offline can be replayed after a reload + reconnect
@@ -365,7 +365,7 @@ export function registerMutationDefaults(): void {
     onSettled: invalidateReminders,
   })
 
-  // A note's checklist ticks the *reminder*, not an occurrence — a note has none
+  // A note's checklist ticks the *reminder*, not an occurrence: a note has none
   // (docs/notification-behavior.md §7). Same optimistic treatment as the
   // occurrence toggle, and the same idempotent per-item replay offline.
   queryClient.setMutationDefaults(mutationKeys.checkReminderItem, {
@@ -564,7 +564,7 @@ export function registerMutationDefaults(): void {
     onSettled: invalidateReminders,
   })
 
-  // Collapsing a checklist is a view state, but a *shared* one — it is stored so
+  // Collapsing a checklist is a view state, but a *shared* one: it is stored so
   // it follows the user between devices. Optimistic for the same reason ticking
   // is: the button sits right next to the checkboxes and must respond instantly.
   queryClient.setMutationDefaults(mutationKeys.hideCheckedItems, {
@@ -653,7 +653,7 @@ export function registerMutationDefaults(): void {
   })
 
   // Ticking a checklist item is the one occurrence action the user does *while
-  // deciding*, often several in a row, so it updates the cache optimistically —
+  // deciding*, often several in a row, so it updates the cache optimistically:
   // a checkbox that waits for a round trip feels broken. Queued offline it
   // replays as an idempotent per-item toggle (see checkItemInputSchema).
   queryClient.setMutationDefaults(mutationKeys.checkOccurrenceItem, {

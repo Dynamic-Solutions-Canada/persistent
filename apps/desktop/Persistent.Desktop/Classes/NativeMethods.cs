@@ -32,14 +32,14 @@ internal static partial class NativeMethods
     [DllImport("user32.dll")]
     public static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
 
-    /// <summary>GA_ROOT — walk up to the top-level owner of a child HWND.</summary>
+    /// <summary>GA_ROOT: walk up to the top-level owner of a child HWND.</summary>
     public const uint GA_ROOT = 2;
 
     // Foreground activation from a tray app.
     //
     // `SetForegroundWindow` is refused by Windows' foreground lock unless the
     // calling process is already foreground or owns the most recent input. A tray
-    // app answering a tray click is neither — the shell is — so the call silently
+    // app answering a tray click is neither (the shell is) so the call silently
     // returns false and the window comes up without focus. Briefly sharing the
     // foreground thread's input queue lifts the restriction, which is the standard
     // dance for exactly this case.
@@ -76,7 +76,7 @@ internal static partial class NativeMethods
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern uint RegisterWindowMessage(string lpString);
 
-    // The app has no window at startup — only a tray icon — so a failure before
+    // The app has no window at startup (only a tray icon) so a failure before
     // that icon exists is completely invisible. These are the last-resort way to
     // say something rather than exiting silently.
     public const uint MB_OK = 0x00000000;
@@ -206,7 +206,7 @@ internal static partial class NativeMethods
         public Guid guidItem;
     }
 
-    // SetLastError so a failed NIM_ADD can report *why* — without it the tray icon
+    // SetLastError so a failed NIM_ADD can report *why*; without it the tray icon
     // just doesn't appear and there is nothing to go on.
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern bool Shell_NotifyIcon(int dwMessage, ref NOTIFYICONDATA lpData);

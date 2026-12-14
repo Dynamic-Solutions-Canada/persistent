@@ -12,7 +12,7 @@ namespace Persistent.Desktop;
 /// Application entry point (WinUI 3). This process is RESIDENT: an invisible
 /// <see cref="MainWindow"/> owns the tray icon and keeps the WebView2 that hosts
 /// the PWA warm for the lifetime of the session. There is no visible window at
-/// startup — the flyout and the settings window are both shown on demand.
+/// startup: the flyout and the settings window are both shown on demand.
 /// </summary>
 public partial class App : Application
 {
@@ -24,11 +24,11 @@ public partial class App : Application
     public static string IconPath => Path.Combine(AppContext.BaseDirectory, "Resources", "Persistent.ico");
 
     /// <summary>Path to a high-res PNG of the app icon. XAML <c>Image</c> elements decode this and
-    /// scale it down crisply for whatever DPI they render at — a <c>BitmapImage</c> over the .ico
+    /// scale it down crisply for whatever DPI they render at: a <c>BitmapImage</c> over the .ico
     /// would grab the tiny 16px frame and upscale it (blurry).</summary>
     public static string IconImagePath => Path.Combine(AppContext.BaseDirectory, "Resources", "Persistent.png");
 
-    // Single resident instance — a second launch just opens the flyout on the first.
+    // Single resident instance: a second launch just opens the flyout on the first.
     private static readonly Mutex Singleton = new(true, "Persistent.Desktop.Instance");
 
     public App() => InitializeComponent();
@@ -97,7 +97,7 @@ public partial class App : Application
 
             // Opt-in Windows toasts. A no-op unless the user turned them on, and
             // deliberately after the tray host exists, since a toast click opens the
-            // flyout. Failures here must never take startup down — the app's actual
+            // flyout. Failures here must never take startup down: the app's actual
             // job is the flyout.
             try
             {

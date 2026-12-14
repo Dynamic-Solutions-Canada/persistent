@@ -1,4 +1,4 @@
-// Persistent — data model.
+// Persistent: data model.
 //
 // Per-user ownership replaces printstream's multi-tenancy: every domain row
 // carries a `userId` and every query MUST filter by the authenticated user.
@@ -195,7 +195,7 @@ model Reminder {
   schedule Json
   /// NOTES ONLY: the `typeData.items` ids ticked on a `TODO` **note** (schedule
   /// kind `never`). Ticks normally belong to a firing, not to the reminder
-  /// (ReminderOccurrence.checkedItems) — a repeating checklist must start each
+  /// (ReminderOccurrence.checkedItems): a repeating checklist must start each
   /// firing blank. A note has no firings at all, so there is no firing for its
   /// ticks to belong to and nothing for per-reminder state to be ambiguous with.
   /// Cleared whenever the reminder stops being a note, since ticks against a
@@ -204,7 +204,7 @@ model Reminder {
   /// View preference for this reminder's checklist: collapse the ticked items out
   /// of the list. Stored on the reminder (not per firing, and not in localStorage
   /// like the other display prefs) so it follows the user between devices. Purely
-  /// presentational — it changes nothing about firing, nagging or notification
+  /// presentational: it changes nothing about firing, nagging or notification
   /// text, and a fresh firing starts with nothing ticked, so hiding hides nothing
   /// until the user ticks something again.
   hideCheckedItems Boolean @default(false)
@@ -222,7 +222,7 @@ model Reminder {
   /// See shared reminderSoundsSchema. Android only.
   ///
   /// The URI is device-local and the title is how another device finds the tone
-  /// when that URI means nothing to it — the resolution chain is on the device
+  /// when that URI means nothing to it: the resolution chain is on the device
   /// (docs/alarm-architecture.md), because only the device knows what it owns.
   sounds               Json             @default("{}")
   /// Android shade prominence (visual only; INHERIT = use the device default).
@@ -371,7 +371,7 @@ model ReminderOccurrence {
   firedAt      DateTime?
   /// When the server last put this occurrence in front of the user: the fire, a
   /// snooze revival, an escalation. Distinct from `firedAt`, which is pinned to
-  /// the FIRST fire because the escalation backstop is anchored to it — so a
+  /// the FIRST fire because the escalation backstop is anchored to it, so a
   /// snooze revived hours later keeps its old `firedAt` and needs its own stamp
   /// to sort as the freshest thing on the list (docs/notification-behavior.md §4a).
   lastNotifiedAt DateTime?
@@ -389,7 +389,7 @@ model ReminderOccurrence {
   supersededAt DateTime?
   /// TODO reminders: the `typeData.items` ids ticked off on THIS firing (a JSON
   /// string array). Per-occurrence so a repeating checklist starts each firing
-  /// blank. Ticking every item does not acknowledge — only Done does.
+  /// blank. Ticking every item does not acknowledge; only Done does.
   checkedItems Json             @default("[]")
   /// The connected AI assistant (client name, copied at the time) that marked this
   /// firing done through the MCP endpoint; null when a person did. Undo clears it.

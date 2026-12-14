@@ -82,7 +82,7 @@ export const pushPayloadSchema = z.object({
   // learned from a push takes its place in its stack straight away.
   editedAtMs: z.number().optional(),
   // The reminder's own tone for whichever kind this push is (`soundChoiceSchema`,
-  // flattened to two scalars because FCM data values are strings — an object would
+  // flattened to two scalars because FCM data values are strings; an object would
   // arrive as "[object Object]"). Omitted when the reminder overrides nothing, so
   // the device uses its own tone exactly as before.
   //

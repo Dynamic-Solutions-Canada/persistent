@@ -133,7 +133,7 @@ test('an already-escalated occurrence rings and adds no future escalation alarm'
 test('snoozing an escalated firing brings the alarm back, not a soft nag', () => {
   // The regression this guards: `status` is SNOOZED for the duration, so reading it
   // alone re-armed a notification and dropped the escalation alarm (whose instant is
-  // behind the snooze) — the snooze quietly de-escalated the firing on-device.
+  // behind the snooze); the snooze quietly de-escalated the firing on-device.
   const snoozedUntil = new Date(scheduledFor.getTime() + 30 * 60_000)
   const alarms = buildDeviceAlarms(
     occurrence({
@@ -152,7 +152,7 @@ test('snoozing an escalated firing brings the alarm back, not a soft nag', () =>
 })
 
 test('a silenced escalation stays silent across a snooze', () => {
-  // Silence is "stop yelling, keep reminding me" — for this firing, for good.
+  // Silence is "stop yelling, keep reminding me", for this firing, for good.
   const snoozedUntil = new Date(scheduledFor.getTime() + 30 * 60_000)
   const alarms = buildDeviceAlarms(
     occurrence({
@@ -178,7 +178,7 @@ test('a snooze that outlasts a pending escalation returns escalated', () => {
     occurrence({ status: 'SNOOZED', snoozedUntil }),
     escalateAt,
   )
-  assert.equal(alarms.length, 1) // no second ::esc alarm — this one already rings
+  assert.equal(alarms.length, 1) // no second ::esc alarm; this one already rings
   assert.equal(alarms[0]!.alarm, true)
   assert.equal(alarms[0]!.canSilence, true)
 })
@@ -245,7 +245,7 @@ test('a soft nag carries the reminder’s notification tone and its nag tone', (
 })
 
 test('a ringing alarm carries the alarm tone and no nag tone', () => {
-  // An alarm loops one continuous tone — there is no follow-up to re-tone.
+  // An alarm loops one continuous tone: there is no follow-up to re-tone.
   const alarms = buildDeviceAlarms(
     occurrence({ reminder: reminder({ persistence: 'ALARM', sounds: TONES }) }),
     null,

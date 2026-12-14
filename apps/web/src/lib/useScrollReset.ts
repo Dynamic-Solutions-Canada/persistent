@@ -7,7 +7,7 @@
  *
  * **POP is deliberately exempt.** Back/forward should return you to where you
  * were, and because the document never actually reloads in an SPA the scroll
- * offset is still there to return to — resetting on POP would be the one case that
+ * offset is still there to return to: resetting on POP would be the one case that
  * throws it away, and would also fight the browser's own `scrollRestoration`.
  *
  * **A URL with an anchor is exempt too.** The page scrolls its own section into

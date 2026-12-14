@@ -52,7 +52,7 @@ RUN set -eux; \
 # Google ships only x86_64 Linux Android build tools (aapt2/aapt are x86_64
 # ELF binaries). On an arm64 host they execute through the host's qemu binfmt,
 # but qemu needs the x86_64 glibc/libstdc++ runtime to exist inside the
-# container — otherwise the AAPT2 daemon dies with "Could not open
+# container; otherwise the AAPT2 daemon dies with "Could not open
 # /lib64/ld-linux-x86-64.so.2" and the Gradle build fails. Adding the amd64
 # multiarch runtime libs makes the emulated tools runnable. (No-op cost on an
 # amd64 host, where the libs are the native ones.)

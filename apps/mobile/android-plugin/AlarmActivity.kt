@@ -24,7 +24,7 @@ import ca.persistent.app.alarm.AlarmUi.addStacked
  * ALARM reminder. Built in code to avoid shipping XML resources with the plugin.
  *
  * **It is a queue, not a screen.** Occurrences are independent
- * (`notification-behavior.md` §4), so several can ring at once — a 9:00 dose still
+ * (`notification-behavior.md` §4), so several can ring at once; a 9:00 dose still
  * unconfirmed when the 13:00 one escalates, or simply two reminders set to the same
  * minute. This surface pages through every ringing alarm: swipe between them, an
  * indicator says which of how many, and dealing with one moves to the next rather
@@ -32,12 +32,12 @@ import ca.persistent.app.alarm.AlarmUi.addStacked
  *
  * Before this it showed exactly one, launched with `CLEAR_TASK`, so a second alarm
  * destroyed the first's surface and `finish()` after Done left any remaining alarm
- * ringing with nothing on screen — recoverable only by finding its notification.
+ * ringing with nothing on screen: recoverable only by finding its notification.
  *
  * The queue is ordered oldest-ringing-first and never reshuffles (see
  * `AlarmService.ringingAlarms`): a new alarm joins the end rather than displacing
  * anything, and it pages into view, because it is the event that just happened.
- * That is safe even mid-confirm — `confirming` is per-occurrence and the arriving
+ * That is safe even mid-confirm: `confirming` is per-occurrence and the arriving
  * page renders un-armed, so a tap already on its way lands on that page's *Done*
  * (which only arms) and can never become an acknowledgement of either reminder.
  * Where Done is a single tap (`AlarmSpec.confirmDone` off) the same tap is refused
@@ -71,7 +71,7 @@ class AlarmActivity : Activity() {
      *
      * This is what "dealing with one brings you to the next" is built on: the page
      * goes away and the pager lands on its neighbour. Only an empty queue finishes the
-     * activity — a stale surface over a handled alarm is what this receiver has always
+     * activity: a stale surface over a handled alarm is what this receiver has always
      * existed to prevent, but so is finishing while something is still ringing.
      */
     private val dismissReceiver = object : BroadcastReceiver() {
@@ -165,7 +165,7 @@ class AlarmActivity : Activity() {
             return
         }
         setIntent(intent)
-        // Page to whatever the intent names — a notification tap is a request for that
+        // Page to whatever the intent names; a notification tap is a request for that
         // reminder, and a newly-fired alarm is the event that just happened. The queue's
         // own order never changes; only the visible page moves.
         //
@@ -178,7 +178,7 @@ class AlarmActivity : Activity() {
     /**
      * Re-read the ringing queue and redraw, keeping the user where they were.
      *
-     * @param preferId page to this occurrence if it is still ringing — a notification
+     * @param preferId page to this occurrence if it is still ringing: a notification
      *   tap is a request for that reminder, and a newly-fired alarm is the event that
      *   just happened. Otherwise hold the current page's occurrence, and failing that
      *   (it was just handled) land on whatever took its place: the next one to deal
@@ -188,8 +188,8 @@ class AlarmActivity : Activity() {
         val previous = alarms.getOrNull(pager.currentItem)?.occurrenceId
         val previousIndex = pager.currentItem
         // The intent fallback is for a cold start ONLY. Reaching for it on a refresh
-        // would rebuild a page for the alarm the user just dealt with — the launching
-        // intent always names one — so the surface could never empty and never close:
+        // would rebuild a page for the alarm the user just dealt with (the launching
+        // intent always names one) so the surface could never empty and never close:
         // De-escalate would leave a page offering De-escalate again, and Done a page
         // offering Done, with Back inert and no way out but Home.
         val ringing = AlarmService.ringingAlarms()
@@ -197,7 +197,7 @@ class AlarmActivity : Activity() {
 
         if (next.isEmpty()) {
             // Nothing left ringing: this surface is now the stale second alert the
-            // dismiss broadcast exists to remove. Tell the adapter before finishing — a
+            // dismiss broadcast exists to remove. Tell the adapter before finishing: a
             // getItemCount() that drops to 0 behind RecyclerView's back is the classic
             // "Inconsistency detected" crash if a layout pass beats the close.
             alarms = next
@@ -237,7 +237,7 @@ class AlarmActivity : Activity() {
      * The launching intent as a one-item queue, for when the service knows of nothing
      * ringing.
      *
-     * That happens when the notification outlived the process that posted it — a
+     * That happens when the notification outlived the process that posted it: a
      * foreground service killed by memory pressure or an app update leaves the nag on
      * screen (`AlarmService.ensureNags` deliberately keeps it there), and tapping an
      * alarm's body opens this surface in a fresh process whose `ringingSpecs` is empty.
@@ -372,7 +372,7 @@ class AlarmActivity : Activity() {
                     AlarmUi.pillButton(this@AlarmActivity, "Confirm done", AlarmUi.ButtonStyle.DONE, topMarginDp = 12f) {
                         // The deliberate confirm tap acks + stops (no app launch). The
                         // ack broadcasts a dismiss, which drops this page and pages to
-                        // the next ringing alarm — or finishes if it was the last.
+                        // the next ringing alarm, or finishes if it was the last.
                         sendAction(AlarmReceiver.ACTION_CONFIRM, spec.occurrenceId)
                     }
                 )
@@ -424,7 +424,7 @@ class AlarmActivity : Activity() {
         /**
          * "Raise this surface, but don't move it." Set on the re-present that follows a
          * screen-on or unlock, which has to name *an* alarm to launch with but is not a
-         * request for that one — see `AlarmService.screenReceiver`.
+         * request for that one; see `AlarmService.screenReceiver`.
          */
         const val EXTRA_KEEP_PAGE = "keepPage"
     }

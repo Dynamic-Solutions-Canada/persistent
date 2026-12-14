@@ -20,13 +20,13 @@ import androidx.lifecycle.LifecycleOwner
  * **Direct flavor only** (`setup-android.mjs`, `DIRECT_ONLY_KT` + the direct manifest).
  * A templated car app has to declare one of Android Auto's approved categories, and a
  * reminder app is none of them, so shipping this in the Play AAB would put every
- * release at risk of an Auto review rejection. The sideloaded build takes it instead —
+ * release at risk of an Auto review rejection. The sideloaded build takes it instead:
  * the same split, and for the same reason, as `UpdatePlugin`. See
  * `store-assets/play/play-readiness.md`.
  *
  * It pairs with the notification mirror rather than replacing it. Notifications are for
  * what is *happening* (see `AlarmService.mirrorsToCar`); this screen is for everything
- * else — the backlog that used to be dumped into the car all at once on connect, plus
+ * else: the backlog that used to be dumped into the car all at once on connect, plus
  * what is still to come.
  *
  * The screens read [CarReminders] (the on-device alarm set) and act through the same
@@ -57,15 +57,15 @@ class ReminderCarAppService : CarAppService() {
  * One connected-to-the-car session; the list is always the root screen.
  *
  * Opening the app is also the one moment the standing backlog is allowed into the car as
- * notifications ([AlarmService.mirrorBacklogToCar]). Connecting deliberately isn't —
- * that is what stopped the car replaying every live nag as a burst of cards — but a
+ * notifications ([AlarmService.mirrorBacklogToCar]). Connecting deliberately isn't
+ * (that is what stopped the car replaying every live nag as a burst of cards) but a
  * driver who opens Persistent has asked to see what is outstanding, and the answer is
  * more useful when each one also carries its own Done and Snooze.
  *
  * Hung off the session's own lifecycle rather than screen construction: `STARTED` means
  * the app is actually on the head unit's screen, so a host that pre-warms or restores a
  * session without showing it doesn't trip it. Re-entering the app mirrors again, which is
- * harmless — the same nags, and the driver asked twice.
+ * harmless: the same nags, and the driver asked twice.
  */
 class ReminderCarSession : Session() {
     init {
@@ -80,7 +80,7 @@ class ReminderCarSession : Session() {
 }
 
 /**
- * Redraw this screen whenever the on-device reminder set actually changes — a fire, a
+ * Redraw this screen whenever the on-device reminder set actually changes: a fire, a
  * Done from the phone or another device, a de-escalation, a resync (see
  * [CarListRefresh]).
  *
@@ -90,7 +90,7 @@ class ReminderCarSession : Session() {
  * once on start to pick up whatever it missed while it was stopped.
  *
  * **A redraw that would change nothing is skipped**, because a car screen doesn't get
- * to push templates freely — the host meters them, and the app is expected to spend
+ * to push templates freely: the host meters them, and the app is expected to spend
  * them on real changes. The signal is deliberately coarse (it fires wherever the set
  * *might* have moved, e.g. once per nag the keep-alive re-asserts), so this compares
  * what would be drawn and stays quiet when the answer is the same.
@@ -98,7 +98,7 @@ class ReminderCarSession : Session() {
 internal fun Screen.redrawOnReminderChanges() {
     // Everything the screens render, so any visible difference lands in the comparison.
     // Not the relative "in 25 min" phrasing, which is derived from the clock rather than
-    // the data — nothing broadcasts the passage of time, and a car screen that redrew
+    // the data: nothing broadcasts the passage of time, and a car screen that redrew
     // for it would spend its budget on a minute ticking over.
     fun rendered(): String = CarReminders.load(carContext).joinToString("|") {
         "${it.key}:${it.title}:${it.body}:${it.fireAtMs}:${it.due}:${it.ringing}:${it.canSilence}:${it.note}"

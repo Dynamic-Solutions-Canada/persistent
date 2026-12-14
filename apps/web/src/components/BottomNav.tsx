@@ -10,7 +10,7 @@ import { tr } from '../localization/i18n.js'
  * share grows instead. The bar publishes its height (`lib/fixedControlSizes.ts`), so the
  * floating New reminder button and the page's bottom padding follow a taller bar.
  *
- * Order is chronological on purpose — now, next, past — so Upcoming sits between
+ * Order is chronological on purpose (now, next, past) so Upcoming sits between
  * Current and History, and Notes sits after them: it is the one tab with no place in
  * that sequence, since a note never happens. Keep `TAB_ROUTES` in
  * `native/useNativeBack.ts` in step: Android Back treats a tab root as a place it
@@ -134,7 +134,7 @@ export function BottomNav() {
         borderTop: '1px solid',
         borderColor: 'divider',
         // Extend the bar's background down behind the gesture bar while keeping the
-        // buttons above it — otherwise the tabs sit under the system navigation.
+        // buttons above it; otherwise the tabs sit under the system navigation.
         pb: safeAreaInset('bottom'),
         pl: safeAreaInset('left'),
         pr: safeAreaInset('right'),

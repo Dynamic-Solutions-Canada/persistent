@@ -42,7 +42,7 @@ declare global {
  *
  * `navigate` carries an in-app path, not a URL: it comes from clicking a Windows
  * toast, and the host deliberately does not navigate the WebView itself. Doing so
- * would reload the app and throw away where the user was — the same reason `back`
+ * would reload the app and throw away where the user was: the same reason `back`
  * is a message rather than `CoreWebView2.GoBack()`.
  *
  * `checkForUpdate` says the flyout was just reopened, so this page may have been
@@ -301,7 +301,7 @@ function postToHost(message: unknown): void {
 }
 
 /**
- * Ask the host to close the flyout — the desktop equivalent of Android's Back
+ * Ask the host to close the flyout: the desktop equivalent of Android's Back
  * leaving the app, used when a Back press has nowhere left to go.
  */
 export function requestClose(): void {

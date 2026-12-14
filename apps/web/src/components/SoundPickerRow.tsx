@@ -26,7 +26,7 @@ export function SoundPickerRow({
   label: string
   /** What this row sounds like right now, already worded for the caller's context. */
   value: string
-  /** Absent where there is no picker to open — the web, which cannot choose tones. */
+  /** Absent where there is no picker to open: the web, which cannot choose tones. */
   onChoose?: (() => void) | undefined
   /** Present only when this row overrides something it can be given back to. */
   onClear?: (() => void) | undefined

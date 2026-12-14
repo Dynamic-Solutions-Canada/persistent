@@ -3,7 +3,7 @@
  * (saved reminder -> editable fields) and `toInput` (editable fields -> the
  * ReminderInput the API takes).
  *
- * The form is deliberately wider than the DTO — it keeps every type's fields
+ * The form is deliberately wider than the DTO: it keeps every type's fields
  * (medications, checklist items) and every schedule kind's fields alive at once,
  * so switching type or repeat doesn't discard what the user already typed. The
  * conversions are where that collapses down to just the fields the chosen type
@@ -64,10 +64,10 @@ export interface FormState {
   medications: MedicationRow[]
   todos: TodoRow[]
   /**
-   * The Schedule tab's When setting — the three answers to "when does this fire?":
-   * - `now`       — schedule kind `none`: one firing, on creation, then never again.
-   * - `never`     — schedule kind `never`: a note. It never fires at all.
-   * - `scheduled` — a real schedule; `kind` and the fields below say which.
+   * The Schedule tab's When setting, the three answers to "when does this fire?":
+   * - `now` (schedule kind `none`): one firing, on creation, then never again.
+   * - `never` (schedule kind `never`): a note. It never fires at all.
+   * - `scheduled`: a real schedule; `kind` and the fields below say which.
    *
    * All three are real saved states rather than UI modes, so each round-trips
    * through the editor as itself (see `fromReminder`). Held separately from `kind`
@@ -131,7 +131,7 @@ export function emptyForm({
     type: 'NONE',
     medications: [emptyMedication()],
     todos: [emptyTodo()],
-    // New reminders start unscheduled — the common case is "remind me about this",
+    // New reminders start unscheduled; the common case is "remind me about this",
     // not "remind me at a time". Picking Schedule reveals the date/time controls.
     when: note ? 'never' : 'now',
     kind: defaultKindForType('NONE'),
@@ -162,7 +162,7 @@ export function emptyForm({
   }
 }
 
-/** The non-blank checklist rows — the only ones that get saved. */
+/** The non-blank checklist rows: the only ones that get saved. */
 export function filledTodos(form: FormState): TodoRow[] {
   return form.todos.filter((item) => item.text.trim() !== '')
 }
@@ -173,7 +173,7 @@ export function todoNeedsItems(form: FormState): boolean {
 }
 
 /**
- * Whether the form differs from the state it was opened in — the question behind
+ * Whether the form differs from the state it was opened in: the question behind
  * "discard your changes?".
  *
  * Compared against the *saved* input rather than the whole form, so the fields the
@@ -304,7 +304,7 @@ export function canEscalate(form: FormState): boolean {
 }
 
 export function toInput(form: FormState): ReminderInput {
-  // Only the chosen type's own fields are saved — a checklist typed and then
+  // Only the chosen type's own fields are saved; a checklist typed and then
   // switched away from is dropped rather than shipped as dead weight in typeData.
   const typeData: Record<string, unknown> =
     form.type === 'MEDICATION'
@@ -334,7 +334,7 @@ export function toInput(form: FormState): ReminderInput {
   const isNote = form.when === 'never'
 
   // A note never fires and an undated reminder has no deadline to miss, so neither
-  // escalates — the shared schema rejects both outright. The values stay in form
+  // escalates: the shared schema rejects both outright. The values stay in form
   // state, so a reminder that later gains a schedule gets its escalation back.
   const escalates = canEscalate(form)
   const persistence = effectivePersistence(form)
@@ -411,7 +411,7 @@ export function fromReminder(reminder: Reminder): FormState {
     unit: m.unit ?? '',
     quantity: m.quantity != null ? String(m.quantity) : '',
   }))
-  // Saved ids are carried through untouched — re-minting them here would strand
+  // Saved ids are carried through untouched; re-minting them here would strand
   // the ticks on every occurrence currently working through this checklist.
   const saved = todoItems(reminder.typeData)
   const todos: TodoRow[] =

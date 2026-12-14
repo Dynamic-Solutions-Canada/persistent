@@ -19,7 +19,7 @@ export function notificationTitle(reminder: Pick<Reminder, 'title'>): string {
 /**
  * @param checkedItemIds the ticks of the firing this notification is for
  *   (`ReminderOccurrence.checkedItems`). Ticked checklist items are left out, so
- *   a nag lists only what is still outstanding — every caller here is describing
+ *   a nag lists only what is still outstanding: every caller here is describing
  *   one firing, so every caller should pass them.
  */
 export function notificationBody(
@@ -41,7 +41,7 @@ export function notificationBody(
  * then the reminder's own body so the recipient sees *what* is overdue and not
  * just its title. Plain-text email, so the line breaks the user typed into
  * details survive as written. A checklist lists what is still unticked at the
- * moment of sending — the email is a snapshot, so it reports what the contact
+ * moment of sending: the email is a snapshot, so it reports what the contact
  * would be chasing rather than work already done.
  */
 export function escalationEmailText(

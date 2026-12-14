@@ -63,7 +63,7 @@ contract, so Persistent does not support them. We split responsibilities:
 | -------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Web / PWA                  | manage reminders                                  | **none**: install a native app to be alerted                                                                                           |
 | Windows native             | tray access + persistent notifications and alarms | **session-bound**: returns after dismissal, repeats configured nags and loops alarm audio while the PC is awake and the app is running |
-| Android native (Capacitor) | notifications + alarms                            | **hard**: an ongoing notification that re-sounds (Notification level) or a full-screen, continuously-ringing Alarm — until "Done"      |
+| Android native (Capacitor) | notifications + alarms                            | **hard**: an ongoing notification that re-sounds (Notification level) or a full-screen, continuously-ringing Alarm, until "Done"       |
 
 ## Model: device-scheduled + server backup
 
@@ -75,7 +75,7 @@ contract, so Persistent does not support them. We split responsibilities:
   Shared reminders keep the owner's schedule and firing instants; each person's
   own devices display those instants in their local timezone.
 - **The device schedules its own alarms.** `GET /api/sync/occurrences` returns the
-  exact alarms to arm — the server expands each occurrence into a main fire plus, if
+  exact alarms to arm: the server expands each occurrence into a main fire plus, if
   escalation is pending, an escalation alarm (`apps/api/src/lib/device-alarms.ts`),
   so the occurrence→alarm transform lives in exactly one place. The JS bridge
   (`apps/web/src/native/`, bundled into the web app and started after sign-in by
@@ -85,20 +85,20 @@ contract, so Persistent does not support them. We split responsibilities:
   unreachable.
 - **The device keeps its own schedule fresh, autonomously.** Refreshes come from
   three places: **live on every WS event** (`reminder.changed` / `occurrence.*`) and
-  on app resume (foreground); reboots re-schedule via `BOOT_COMPLETED`; and — the
-  backstop that needs neither the WebView nor a push — a **WorkManager
+  on app resume (foreground); reboots re-schedule via `BOOT_COMPLETED`; and (the
+  backstop that needs neither the WebView nor a push) a **WorkManager
   `SyncWorker`** (`apps/mobile/android-plugin/SyncWorker.kt`) that re-pulls and
   re-arms on a ~15-minute cadence and whenever connectivity returns, **and
   immediately when a `sync` push arrives** (`FcmService` kicks off
   `SyncWorker.syncNow`, so a reminder created/edited/deleted on the web reaches a
   closed device in seconds, not the next cycle). It runs with the app fully closed
   and calls the same sync endpoint in Kotlin. **Auth is the subtle part:** the
-  worker's process has no WebView, so `CookieManager.getCookie()` returns null there
-  — it cannot read the (HttpOnly) session cookie itself. Instead the WebView
+  worker's process has no WebView, so `CookieManager.getCookie()` returns null there;
+  it cannot read the (HttpOnly) session cookie itself. Instead the WebView
   captures the cookie in its own process and mirrors it (with the API origin + chosen
   sound URIs) into native storage on each foreground sync
   (`AlarmPlugin.setSyncConfig` → `AlarmStore`); `SyncClient` presents that stored
-  cookie. (Reading `CookieManager` directly from the worker was the original bug —
+  cookie. (Reading `CookieManager` directly from the worker was the original bug:
   the pull silently 401'd every time, so a closed device never saw web edits.)
   An empty cookie read keeps the stored cookie only for the same API origin
   (`SessionMirror`), and `cancelAll`, which the page calls on sign-out or an account
@@ -110,19 +110,19 @@ contract, so Persistent does not support them. We split responsibilities:
   resync also **reconciles the posted notifications** against the server's set:
   `scheduleAll` drops any live notification whose occurrence is no longer returned
   (`AlarmService.cancelMissing`), and `ensureNags` re-posts (silently) any nag that's
-  missing OR whose title/body drifted from the freshly-synced store — judged against
+  missing OR whose title/body drifted from the freshly-synced store, judged against
   the OS's actual posted notifications, so a rename lands even when the sync ran in a
   fresh process with no in-memory state (`refreshActive` still handles a live one). Ack/snooze/delete elsewhere
   broadcast `dismiss`, which the bridge turns into a native cancel so a
   cleared/deleted reminder's alarm stops on every device; native acks/snoozes/
   silences taken while the WebView was dead are drained to the server by the worker
-  too. This is how a device catches up on dismisses/edits it missed while closed —
-  e.g. an occurrence acked/deleted on another device, or a reminder renamed — so it
+  too. This is how a device catches up on dismisses/edits it missed while closed,
+  e.g. an occurrence acked/deleted on another device, or a reminder renamed, so it
   can't show a stale or duplicate nag.
 - **Server push is insurance, not a trigger.** On-device alarms fire the reminder;
   push only lets a change reach a closed device _sooner_ than the next periodic
   sync, plus covers cross-device delivery. A total push outage therefore only
-  staggers freshness by up to the sync interval — it never stops an alarm from
+  staggers freshness by up to the sync interval: it never stops an alarm from
   firing. (This is deliberate: a silent FCM auth failure once left push 100% dead,
   and because the periodic worker did not yet exist, closed devices went dark until
   reopened. The worker removes that dependency.)
@@ -137,12 +137,12 @@ drives them lives in `apps/web/src/native`.
 - `AlarmManager.setExactAndAllowWhileIdle` for exact, Doze-surviving alarms.
 - On fire, a **foreground service** posts an ongoing notification and, by
   persistence level:
-  - **Notification (`PERSISTENT`)** — plays the chosen notification sound once;
+  - **Notification (`PERSISTENT`)**: plays the chosen notification sound once;
     optionally nags every N minutes (`soundIntervalSeconds`). A nag is a _fresh
     appearance_, not a sound over a static row: it re-stamps its post time so it
     rises back to the top of the shade, and re-alerts (a heads-up peek) like a new
     notification would. Sound alone is missable, and on a muted phone it is nothing
-    at all. Only real nags do this — the keep-alive and other bookkeeping re-posts
+    at all. Only real nags do this: the keep-alive and other bookkeeping re-posts
     below stay silent and non-alerting (`setOnlyAlertOnce`), or every resync would
     pop a banner for something that hasn't changed.
 
@@ -211,7 +211,7 @@ drives them lives in `apps/web/src/native`.
 
     **Every start from `AlarmService`'s companion goes through `AlarmService.deliver`.** The same refusal hits the _start_ itself: a background resync (the page's sync while the app is backgrounded, or `SyncWorker`) calls `ensureNags`, whose foreground start Android 12+ refuses unless an exemption applies, and a plain start is refused on Android 8+ while the app has no foreground service. Uncaught, that killed the app whenever a sync arrived in the background with soft nags showing, for anyone who had not allowed unrestricted battery use (reproduced on a Pixel 5, Android 17). `deliver` now logs and skips a refused start. `ensureNags` sends a live service a plain start, which is allowed while it holds the foreground, and only a cold service a foreground start. A skipped keep-alive pass delays the restore but loses nothing: the next allowed start (opening the app, an exact alarm, a high-priority push) re-runs it from `AlarmStore`. Notification taps and alarm broadcasts are exempt, so user actions are not expected to be refused. `AlarmReceiver` and `FcmService` still start the service directly: their exact-alarm, notification-action and high-priority-push triggers are exempt, and `FcmService` also catches a refusal. The swipe re-show is a delete intent, which is not confirmed to be exempt; it is unchanged and untested here.
 
-  - **Alarm (`ALARM`)** — full-screen intent + **continuously looping** the chosen
+  - **Alarm (`ALARM`)**: full-screen intent + **continuously looping** the chosen
     alarm sound + vibration (no interval; it's relentless). Like the system clock's
     alarm, the full-screen `AlarmActivity` is kept on screen whether locked or not:
     the full-screen intent covers the screen-off / lock-screen case, and when the
@@ -219,9 +219,9 @@ drives them lives in `apps/web/src/native`.
     heads-up banner that collapses after a few seconds) the service launches the
     activity itself. If notifications are disabled outright (`POST_NOTIFICATIONS`
     denied) there is no shade surface at all, so the service force-launches the
-    full-screen activity unconditionally — an alarm must never ring with nothing
+    full-screen activity unconditionally: an alarm must never ring with nothing
     visible to identify or stop it. The alarm notification's body tap opens that same control
-    surface (not the app), and `Back` on it is inert — only Done/Snooze leave.
+    surface (not the app), and `Back` on it is inert; only Done/Snooze leave.
     Because that surface is a separate window from the shade notification, the
     service sends a `ca.persistent.app.ALARM_ACTIVITY_DISMISS` broadcast whenever an
     occurrence is silenced, acked, snoozed or cleared from _any_ surface (this one's
@@ -255,27 +255,27 @@ drives them lives in `apps/web/src/native`.
   - **Silent keep-alive (survives process death).** A soft nag's notification is
     held by the foreground service, so if the OS kills that service/process
     (swipe-from-recents, memory pressure, an app update, or an FGS timeout) its
-    notification is removed — and a one-shot's alarm has already fired, so nothing
+    notification is removed, and a one-shot's alarm has already fired, so nothing
     re-posts it. `AlarmService.ensureNags` closes that gap: it re-posts any overdue
     soft nag whose notification isn't showing, **silently** (no re-sound), from the
-    persisted `AlarmStore` — so a nag stays until Done. "Isn't showing" is judged
+    persisted `AlarmStore`, so a nag stays until Done. "Isn't showing" is judged
     against the OS's actual posted notifications (`activeNotifications`), not the
-    app's in-memory state — Android can drop a notification without telling the app,
+    app's in-memory state: Android can drop a notification without telling the app,
     and trusting memory would skip the re-post forever. It runs on every resync and,
     critically, on the background `SyncWorker` cadence (~15 min) and offline, since it
     reads the local store. **It skips anything currently ringing as an escalation**
     (`active[id]?.alarm != true`): an escalation fires as a separate `::esc` alarm but
     upgrades the _base_ occurrence in place, and `AlarmReceiver` consumes only the
-    `::esc` store entry — so the base entry left behind still says `alarm = false` and
+    `::esc` store entry, so the base entry left behind still says `alarm = false` and
     is stale about exactly what this pass asks. Re-posting from it demoted a **ringing**
     alarm to a soft nag: out of `alarmIds`/`ringingSpecs` (closing the full-screen
     surface, and `screenReceiver` would not raise it again) and off the alarm channel,
     while `MediaPlayer` kept looping, since a silent re-assert returns before the sound
     block. A resync papers over it once the server flips the occurrence to `ESCALATED`,
-    but **offline that correction never comes** — and offline is what the on-device
+    but **offline that correction never comes**, and offline is what the on-device
     escalation exists for, with this pass still running on the ~15-minute worker
     cadence. The live state decides, not the store. Because re-asserting is silent, `scheduleAll` no longer
-    re-fires a past-due soft occurrence (which would re-sound on every resync) — only
+    re-fires a past-due soft occurrence (which would re-sound on every resync); only
     a past-due **alarm/escalation** still re-fires, because those must ring, not
     appear quietly. (Genuine on-time fires still sound: they ring from the alarm
     armed ahead of their scheduled time.)
@@ -288,7 +288,7 @@ drives them lives in `apps/web/src/native`.
     of leaving the rest with no surface. It was a single-occurrence screen launched
     with `FLAG_ACTIVITY_CLEAR_TASK`, which meant a second alarm **destroyed** the
     first's surface, and the unconditional `finish()` after Done or Snooze left any
-    remaining alarm ringing with nothing on screen — findable only by hunting for its
+    remaining alarm ringing with nothing on screen: findable only by hunting for its
     notification. Three things make the queue work:
     - Both launch sites (the service's direct `presentAlarmSurface` and the
       notification's full-screen `PendingIntent`) dropped `CLEAR_TASK`, so a
@@ -298,19 +298,19 @@ drives them lives in `apps/web/src/native`.
       would sit there showing the previous alarm while the new one rang unseen.
     - The queue is read from `AlarmService.ringingAlarms()`, a process-global snapshot
       of the ringing specs kept in step wherever `alarmIds` is written. `alarmIds`
-      alone can't answer it — a page needs a title, a body and whether De-escalate
+      alone can't answer it: a page needs a title, a body and whether De-escalate
       applies. Order is **oldest-ringing-first and never reshuffles**, deliberately
       unlike the shade and the in-app lists where newest sits on top (§4a): those are
       scanned, this is worked through, and a queue that reorders under the user's
       thumb loses their place.
     - `ACTION_DISMISS` now **drops that occurrence's page** rather than finishing the
       activity; only an empty queue finishes it. That single change is what makes
-      "deal with one, get the next" work for every route at once — this surface's own
+      "deal with one, get the next" work for every route at once: this surface's own
       buttons, the shade action, another device, the car.
       A new alarm **always** pages itself into view, including mid-confirm. That is
       safe because `confirming` is per-occurrence and the arriving page renders
       un-armed, so a tap already on its way lands on that page's _Done_, which only
-      arms — it can never become an acknowledgement of either reminder. Refusing to
+      arms: it can never become an acknowledgement of either reminder. Refusing to
       move was tried and is worse: `willPresentAlarmSurface` suppresses both the
       heads-up banner _and_ the full-screen intent whenever this surface is expected to
       show the alarm, so an alarm the surface then declined to show would ring with
@@ -318,7 +318,7 @@ drives them lives in `apps/web/src/native`.
       Two exceptions to the paging:
     - A **screen-on / unlock re-present** carries `EXTRA_KEEP_PAGE`. It has to name an
       alarm in order to launch at all, but waking the screen is not a request for that
-      reminder — without the flag, letting the screen time out while reading page 3
+      reminder; without the flag, letting the screen time out while reading page 3
       would silently return the user to page 1.
     - The **intent fallback is cold-start only**. When the service knows of nothing
       ringing (the notification outlived the process that posted it, so a fresh
@@ -326,17 +326,17 @@ drives them lives in `apps/web/src/native`.
       launching intent's extras, so tapping a restored alarm's body doesn't open a
       surface that instantly finishes. Reaching for it on a _refresh_ is a trap worth
       naming: the launching intent always names an occurrence, so the queue could
-      never empty and the surface could never close — De-escalate would leave a page
+      never empty and the surface could never close; De-escalate would leave a page
       offering De-escalate again, with Back inert and no way out but Home.
   - **Tapping a soft nag's body opens the app's reminder reading dialog**, the
     same dialog used by in-app card taps.
     The content intent **must be a direct `PendingIntent.getActivity` targeting
-    `MainActivity`** — never a broadcast to `AlarmReceiver` that then calls
+    `MainActivity`**, never a broadcast to `AlarmReceiver` that then calls
     `startActivity`. That indirection is a **notification trampoline**, which
     Android 12+ (`targetSdk >= 31`) blocks _silently_: the receiver still runs, so
     the nav target is still recorded, but the app never comes forward and the deep
     link only lands the next time the user opens the app by hand. (That was exactly
-    the symptom before this was fixed — and it is invisible in logcat unless you
+    the symptom before this was fixed, and it is invisible in logcat unless you
     look for the `Indirect notification activity start (trampoline) ... blocked`
     warning.) Routing is by extra, not URL scheme: `MainActivity` parks the reminder
     id in `PendingNavStore` from `onCreate` (cold start) and `onNewIntent` (warm
@@ -347,13 +347,13 @@ drives them lives in `apps/web/src/native`.
     `AlarmPlugin.notifyPendingNavigation()` whenever it parks a target, which emits
     a `pendingNavigation` event the WebView listens for. Draining on Capacitor's
     `resume` alone is not enough: pulling the shade down over a _running_ app never
-    pauses the activity, so no `resume` follows the tap — the target was stored and
+    pauses the activity, so no `resume` follows the tap; the target was stored and
     nothing ever picked it up, and the tap appeared to do nothing at all. `resume`
     and the startup drain remain as backstops for the case where the intent lands
     before the plugin has loaded; `PendingNavStore.consume` is consume-once, so
     draining from several paths is harmless.
-    An **alarm's** body tap is different — it opens the full-screen `AlarmActivity`
-    control surface, not the app (see above) — and that path was never a trampoline.
+    An **alarm's** body tap is different: it opens the full-screen `AlarmActivity`
+    control surface, not the app (see above), and that path was never a trampoline.
   - The body is rendered with **`BigTextStyle`**, so a multi-line description shows
     in full when the notification is expanded instead of being ellipsized to one
     line. It applies unconditionally. It used to be skipped while projecting to
@@ -374,7 +374,7 @@ drives them lives in `apps/web/src/native`.
     reminder nagging: it downgrades the on-device alarm to a soft, ongoing
     notification, queues a silence for the server (`PendingSilenceStore`), and the
     occurrence reverts `ESCALATED → FIRED` with re-escalation permanently suppressed
-    for that occurrence (`escalationSilencedAt`). It is _not_ a Done — only Done
+    for that occurrence (`escalationSilencedAt`). It is _not_ a Done; only Done
     (ack) or Snooze clear the nag. Inherent `ALARM`-persistence reminders don't
     show Silence (no softer level to fall back to); the `canSilence` flag on the
     scheduled alarm gates the action.
@@ -385,7 +385,7 @@ drives them lives in `apps/web/src/native`.
 - **A single reminder can override all three** (`Reminder.sounds`, shared
   `reminderSoundsSchema`: `{ notification, nag, alarm }`, each `{ uri, title }` or
   null for "use this device's"). Unlike the device tones this is a _reminder_ field,
-  so it syncs — and that is the whole difficulty, because **a tone URI does not
+  so it syncs, and that is the whole difficulty, because **a tone URI does not
   travel**. `content://media/…` ids are assigned per device and a file picked on one
   phone is absent on another, so a synced URI is a first guess, not an answer. The
   title it was picked under travels with it for exactly that reason.
@@ -397,7 +397,7 @@ drives them lives in `apps/web/src/native`.
   default**. The rule it exists to serve: _an alarm must never fail to a silence._
   Losing a chosen tone is cosmetic; losing the sound is the guarantee failing
   quietly. Every fallback logs under `PersistAlarm`, and `startContinuousAlarm` /
-  `playNotificationSound` retry the system default if `MediaPlayer` still refuses —
+  `playNotificationSound` retry the system default if `MediaPlayer` still refuses;
   before this an unreadable URI threw inside `setDataSource`, was swallowed by a bare
   `catch`, and the alarm rang with no sound and no trace at all.
   The override reaches the device on all three paths: the JS bridge and `SyncClient`
@@ -406,13 +406,13 @@ drives them lives in `apps/web/src/native`.
   payload. That last one is not optional the way `shadeProminence` is: a fire/escalate
   push only acts when the device has **no** local alarm for the occurrence, so it is
   the device's only chance to learn the tone. A **Silence** is the exception that needs
-  no payload — an escalation upgrades the base occurrence in place, so the armed base
+  no payload: an escalation upgrades the base occurrence in place, so the armed base
   alarm is that firing's pre-escalation form, tones included, and
   `AlarmService.silenceOccurrence` reads the soft tones back out of `AlarmStore`. That
   is also the only thing that could work for the two silences that involve no push at
   all (the shade action and the car screen's De-escalate).
-  Web and desktop store and display the choice but cannot honour it — neither has any
-  say over what its OS plays — so the editor's copy says "Android only", as
+  Web and desktop store and display the choice but cannot honour it (neither has any
+  say over what its OS plays) so the editor's copy says "Android only", as
   `shadeProminence` does.
 - **Three tones, because a fire and a nag are different events** (see the
   vocabulary in [`notification-behavior.md`](notification-behavior.md)): the
@@ -421,13 +421,13 @@ drives them lives in `apps/web/src/native`.
   _alarm_ tone for a ringing alarm. Both are carried per-alarm as `soundUri` and
   `nagSoundUri`; `reNotify` is the only consumer of the latter and falls
   back to `soundUri` when it is empty, so an unset nag tone behaves exactly as
-  before. An `ALARM` carries no nag tone at all — it loops one continuous tone, so
+  before. An `ALARM` carries no nag tone at all: it loops one continuous tone, so
   there is no separate follow-up to re-tone. Every path that builds a spec fills
   both: the JS bridge, `SyncClient` (background worker) and `FcmService` (push).
 - **With several alarms ringing, the tone follows the newest** (`AlarmService.ringTone`).
   Only one tone can sound at a time, and _which_ one stopped being academic once a
-  tone became a per-reminder choice. The newest is the event that just happened — the
-  same reason a nag re-stamps its post time to rise back up the shade — and on a clear
+  tone became a per-reminder choice. The newest is the event that just happened (the
+  same reason a nag re-stamps its post time to rise back up the shade) and on a clear
   the sound falls back to the newest of what remains. Compared by _tone_, not by
   occurrence, so two alarms sharing one don't restart the loop and put an audible gap
   in a ring that is meant to be relentless. Before this a second alarm simply rode the
@@ -441,7 +441,7 @@ drives them lives in `apps/web/src/native`.
   swaps the controls to _Confirm done_ / _Not yet_ (the alarm keeps ringing) so an
   accidental pocket tap can't dismiss the nag; the confirm tap cancels the service
   - sound and `POST`s the ack (queued offline via `PendingAckStore` on native).
-    **Done never opens the app** — the queued ack is delivered to the server the next
+    **Done never opens the app**: the queued ack is delivered to the server the next
     time the WebView runs (app open / resume / WS event), so another device may keep
     nagging until then.
 - A `BOOT_COMPLETED` receiver re-schedules pending alarms from the local mirror.
@@ -469,7 +469,7 @@ A full-screen intent only auto-launches `AlarmActivity` when the screen is off o
 locked. While the device is _unlocked and in use_, Android shows a collapsing
 heads-up banner instead, so `AlarmService.presentAlarmSurface` launches the
 activity itself to keep the controls on screen. Under `targetSdk 35` that launch is
-refused — a foreground service no longer qualifies on its own:
+refused; a foreground service no longer qualifies on its own:
 
 ```
 Background activity launch blocked! goo.gle/android-bal
@@ -478,7 +478,7 @@ Background activity launch blocked! goo.gle/android-bal
 ```
 
 The failure is **silent and partial**: alarms still take over the locked screen, so
-it only shows up when one fires while the phone is in use — exactly when the user
+it only shows up when one fires while the phone is in use: exactly when the user
 is least likely to report it as broken. `presentAlarmSurface` therefore checks
 `Settings.canDrawOverlays` first and logs (tag `PersistAlarm`) rather than
 attempting a launch that will be refused.
@@ -491,7 +491,7 @@ every target-SDK bump.
 
 **The surface must be recoverable, always.** Locking the phone mid-alarm used to
 lose it: the activity is no longer top when the keyguard appears, and a
-notification's full-screen intent only fires at post time, so it never came back —
+notification's full-screen intent only fires at post time, so it never came back,
 leaving an alarm ringing with no way to stop it short of unlocking and hunting for
 the app. `AlarmService` therefore registers a receiver for `ACTION_SCREEN_ON` and
 `ACTION_USER_PRESENT` while an alarm is ringing and force-presents the surface on
@@ -500,7 +500,7 @@ unlocking both land straight back on Done/Snooze. The activity also holds
 `FLAG_KEEP_SCREEN_ON`, so the screen will not time out on its own during an alarm.
 
 When the service raises the surface itself, the shade notification drops to a
-no-peek alarm channel (`IMPORTANCE_DEFAULT`) and omits the full-screen intent —
+no-peek alarm channel (`IMPORTANCE_DEFAULT`) and omits the full-screen intent;
 otherwise a heads-up banner pops on top of the very surface it is advertising.
 Both alarm channels are silent (the tone comes from `MediaPlayer`), so this
 changes prominence only: the alarm still rings and the notification still carries
@@ -571,7 +571,7 @@ lives in `alarmGrants.ts`, shared by both.
 ## Back behaves like an app, not a browser
 
 The Android client is a WebView, so Capacitor's default Back walks the **WebView's
-history** — the trail of every hop the user made. That is wrong for an app: a trail
+history**: the trail of every hop the user made. That is wrong for an app: a trail
 means the presses needed to leave a screen depend on how you reached it, and after a
 few minutes of use Back retraces a long path instead of going up.
 
@@ -594,29 +594,29 @@ the user on a reminder with no trail behind it at all, and Back still has to go
 somewhere sensible. Navigation up uses `replace`, so going up shrinks the stack
 rather than extending it.
 
-Web/PWA is deliberately untouched — browser Back stays browser Back there.
+Web/PWA is deliberately untouched: browser Back stays browser Back there.
 
 ## Notification shade prominence
 
 Independently of _how hard_ a reminder nags, the user controls _how prominently_
-its notification sits in the Android shade — **visual only; it does not change the
+its notification sits in the Android shade: **visual only; it does not change the
 sound** (the service plays the tone itself via MediaPlayer, so channel importance
 never gates audio). The native client posts to one of three silent channels:
 
 - `reminders_silent` (legacy id, "Alarms & escalations", `IMPORTANCE_HIGH`,
-  bypasses DND) — every `alarm`/escalation, always prominent regardless of the
+  bypasses DND): every `alarm`/escalation, always prominent regardless of the
   setting.
-- `reminders_normal` ("Reminders", `IMPORTANCE_HIGH`) — main shade area, may pop
+- `reminders_normal` ("Reminders", `IMPORTANCE_HIGH`): main shade area, may pop
   up a heads-up banner.
-- `reminders_minimized` ("Reminders (minimized)", `IMPORTANCE_LOW`) — collapsed
+- `reminders_minimized` ("Reminders (minimized)", `IMPORTANCE_LOW`): collapsed
   "silent" section at the bottom of the shade, no pop-up.
 
 **No periodic peek.** An hourly "anti-burial peek" used to lift minimized nags into the main section for a minute, because ungrouped silent notifications collapsed into a stack that previewed only ~2 of them (a fired reminder once sat unseen there for days). It was removed once minimized nags got their own group (below): the collapsed stack now shows its count and leading titles. The peek also overrode an explicit request for quiet every hour, with no new fire behind it, which users read as broken nags. Minimized nags still re-sound on their nag interval, and the app's Current list shows every waiting reminder. `ensureChannels` deletes the retired `reminders_peek` channel from existing installs.
 
-Soft nags are posted with **`setOnlyAlertOnce(true)`** (alarms are exempt — they
+Soft nags are posted with **`setOnlyAlertOnce(true)`** (alarms are exempt: they
 must keep alerting). A nag is re-posted constantly for reasons that aren't a fresh
-fire — the silent keep-alive, the foreground-service re-assertion on every sync,
-style refreshes — and on a `reminders_normal` (`IMPORTANCE_HIGH`) channel each such
+fire (the silent keep-alive, the foreground-service re-assertion on every sync,
+style refreshes) and on a `reminders_normal` (`IMPORTANCE_HIGH`) channel each such
 re-post would otherwise re-trigger a heads-up banner (and re-buzz a paired Wear
 device), so the notification appears to "keep popping up" though nothing new
 happened. `alertOnce` suppresses alerting on those updates; the _first_ fire still
@@ -630,7 +630,7 @@ is played via MediaPlayer, not the channel.
 posted once two or more share the group, but cancelled only when the group is empty: an app cancelling a summary also cancels its non-foreground children (AOSP `NotificationManagerService`), so cancelling it at one would remove the surviving reminder. The shade shows a one-child group as that child alone. Group membership is decided in one place (`groupFor`) for both the posts and the summary counts, so a call moving reminders to the call-deferred channel cannot strand an empty summary. Minimized notifications get their own group and summary ("N minimized reminders", on the minimized channel), because one group cannot span the main and silent sections. They used to stay ungrouped on the grounds that `IMPORTANCE_LOW` shows no status-bar icon, but that left one silent-section row per reminder, which became unmanageable with many long-lived reminders. Expanding either stack still shows each reminder with its own Done and Snooze, so the one-notification-per-occurrence guarantee (`notification-behavior.md` §4) holds.
 
 The level is chosen per non-alarm notification by `channelFor(spec)`: a reminder's
-own `shadeProminence` (`NORMAL`/`MINIMIZED`), or — when `INHERIT` — the **device
+own `shadeProminence` (`NORMAL`/`MINIMIZED`), or (when `INHERIT`) the **device
 default** stored in `AlarmStore` (`SettingsPage` -> `setDefaultShadeProminence` ->
 `AlarmService.setDefaultProminence`). `shadeProminence` is a server-side reminder
 field for the owner, while each recipient stores their own choice on their
@@ -649,12 +649,12 @@ no sound replays; an edit itself can move a firing within its stack, see Notific
 - **Device default** changed -> `ACTION_RESTYLE` -> `restyleActive` re-posts every
   active notification immediately.
 - **Per-reminder** value changed (or the reminder was renamed, its body edited, or
-  a checklist item ticked — the body is only the _unticked_ items) ->
+  a checklist item ticked: the body is only the _unticked_ items) ->
   the next resync's `scheduleAll` calls `AlarmService.refreshActiveReminders`
   (`ACTION_REFRESH` -> `refreshActive`), which reloads each active spec from
   `AlarmStore` and re-posts those whose title/body changed (in place) or whose
-  channel changed (cancel + re-post). (Without this, an in-place re-post — including
-  the swipe-away reshow — would leave a live notification stranded on its old
+  channel changed (cancel + re-post). (Without this, an in-place re-post (including
+  the swipe-away reshow) would leave a live notification stranded on its old
   channel or showing the pre-edit text.) Nag intervals and notification tones also
   update in the live spec. A changed interval cancels the old follow-up and starts
   a full wait at the new interval when the edit reaches the device, without sounding
@@ -715,9 +715,9 @@ for what is happening**, the **car screen is for everything else**.
   reached the car as a brand-new arrival, so starting the car replayed the entire
   backlog as a burst of heads-up cards. A nag is mirrored only if it **genuinely alerted since
   projection began**: its first fire, or a follow-up nag (`alertedAt`, stamped in
-  `startAlarm` when not silent and in `reNotify` — never by the incidental
+  `startAlarm` when not silent and in `reNotify`, never by the incidental
   re-posts: keep-alive, swipe-reshow, text/style refresh). Two riders:
-  - a **ringing alarm always mirrors** — it is sounding on the phone right now, and it
+  - a **ringing alarm always mirrors**: it is sounding on the phone right now, and it
     is the one thing a driver must not miss;
   - `CONNECT_GRACE_MS` **before** the connect instant counts as after it, because
     `CarConnection` is observed asynchronously and a fire that starts the process while
@@ -734,11 +734,11 @@ for what is happening**, the **car screen is for everything else**.
   request, but opening Persistent in the car is an explicit one, so every unconfirmed nag
   gains its car form then and becomes a card carrying its own Done and Snooze. The ids are
   held in `carRequested`, stamped with `CarProjection.projectingSince`
-  so the request **expires with the drive** — a later connection starts quiet again. Hung
+  so the request **expires with the drive**: a later connection starts quiet again. Hung
   off the session lifecycle rather than screen construction, so a host that pre-warms a
   session without showing it doesn't trip it.
 - **The two projection edges are asymmetric.** Connecting fires `ACTION_MIRROR_CAR`
-  (`mirrorLiveToCar` → `mirrorEligibleToCar`), which re-posts _only_ what qualifies —
+  (`mirrorLiveToCar` → `mirrorEligibleToCar`), which re-posts _only_ what qualifies,
   in place, since the car form never moves a notification between channels.
   Disconnecting fires `ACTION_RESTYLE` (`restyleAll`), which re-posts _everything_,
   because every nag that did gain the car form has to lose it again.
@@ -779,7 +779,7 @@ The direct flavor remains for legacy installs and local development. The hosted
 migration notice explains this loss alongside both supported download choices.
 
 `ReminderCarAppService` is a templated AA app showing the whole on-device set, so the
-backlog that connecting no longer announces is still _findable_ — read at the driver's
+backlog that connecting no longer announces is still _findable_: read at the driver's
 own pace instead of pushed at them all at once.
 
 - **Direct flavor only**, alongside `UpdatePlugin` and for the same kind of reason: a
@@ -794,7 +794,7 @@ own pace instead of pushed at them all at once.
   in `flavor/direct/AndroidManifest.xml`, which also carries the Auto declaration.
   Seeing it needs AA's developer setting "Add new apps to launcher", as any
   sideloaded car app does.
-- **Screens**: `ReminderListScreen` (root — "Needs attention" / "Coming up" / "Notes"
+- **Screens**: `ReminderListScreen` (root: "Needs attention" / "Coming up" / "Notes"
   sections, paging behind a "N more reminders" row) →
   `ReminderDetailScreen` (body + Done / Snooze, De-escalate on the action strip when
   `AlarmService.isSilenceable`) → `CarSnoozeScreen` (fixed durations; typing a number
@@ -803,39 +803,39 @@ own pace instead of pushed at them all at once.
   Done and Snooze.
 - **Done sits one screen in from the list.** The phone's shade action wants a second
   confirming tap because a notification can be brushed in a pocket; reaching a
-  reminder's own screen is that same guard by another route — two intentional taps —
+  reminder's own screen is that same guard by another route (two intentional taps)
   without repeating the confirm dance on a surface where reading costs road attention.
   Actions appear only for a firing that has actually happened, matching the
   notification surface.
 - **Data**: `CarReminders` reads three local sources, so the list works offline and with
-  the WebView dead exactly as the alarms do — no car fetch and no car endpoint:
+  the WebView dead exactly as the alarms do; no car fetch and no car endpoint:
   `AlarmStore` (everything due plus the server's 48-hour window), `AlarmService`'s live
   sets (showing / ringing / silenceable), and `AgendaStore`. `::esc` twins are folded away
   (an escalation upgrades the base occurrence in place). Acting routes through the same
   `AlarmService` companion entry points the notification actions use, so a car Done
   reaches the server and re-arms locally with no separate path.
 - **The agenda is what the device may _show_, as against what it arms.** The armed set is
-  narrow by necessity — every entry is an exact alarm the OS holds — which makes it the
+  narrow by necessity (every entry is an exact alarm the OS holds) which makes it the
   wrong answer to "show me my reminders". So `GET /api/sync/occurrences` returns a second,
   read-only array (`agenda`, `deviceAgendaEntrySchema`): seven days of firings plus the
   **notes**, which have no occurrence and so could never have come from the alarm set at
   all. It is stored in its own `AgendaStore`, never `AlarmStore`, and that separation is
   load-bearing: every path that arms an alarm, re-arms after boot or re-posts a nag
   iterates the alarm store, so an agenda entry cannot ring, linger as a notification, or
-  be acked into existence. Where both describe one firing the **alarm set wins** — it is
+  be acked into existence. Where both describe one firing the **alarm set wins**: it is
   what the phone is about to do. A note carries no `occurrenceId` at all and is flagged as
   a note, so no surface can offer Done on one; `ReminderDetailScreen` takes it by
   _reminder_ id for the same reason. Both sync paths write it (`SyncClient` natively,
   `AlarmPlugin.setAgenda` from the JS bridge), and `AgendaStore` is shared by both flavors
-  even though only `direct` reads it — the writer must not have to know whether a car
+  even though only `direct` reads it: the writer must not have to know whether a car
   screen was compiled in.
 - **Redraw is pushed, not polled**: the direct flavor's `CarListRefresh` sends a
   package-scoped broadcast wherever the set changes: a fire, an ack, a de-escalation,
   or a resync. Each car screen listens for it on its own lifecycle. The call sites are
   shared, but Play supplies a no-op implementation so no car broadcast code ships there.
 - **Head units cap list length** (`ConstraintManager.CONTENT_LIMIT_TYPE_LIST`, as low as
-  six while driving), so the list **pages**: each screen fills to the cap — one row short
-  of it when there is a next page, since the "N more reminders" row costs one — and pushes
+  six while driving), so the list **pages**: each screen fills to the cap (one row short
+  of it when there is a next page, since the "N more reminders" row costs one) and pushes
   another `ReminderListScreen` at the following offset. It used to truncate with a "+N not
   shown" note in the section header, which is honest but leaves the rest unreachable; a
   count of things you cannot get to is not a list. The row says how many are behind it, so
@@ -906,7 +906,7 @@ reminder's own tones as well as its text): collapsing a checklist's ticked items
 (`hide-checked`) is a reminder write that sends no nudge, because the body is
 built from the unticked items either way.
 
-On native, FCM is handled by `FcmService` (Kotlin) — it subclasses
+On native, FCM is handled by `FcmService` (Kotlin); it subclasses
 `@capacitor/push-notifications`' `MessagingService` and is registered in its place
 (`setup-android.mjs` merges the manifest service + drops Capacitor's), so it acts on
 the **self-contained data payload even when the WebView/bridge is dead**: `dismiss`
@@ -917,14 +917,14 @@ tone when the payload carries one (`soundUri`/`soundTitle`, resolved through
 `SoundResolver`), and the device's chosen tone otherwise (mirrored into native
 storage via `AlarmStore.setSyncConfig`); prominence falls back to the device
 default either way. The on-device scheduled alarm remains the
-full-fidelity primary path — and precisely because of that, a `fire`/
+full-fidelity primary path, and precisely because of that, a `fire`/
 `escalate` push is **suppressed when the occurrence is already handled locally**
 (`FcmService.handledLocally`: showing in the service, still armed in `AlarmStore`
-as the base alarm or its `::esc` escalation, or with a **pending ack/snooze queued**
-— the user already acted here; a Done clears local state instantly while the server
+as the base alarm or its `::esc` escalation, or with a **pending ack/snooze queued**.
+The user already acted here; a Done clears local state instantly while the server
 learns of it on the next drain, and a push dispatched inside that gap must not
 re-ring a confirmed reminder). Otherwise a device that scheduled the
-occurrence locally would double-alert — once with the chosen tone (the exact alarm)
+occurrence locally would double-alert: once with the chosen tone (the exact alarm)
 and again with the default tone (the push). The push only acts when the device has
 no local alarm for it (web-only, never synced, or a cross-device nudge). As a
 belt-and-suspenders backstop for any trigger the `handledLocally` check can't see
@@ -942,11 +942,11 @@ even when its tone is debounced, fails or is muted. The notification still
 
 **Native snooze is ordered inside the service.** A snooze (notification action,
 full-screen alarm, or snooze picker) sends one `ACTION_SNOOZE_LOCAL` intent;
-`snoozeLocal` then — in the service's single-threaded handler — captures the live
+`snoozeLocal` then (in the service's single-threaded handler) captures the live
 spec, tears the alert down (`clear`), and stores + arms the re-fire, in that order.
 It must not be split across an async stop: an earlier version called `stopFor()`
 (async `startService`) and then armed the re-fire directly, and the trailing
-`clear()` cancelled the just-armed alarm and deleted its store entry — every native
+`clear()` cancelled the just-armed alarm and deleted its store entry; every native
 snooze silently lost its local re-fire, and the emptied store let a racing server
 `fire`/`escalate` push through `handledLocally` as a second, default-tone alarm.
 The kept store entry is also what keeps that suppression working during a snooze.
@@ -954,7 +954,7 @@ Queued server snoozes (`PendingSnoozeStore`) record when they were picked and dr
 as the _remaining_ minutes, so a snooze that sits queued until the next background
 sync doesn't slide the user's chosen end time later. Every native Done/Snooze/
 De-escalate also enqueues an immediate one-shot sync (`SyncWorker.syncNow`) so the
-queued action reaches the server in seconds rather than the periodic cycle — other
+queued action reaches the server in seconds rather than the periodic cycle: other
 devices stop nagging promptly and the ack-vs-escalate-push race window all but
 closes. Server-side, the snooze and silence routes only apply to a nagging
 occurrence (`FIRED`/`ESCALATED`/`SNOOZED`); a queued action draining after an ack
@@ -988,7 +988,7 @@ session rule; the iOS app does not check `accountId` yet.
 
 ## Escalation
 
-A reminder may **escalate to an alarm** if unacknowledged — either N minutes
+A reminder may **escalate to an alarm** if unacknowledged: either N minutes
 after firing (`escalateAfterMinutes`) or at a specific wall-clock time
 (`escalateAtTime`, user-tz aware). The escalation instant is always the first
 occurrence of that time **at or after the firing**, rolling to the next day when
@@ -999,36 +999,36 @@ and `/api/sync/occurrences` derive it from the same pure helper
 own devices and may **also email a contact** (`escalateEmail` +
 `escalateEmailMessage`, sent once via `sendCloudflareEmail` on escalation). That
 email is the user's covering message (or a default) followed by the reminder's own
-body — the same `notificationBody` text every other channel shows, composed by the
-pure `escalationEmailText` (`lib/notification-format.ts`) — a checklist lists what
+body: the same `notificationBody` text every other channel shows, composed by the
+pure `escalationEmailText` (`lib/notification-format.ts`). A checklist lists what
 was still unticked when it was sent, since an email cannot be revised afterwards.
 It **deliberately includes medications** and is deliberately not gated: withholding the dose from the
 person nominated to chase a missed dose defeats the escalation. It is plain text,
 so multi-line details keep their line breaks. It does **not** apply to
-`ALARM`-persistence reminders (they already ring continuously — enforced in the
+`ALARM`-persistence reminders (they already ring continuously: enforced in the
 shared schema).
 
 A fired occurrence is **never** auto-expired: it stays `FIRED` (or `ESCALATED`)
-until the user explicitly acknowledges it or deletes the reminder — that is the
+until the user explicitly acknowledges it or deletes the reminder; that is the
 persistence guarantee. The `MISSED` status still exists in the model for a
 possible future _explicit_ action, but the scheduler never assigns it on its own.
 
 **Each occurrence is independent.** A reminder with several times of day (or one
 that repeats) fires, nags, and is confirmed one occurrence at a time. If the 9:00
 dose is still unconfirmed when 13:00 fires, both nag as separate notifications,
-each with its own Done/Snooze/Silence, each acknowledged on its own — confirming
+each with its own Done/Snooze/Silence, each acknowledged on its own; confirming
 13:00 never clears 9:00. Every occurrence is keyed by its own occurrence id all
 the way down (notification tag, native `notifId`, on-device alarm request code),
 so nothing collapses across firings. (An earlier design auto-resolved older
 firings to `SUPERSEDED` via `keepNewestForReminder`; that collapse was removed.
-`SUPERSEDED` is now legacy-only — never assigned — and any old such rows live in
+`SUPERSEDED` is now legacy-only (never assigned) and any old such rows live in
 history, not the active feed.)
 
 The escalation instant is computed once (`escalateAtFor` in `lib/scheduler.ts`)
 and used in two places so it fires regardless of connectivity:
 
 - **Server sweep** flips the occurrence to `ESCALATED` and dispatches an alarm
-  push — the cross-device / web path.
+  push: the cross-device / web path.
 - **`/api/sync`** returns the same instant as `occurrence.escalateAt`, so the
   native client schedules the escalation as a **second on-device exact alarm**
   (keyed `<occurrenceId>::esc`, looping alarm). This is the path that actually
@@ -1036,14 +1036,14 @@ and used in two places so it fires regardless of connectivity:
   the main alarm on ack/dismiss, and a Done on it acks the underlying occurrence.
 
 **A snooze does not un-escalate a firing** (`lib/device-alarms.ts`). Once a firing
-has escalated, its main alarm stays an alarm — including the one re-armed for the
-end of a snooze — because snoozing an alarm snoozes _the alarm_
+has escalated, its main alarm stays an alarm (including the one re-armed for the
+end of a snooze) because snoozing an alarm snoozes _the alarm_
 (`notification-behavior.md` §3). That is read off `escalatedAt`, never off the
 status, which is `SNOOZED` for the duration: reading the status re-armed a soft
 notification, and since the escalation instant sits _behind_ the snooze the `::esc`
 twin was skipped too, so the ring only came back when the server's 60s sweep pushed
 it. A snooze long enough to outlast a still-_pending_ escalation returns ringing for
-the same reason — `escalateAt` is anchored to the first fire and never reset by a
+the same reason: `escalateAt` is anchored to the first fire and never reset by a
 snooze. **Silence** is the one thing that ends the ring for good, and it outranks
 both. The device's own local snooze (`AlarmService.snoozeLocal`) already kept the
 spec's fidelity; this is what stopped the next sync from overwriting it.

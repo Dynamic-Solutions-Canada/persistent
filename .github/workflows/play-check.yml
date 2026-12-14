@@ -4,7 +4,7 @@ name: Play Check
 #
 # Run it from the Actions tab (or `gh workflow run play-check.yml`). It
 # authenticates with PLAY_SERVICE_ACCOUNT_JSON, lists every track's current
-# releases and versionCodes, and — with a version_code input — reports whether
+# releases and versionCodes, and (with a version_code input) reports whether
 # that code is still usable. Nothing is uploaded and no release is created; the
 # throwaway Play edit it opens is deleted again.
 #
@@ -46,7 +46,7 @@ jobs:
           PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           if [ -z "$PLAY_SA" ]; then
-            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set — CI cannot publish to Play."
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set; CI cannot publish to Play."
             exit 1
           fi
           echo "PLAY_SERVICE_ACCOUNT_JSON is present."

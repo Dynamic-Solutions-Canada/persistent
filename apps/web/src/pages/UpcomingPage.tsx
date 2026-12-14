@@ -11,7 +11,7 @@
  * exactly one of the two tabs at a time, which is what stops a busy morning
  * listing the same thing twice with different affordances.
  *
- * **Notes** (schedule kind `never`) are absent for the same reason — they have their
+ * **Notes** (schedule kind `never`) are absent for the same reason: they have their
  * own tab (`pages/NotesPage.tsx`). Nothing about them is upcoming or ever will be, so
  * listing them here would put them in a queue they can never reach the front of.
  */

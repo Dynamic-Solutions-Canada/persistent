@@ -58,7 +58,7 @@ export function toReminder(
     schedule: row.schedule as unknown as Schedule,
     persistence: row.persistence,
     soundIntervalSeconds: row.soundIntervalSeconds,
-    // Loose JSON column, and every row written before the field existed holds `{}` —
+    // Loose JSON column, and every row written before the field existed holds `{}`;
     // narrow it rather than trusting it, so a bad shape reads as "overrides nothing".
     sounds: toReminderSounds(row.sounds),
     shadeProminence: row.shadeProminence,
@@ -93,8 +93,8 @@ export function toReminder(
 }
 
 /**
- * `checkedItems` is a loose JSON column — on `ReminderOccurrence` (a firing's
- * ticks) and on `Reminder` (a note's) — so narrow it to the string array the DTO
+ * `checkedItems` is a loose JSON column, on `ReminderOccurrence` (a firing's
+ * ticks) and on `Reminder` (a note's), so narrow it to the string array the DTO
  * promises rather than trusting the shape. Anything else reads as "nothing ticked".
  */
 export function toCheckedItemIds(value: unknown): string[] {

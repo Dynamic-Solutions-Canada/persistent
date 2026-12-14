@@ -21,7 +21,7 @@ data class AlarmSpec(
     // content://media ids mean something else or nothing at all, so the title is how
     // SoundResolver finds the tone by name before falling back. See SoundResolver.
     val soundTitle: String = "",
-    // Tone for the follow-up nags — each re-sound while still unconfirmed.
+    // Tone for the follow-up nags: each re-sound while still unconfirmed.
     // "" = reuse soundUri, so an unset nag tone behaves exactly as before.
     // Only used when soundIntervalSeconds > 0; an alarm loops one continuous tone.
     val nagSoundUri: String = "",

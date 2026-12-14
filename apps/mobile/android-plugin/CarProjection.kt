@@ -48,7 +48,7 @@ object CarProjection {
 
     /**
      * Begin observing the Android Auto connection. Idempotent and safe to call from
-     * any [AlarmService] start — it's the universal notification poster (foreground
+     * any [AlarmService] start: it's the universal notification poster (foreground
      * fires, FCM-driven shows, and the background keep-alive all route through it), so
      * every process that posts a nag also arms this.
      *
@@ -70,7 +70,7 @@ object CarProjection {
         // there this never observes the connection and never builds a car-shaped
         // notification. Read off the manifest rather than a flavor constant: the
         // declaration is the thing that decides, so asking it directly cannot drift
-        // from it — and if the entry ever moves again, this follows on its own.
+        // from it, and if the entry ever moves again, this follows on its own.
         if (!declaresAutoApp(context)) return
         started = true
         val appContext = context.applicationContext
@@ -97,7 +97,7 @@ object CarProjection {
      *
      * Asked of the app's own manifest, so it is true in the sideloaded build and false in
      * the Play one without either flavor holding a copy of the answer. A missing entry is
-     * the normal case here, not an error — hence the quiet false rather than a throw.
+     * the normal case here, not an error; hence the quiet false rather than a throw.
      */
     private fun declaresAutoApp(context: Context): Boolean = runCatching {
         val info = context.packageManager.getApplicationInfo(

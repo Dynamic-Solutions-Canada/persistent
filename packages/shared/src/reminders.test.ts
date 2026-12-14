@@ -151,7 +151,7 @@ test('monthly parses with days of the month', () => {
 })
 
 test('monthly accepts "last day of the month" with no numbered day', () => {
-  // "The last day" is a complete schedule on its own — there is no number to pick.
+  // "The last day" is a complete schedule on its own: there is no number to pick.
   const parsed = reminderInputSchema.parse({
     ...base,
     schedule: { kind: 'monthly', timesOfDay: ['09:00'], lastDayOfMonth: true },
@@ -198,7 +198,7 @@ test('a checklist reminder parses with items', () => {
 })
 
 test('a checklist reminder with no items is rejected', () => {
-  // A TODO with nothing to tick is just a reminder — say so rather than saving a
+  // A TODO with nothing to tick is just a reminder: say so rather than saving a
   // type whose whole point is the list.
   assert.equal(
     reminderInputSchema.safeParse({ ...todoBase, typeData: {} }).success,
@@ -342,7 +342,7 @@ test('a note still accepts the reminder fields it does use', () => {
 
 test('a note carries its own checked items; everything else defaults to none', () => {
   // Ticks normally belong to an occurrence. A note has none, so the reminder
-  // itself holds them — see docs/notification-behavior.md §7.
+  // itself holds them; see docs/notification-behavior.md §7.
   const parsed = reminderSchema.parse({
     id: 'r1',
     title: 'Camping kit',
@@ -412,7 +412,7 @@ test('the hide-checked input carries the whole state, not a toggle', () => {
 
 test('saving the editor form cannot change whether checked items are hidden', () => {
   // It is set by a button on the card, never by the form, so the update path must
-  // drop it — otherwise every edit would quietly reset how the list is drawn.
+  // drop it; otherwise every edit would quietly reset how the list is drawn.
   const parsed = reminderInputSchema.parse({ ...base, hideCheckedItems: true })
   assert.equal('hideCheckedItems' in parsed, false)
 })
@@ -505,7 +505,7 @@ test('withTodoItem starts a checklist that has none yet', () => {
 })
 
 test('withTodoItem ignores an id the list already carries', () => {
-  // Ids are client-minted, so the same id arriving twice is one add replayed —
+  // Ids are client-minted, so the same id arriving twice is one add replayed:
   // the same rule the endpoint applies, so the optimistic cache matches it.
   const typeData = { items: [{ id: 'a', text: 'Milk' }] }
   assert.equal(withTodoItem(typeData, { id: 'a', text: 'Milk' }), typeData)

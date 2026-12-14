@@ -20,8 +20,8 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * Shared visual language for the over-the-lock-screen alarm surfaces
- * (AlarmActivity, SnoozePickerActivity). Built in code — the alarm plugin
- * deliberately ships no XML resources — so this centralizes the palette, dp
+ * (AlarmActivity, SnoozePickerActivity). Built in code (the alarm plugin
+ * deliberately ships no XML resources) so this centralizes the palette, dp
  * scaling, and pill-button styling both screens use. Tweak the look here, not in
  * each activity, so the two surfaces stay consistent.
  *
@@ -88,7 +88,7 @@ internal object AlarmUi {
      *
      * Android 15 (API 35) enforces edge-to-edge for apps targeting 35: the system
      * stops insetting the window, so without this the alarm's title and its
-     * Done/Snooze buttons draw *under* the status and navigation bars — on the one
+     * Done/Snooze buttons draw *under* the status and navigation bars, on the one
      * surface where a mis-tap matters most.
      *
      * The view's padding at call time is treated as the baseline and the insets are
@@ -199,7 +199,7 @@ internal object AlarmUi {
         onClick: () -> Unit
     ): TextView {
         // A styled TextView (not Button) so no platform theme bleeds into the
-        // pill — Button injects its own background/elevation/caps that fight the
+        // pill; Button injects its own background/elevation/caps that fight the
         // GradientDrawable. This keeps the look identical across OEM skins.
         return TextView(context).apply {
             NativeText.bind(this, label)
@@ -323,7 +323,7 @@ internal object AlarmUi {
      *
      * Paired with the kicker's "REMINDER 2 OF 3": the words are the precise answer and
      * the dots are the glanceable one, which matters on a surface someone is reading
-     * half-awake. Returns an empty (zero-height) row for a single alarm — one dot is
+     * half-awake. Returns an empty (zero-height) row for a single alarm: one dot is
      * not information, and the common case should look exactly as it did before.
      */
     fun pageDots(context: Context, count: Int, selected: Int): LinearLayout =

@@ -7,8 +7,8 @@ import { tr } from '../localization/i18n.js'
  * reminders/occurrences are listed.
  *
  * Every lookup goes through `lookup`, which tolerates a key this build doesn't
- * know. The maps stay exhaustive over the current enums — adding a type still
- * forces an icon — but a value from outside them (a restored cache written by an
+ * know. The maps stay exhaustive over the current enums (adding a type still
+ * forces an icon) but a value from outside them (a restored cache written by an
  * older release, a server enum the client hasn't shipped yet) must degrade to a
  * generic icon rather than resolve to `undefined`: React rejects an undefined
  * element type outright, so one unknown value would take down the whole view

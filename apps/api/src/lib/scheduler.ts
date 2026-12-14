@@ -15,7 +15,7 @@ import { recipientEmailLocale } from './email-locale.js'
  * Each occurrence is independent: a reminder with several times of day (or one
  * that repeats) fires, nags, and is confirmed one occurrence at a time. The
  * 9:00 dose staying unconfirmed does not suppress the 13:00 dose, and confirming
- * 13:00 does not clear 9:00 — every firing must be acknowledged on its own.
+ * 13:00 does not clear 9:00; every firing must be acknowledged on its own.
  * (The legacy `SUPERSEDED` status is no longer produced; old rows may still carry
  * it and live in History.)
  */
@@ -115,13 +115,13 @@ async function runSafely(
 
 /**
  * The single firing of an unscheduled reminder ("remind me about this", no
- * date/time). Minted only by the deliberate acts that call for one — creating a
- * reminder unscheduled, or taking an existing reminder's schedule away — never by
+ * date/time). Minted only by the deliberate acts that call for one (creating a
+ * reminder unscheduled, or taking an existing reminder's schedule away), never by
  * a materialization pass, so no timer can resurrect a nag the user has confirmed.
  *
  * It is skipped entirely when the reminder already has a live occurrence. Taking
  * the schedule off a reminder whose last firing is still unconfirmed leaves that
- * firing in place (only Done clears a firing — docs/notification-behavior.md §1);
+ * firing in place (only Done clears a firing: docs/notification-behavior.md §1);
  * adding a second one would nag twice about one thing, with both cards reading
  * identically because an unscheduled firing has no time to tell them apart.
  */
@@ -170,8 +170,8 @@ export async function materializeReminder(
   // created would come back after the user confirmed it.
   if (isTimeless(schedule.kind)) return
   // A one-shot has a single firing instant. If it has already slipped into the
-  // past — the user defaulted it to "now" but submitted a moment later, lingered
-  // on the form, or picked an earlier time — still materialize it (within a recent
+  // past (the user defaulted it to "now" but submitted a moment later, lingered
+  // on the form, or picked an earlier time), still materialize it (within a recent
   // window) so the tick fires it immediately instead of silently dropping it.
   // Repeating reminders keep `from = now` so today's already-passed times aren't
   // retroactively fired.
@@ -236,7 +236,7 @@ async function fireOccurrence(occurrenceId: string): Promise<void> {
     include: { reminder: true },
   })
   if (!occurrence) return
-  // Each occurrence nags on its own — a fresh fire never supersedes an earlier
+  // Each occurrence nags on its own; a fresh fire never supersedes an earlier
   // still-unconfirmed firing of the same reminder. A reminder with several times
   // of day shows one notification per fired occurrence, each confirmed separately.
   const members = await participantIds(occurrence.reminderId, occurrence.userId)
@@ -268,7 +268,7 @@ async function sweep(): Promise<void> {
 
   // 1) Escalate occurrences past their threshold. Escalation is a HARD BACKSTOP
   // anchored to the original fire (firedAt is never reset on snooze), so you can't
-  // defer it forever by snoozing — but an active snooze is honored for its full
+  // defer it forever by snoozing, but an active snooze is honored for its full
   // duration (shouldEscalateNow), and the alarm re-escalates the moment it ends.
   const escalatable = await prisma.reminderOccurrence.findMany({
     // A silenced occurrence keeps nagging but must never ring the alarm again.
@@ -465,7 +465,7 @@ async function sweep(): Promise<void> {
   }
 
   // 2) Revive elapsed snoozes that didn't escalate. Keep the original firedAt so
-  // the escalation backstop stays anchored to the first fire — but stamp
+  // the escalation backstop stays anchored to the first fire, but stamp
   // lastNotifiedAt, because coming back from a snooze IS a fresh appearance and
   // should sort as the newest thing on the list.
   const snoozed = await prisma.reminderOccurrence.findMany({
@@ -554,7 +554,7 @@ async function sweep(): Promise<void> {
 
   // NOTE: there is deliberately no "auto-miss" step. The persistence guarantee is
   // that a fired occurrence stays alive (FIRED/ESCALATED) until the user explicitly
-  // confirms it (or deletes the reminder) — it must never time out on its own.
+  // confirms it (or deletes the reminder): it must never time out on its own.
   // MISSED remains a valid status for a possible future *explicit* action, but the
   // scheduler never assigns it.
 }
@@ -564,7 +564,7 @@ async function sweep(): Promise<void> {
  * as MISSED, which silently dropped the nag. That behavior is gone, so resurrect
  * any leftover MISSED occurrences back to FIRED (re-anchoring firedAt to now so the
  * nag/escalation restarts cleanly rather than instantly escalating). Self-cleaning:
- * once none remain — and nothing creates new ones — this is a no-op, so it's safe
+ * once none remain (and nothing creates new ones) this is a no-op, so it's safe
  * to run on every boot and can be deleted in a later cleanup.
  */
 async function reviveMissed(): Promise<void> {

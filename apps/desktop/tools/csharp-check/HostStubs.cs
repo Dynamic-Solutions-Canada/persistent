@@ -7,7 +7,7 @@
 //
 // THE RISK, STATED PLAINLY: a stub that drifts from the real signature still
 // compiles, so this check would pass while the Windows build fails. That is
-// acceptable because the surface is tiny and deliberately so — four members —
+// acceptable because the surface is tiny and deliberately so (four members)
 // and CI on windows-2025 compiles the real thing on every push. Keep it that way:
 // if a stub here needs to grow, that is a sign the notification code is reaching
 // further into the host than it should, and the fix is usually in the caller.

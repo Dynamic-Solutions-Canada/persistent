@@ -10,7 +10,7 @@ test('giving an unscheduled reminder a schedule retires its immediate firing', (
 test("taking a reminder's schedule away asks for the unscheduled firing", () => {
   // The reported bug was this branch simply not existing: the reminder became
   // unscheduled, materialization minted a firing anyway, and the one its old
-  // schedule had left unconfirmed stayed put — two identical cards.
+  // schedule had left unconfirmed stayed put; two identical cards.
   assert.equal(scheduleTransition('daily', 'none'), 'mint')
   assert.equal(scheduleTransition('monthly', 'none'), 'mint')
 })

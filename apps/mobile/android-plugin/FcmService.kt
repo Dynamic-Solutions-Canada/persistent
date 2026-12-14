@@ -7,7 +7,7 @@ import com.capacitorjs.plugins.pushnotifications.MessagingService
 import com.google.firebase.messaging.RemoteMessage
 
 /**
- * FCM receiver for server-pushed reminder events — the cross-device / ad-hoc /
+ * FCM receiver for server-pushed reminder events: the cross-device / ad-hoc /
  * escalation backup to on-device exact alarms (see docs/alarm-architecture.md).
  *
  * It acts on the self-contained data payload even when the WebView/bridge is dead,
@@ -51,7 +51,7 @@ class FcmService : MessagingService() {
         }
         when (type) {
             // Acked / superseded / deleted elsewhere: clear the nag and any escalation
-            // alarm. Guarded — stopFor drives the running service; if nothing's showing
+            // alarm. Guarded: stopFor drives the running service; if nothing's showing
             // (and the service isn't up) there's nothing to clear.
             "dismiss" -> if (occurrenceId != null) {
                 runCatching { AlarmService.stopFor(context, occurrenceId) }
@@ -63,7 +63,7 @@ class FcmService : MessagingService() {
             // the user's CHOSEN tone and, for alarms, the full-screen surface). A fire/
             // escalate push is only a BACKUP for when this device didn't schedule the
             // occurrence locally (web-only, never synced, or a cross-device nudge). If we
-            // already have it — armed in AlarmStore or showing — skip the push so it
+            // already have it (armed in AlarmStore or showing) skip the push so it
             // doesn't double-alert with the default tone (this service can't read the
             // WebView's chosen sound, so its fallback is always the system default).
             "fire", "escalate" -> if (occurrenceId != null) {
@@ -73,7 +73,7 @@ class FcmService : MessagingService() {
             }
             // "sync": no self-contained payload (a reminder was created/edited/deleted
             // on the web), but the background worker CAN re-pull via the mirrored cookie
-            // without the WebView — kick it off so the change reaches a closed device in
+            // without the WebView; kick it off so the change reaches a closed device in
             // seconds instead of waiting for the next ~15-min periodic cycle. super()
             // also forwarded to JS, which resyncs too when the bridge happens to be up.
             "sync" -> runCatching { SyncWorker.syncNow(context) }
@@ -90,7 +90,7 @@ class FcmService : MessagingService() {
      * the user has ALREADY acted on it here and the action is still queued for the
      * server (pending ack/snooze): a Done tap clears the local state immediately, so
      * a server push dispatched before the queued ack drains would otherwise re-ring
-     * a reminder the user just confirmed — with the default tone, since this service
+     * a reminder the user just confirmed, with the default tone, since this service
      * can't read the chosen sound. Only when none of these hold is the push the sole
      * surface, so it acts.
      */
@@ -133,14 +133,14 @@ class FcmService : MessagingService() {
             //
             // Failing that, the *device's* tone, mirrored into native storage by the
             // WebView on each foreground sync (AlarmStore.setSyncConfig, for the
-            // background worker) — so a push-delivered ring (e.g. a just-created
+            // background worker), so a push-delivered ring (e.g. a just-created
             // reminder firing before this device has synced it) still plays the user's
             // sound instead of the system default. "" (never mirrored) means default.
             soundUri = data["soundUri"]
                 ?: AlarmStore.soundUri(context, if (alarm) "alarm" else "notification"),
             soundTitle = data["soundTitle"] ?: "",
-            // An alarm loops one continuous tone, so it has no separate follow-up tone
-            // — which is also why the server sends no nag tone with an alarm push.
+            // An alarm loops one continuous tone, so it has no separate follow-up tone,
+            // which is also why the server sends no nag tone with an alarm push.
             nagSoundUri = data["nagSoundUri"]
                 ?: if (alarm) "" else AlarmStore.soundUri(context, "nag"),
             nagSoundTitle = data["nagSoundTitle"] ?: "",

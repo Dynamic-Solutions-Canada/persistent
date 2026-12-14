@@ -9,7 +9,7 @@
  * interesting states (escalated, snoozed, orphaned, part-ticked) are ones the
  * scheduler only reaches after real time passes.
  *
- * DEV ONLY. By default it deletes the target user's existing reminders — and
+ * DEV ONLY. By default it deletes the target user's existing reminders, and
  * nothing else: the account, passkeys and sessions are untouched, so seeding never
  * signs you out.
  */
@@ -78,7 +78,7 @@ const camping = [
 
 const seeds: Seed[] = [
   {
-    note: 'unscheduled, still unconfirmed — must read "Unconfirmed", never "Due"',
+    note: 'unscheduled, still unconfirmed: must read "Unconfirmed", never "Due"',
     reminder: {
       title: 'Call the plumber',
       details: 'The upstairs tap is still dripping.',
@@ -91,7 +91,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'plainly due — the ordinary warning card',
+    note: 'plainly due: the ordinary warning card',
     reminder: {
       title: 'Take the bins out',
       type: 'NONE',
@@ -108,7 +108,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'escalated to an alarm — the only card that should shout',
+    note: 'escalated to an alarm: the only card that should shout',
     reminder: {
       title: 'Morning meds',
       type: 'MEDICATION',
@@ -133,7 +133,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'checklist part-way through — 2 of 4 ticked',
+    note: 'checklist part-way through: 2 of 4 ticked',
     reminder: {
       title: 'Lock up for the night',
       type: 'TODO',
@@ -151,7 +151,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'snoozed — comes back in 25 minutes',
+    note: 'snoozed: comes back in 25 minutes',
     reminder: {
       title: 'Physio exercises',
       details: 'Shoulder set, 10 reps each.',
@@ -169,7 +169,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'revived snooze — fired this morning, came back a minute ago, so it sorts first',
+    note: 'revived snooze: fired this morning, came back a minute ago, so it sorts first',
     reminder: {
       title: 'Chase the invoice',
       details: 'Second follow-up.',
@@ -188,7 +188,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'orphaned — fired, then the reminder was pushed into next week',
+    note: 'orphaned: fired, then the reminder was pushed into next week',
     reminder: {
       title: 'Gym session',
       type: 'NONE',
@@ -275,7 +275,7 @@ const seeds: Seed[] = [
     },
   },
   {
-    note: 'paused — should sink to the bottom and show no next fire',
+    note: 'paused: should sink to the bottom and show no next fire',
     reminder: {
       title: 'Weekend project',
       type: 'NONE',
@@ -285,7 +285,7 @@ const seeds: Seed[] = [
     },
   },
   {
-    note: 'a note — never fires, so it sits in Notes on Current, never as a card',
+    note: 'a note: never fires, so it sits in Notes on Current, never as a card',
     reminder: {
       title: 'Wifi password',
       details:
@@ -296,7 +296,7 @@ const seeds: Seed[] = [
     },
   },
   {
-    note: 'a note holding a checklist — ticked on the reminder, and left collapsed',
+    note: 'a note holding a checklist: ticked on the reminder, and left collapsed',
     reminder: {
       title: 'Camping kit',
       type: 'TODO',
@@ -322,7 +322,7 @@ const seeds: Seed[] = [
     },
   },
   {
-    note: 'history — done, including a checklist finished only part-way',
+    note: 'history: done, including a checklist finished only part-way',
     reminder: {
       title: 'Evening walk',
       type: 'NONE',
@@ -345,7 +345,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    note: 'history — a checklist confirmed with items left unticked',
+    note: 'history: a checklist confirmed with items left unticked',
     reminder: {
       title: 'Trip packing',
       type: 'TODO',
@@ -378,7 +378,7 @@ async function main(): Promise<void> {
     throw new Error(
       emailArg
         ? `No user with email ${emailArg}.`
-        : 'No users in this database — sign in first.',
+        : 'No users in this database; sign in first.',
     )
   }
 

@@ -12,7 +12,7 @@ import org.json.JSONObject
  *
  * Each entry records WHEN it was picked: the server computes `snoozedUntil` from
  * the moment the POST arrives, and a queued snooze may not drain for many minutes
- * (background sync cadence), so drain() returns the REMAINING minutes — the user's
+ * (background sync cadence), so drain() returns the REMAINING minutes; the user's
  * chosen end time is preserved instead of silently sliding later by the drain lag.
  */
 object PendingSnoozeStore {
@@ -35,7 +35,7 @@ object PendingSnoozeStore {
 
     /**
      * Returns and clears the queued snoozes as (occurrenceId, minutes) pairs, with
-     * minutes adjusted down by the time the entry sat queued (min 1 — an elapsed
+     * minutes adjusted down by the time the entry sat queued (min 1: an elapsed
      * snooze still posts, so the server re-fires it promptly and stays consistent).
      */
     fun drain(context: Context): List<Pair<String, Int>> {

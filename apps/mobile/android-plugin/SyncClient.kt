@@ -9,7 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Pulls the server's on-device alarm set and re-arms it WITHOUT the WebView — the
+ * Pulls the server's on-device alarm set and re-arms it WITHOUT the WebView: the
  * heart of the autonomous background sync ([SyncWorker]). It authenticates by
  * reading the WebView's session cookie from the native [CookieManager] (the app is
  * loaded from the API origin, so its `persistent_auth` cookie is scoped there), so
@@ -19,7 +19,7 @@ import java.net.URL
  * the WebView last mirrored into [AlarmStore].
  *
  * Server push is thereby demoted to insurance: it can wake a resync sooner, but a
- * total push outage only staggers freshness — it never stops alarms from firing.
+ * total push outage only staggers freshness; it never stops alarms from firing.
  */
 object SyncClient {
 
@@ -40,7 +40,7 @@ object SyncClient {
         if (baseUrl.isEmpty() || !cookie.contains("persistent_auth=")) return false
 
         // Push any actions the user took natively while the WebView wasn't running,
-        // before pulling — so the server's truth already reflects them. Server acks
+        // before pulling, so the server's truth already reflects them. Server acks
         // are idempotent, so racing the JS drain is harmless.
         drainPending(context, baseUrl, cookie)
 
@@ -72,8 +72,8 @@ object SyncClient {
     /**
      * Turn a server DeviceAlarm into an AlarmSpec, filling in the tone.
      *
-     * The reminder's own tone wins where it has one — the server sends it as
-     * `sound`/`nagSound`, each `{uri, title}` — and this device's setting applies
+     * The reminder's own tone wins where it has one (the server sends it as
+     * `sound`/`nagSound`, each `{uri, title}`) and this device's setting applies
      * otherwise. The title travels with an override because it may have been picked
      * on another phone; SoundResolver is what turns the pair into something playable
      * here. A device tone needs no title: it came from this device's own picker.

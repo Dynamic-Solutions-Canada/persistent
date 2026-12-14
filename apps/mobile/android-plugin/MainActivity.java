@@ -67,7 +67,7 @@ public class MainActivity extends BridgeActivity {
      *
      * `setDecorFitsSystemWindows(false)` is the edge-to-edge switch. Disabling
      * contrast enforcement matters just as much on API 29+, since the system
-     * otherwise draws its own translucent scrim behind the bars — which is grey,
+     * otherwise draws its own translucent scrim behind the bars, which is grey,
      * and would put back most of what this removes.
      */
     private void drawEdgeToEdge() {

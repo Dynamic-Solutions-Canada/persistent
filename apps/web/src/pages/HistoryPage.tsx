@@ -1,12 +1,12 @@
 /**
- * History: past entries — occurrences that were acknowledged or missed, most
- * recent first. Uses the same reminder card layout as Current and Upcoming;
+ * History: past entries (occurrences that were acknowledged or missed, most
+ * recent first). Uses the same reminder card layout as Current and Upcoming;
  * a card opens the selected firing's reading dialog, including Undo done.
  *
  * Loaded a page at a time (see `usePastOccurrences`). Confirmed firings accumulate
  * unless explicitly reopened or deleted; fetching it whole meant a bigger payload
  * and a longer render on every visit, forever. "Show more" is deliberate rather
- * than infinite scroll — history is something you occasionally go looking back
+ * than infinite scroll: history is something you occasionally go looking back
  * through, not a feed to fall into, and an explicit control keeps the page a
  * fixed, predictable length until asked otherwise.
  */

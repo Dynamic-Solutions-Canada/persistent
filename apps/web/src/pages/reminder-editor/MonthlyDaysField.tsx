@@ -3,7 +3,7 @@
  * separate "last day of the month" switch.
  *
  * The last day is its own control rather than a 32nd number because it is not a
- * fixed date — it resolves to 28/29/30/31 per month. That also gives the honest
+ * fixed date: it resolves to 28/29/30/31 per month. That also gives the honest
  * answer to "the 31st in February": a numbered day the month doesn't have is
  * skipped, never clamped, so anyone who means "end of the month" is pointed here.
  */

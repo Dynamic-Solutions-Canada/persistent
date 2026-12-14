@@ -33,7 +33,7 @@ function dockerfileEnvKeys(): string[] {
 test('every env var the API reads is supplied to the container', () => {
   // compose.server.yml enumerates the container environment rather than passing
   // the host .env wholesale, so a key the schema reads but the deployment never
-  // sets is undefined in production — with no error, just a quietly disabled
+  // sets is undefined in production, with no error, just a quietly disabled
   // feature. This is the check that catches that before it ships.
   const provided = new Set([...composeEnvKeys(), ...dockerfileEnvKeys()])
   const missing = envKeys.filter((key) => !provided.has(key))
@@ -47,7 +47,7 @@ test('every env var the API reads is supplied to the container', () => {
 
 test('the image never bakes in a .env', () => {
   // lib/env.ts imports dotenv/config, so a .env copied into the image would be
-  // read in preference to nothing — embedding secrets in a distributable layer
+  // read in preference to nothing: embedding secrets in a distributable layer
   // and hiding the container's real configuration. .dockerignore must exclude it.
   // The `**/` form is required: a bare `.env` matches only at the context root,
   // so nested copies (local test-lab sources under tmp/) reached the image.

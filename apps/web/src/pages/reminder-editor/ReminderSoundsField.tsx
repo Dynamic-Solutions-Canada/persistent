@@ -8,7 +8,7 @@
  *
  * Android only, like shade prominence. The web can't open a ringtone picker and
  * can't play a chosen tone, but it still shows what was picked and can hand a tone
- * back to the device setting — a choice made on a phone should not be invisible and
+ * back to the device setting: a choice made on a phone should not be invisible and
  * unremovable everywhere else.
  */
 import { useTranslation } from 'react-i18next'
@@ -51,7 +51,7 @@ export function ReminderSoundsField({
   }
 
   // A soft reminder notifies; one with a nag interval also nags; anything that rings
-  // — inherently or by escalating — has an alarm tone.
+  // (inherently or by escalating) has an alarm tone.
   const soft = effectivePersistence(form) === 'PERSISTENT'
   const rings = !soft || (canEscalate(form) && form.escalate)
 

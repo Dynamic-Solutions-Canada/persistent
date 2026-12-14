@@ -1,7 +1,7 @@
 /**
  * Detects an occurrence its reminder's current schedule no longer covers.
  *
- * The server deliberately keeps a FIRED occurrence alive across an edit — only
+ * The server deliberately keeps a FIRED occurrence alive across an edit; only
  * Done clears a firing (docs/notification-behavior.md §1), so that rescheduling a
  * reminder can never silently erase a dose you didn't take. The side effect is
  * that moving a reminder's start date into the future leaves the earlier firing
@@ -9,7 +9,7 @@
  * week, yet something is due today.
  *
  * This is the UI's way of telling those two cases apart. The occurrence still
- * nags and still needs an explicit action — it is just labelled honestly as
+ * nags and still needs an explicit action: it is just labelled honestly as
  * belonging to a date the reminder no longer covers.
  */
 import type { Occurrence, Reminder } from '@persistent/shared'
@@ -25,7 +25,7 @@ function localDateKey(value: string): string {
 
 /**
  * True when the occurrence's date falls outside the reminder's current
- * start/end window — i.e. the reminder's definition would no longer produce it.
+ * start/end window, i.e. the reminder's definition would no longer produce it.
  *
  * Deliberately compares dates only, not times of day: retiming a reminder whose
  * 09:00 dose is still unconfirmed must keep that dose nagging, because the day it
@@ -52,7 +52,7 @@ export function isOutsideReminderWindow(
 /**
  * True for a reminder with no date or time at all (schedule kind `none`).
  *
- * Its single firing happens on creation, so it was never *due* at a moment —
+ * Its single firing happens on creation, so it was never *due* at a moment:
  * "Due" claims a deadline the user never set. It still has to be confirmed like
  * any other firing; only the label and the urgency of the styling change.
  */

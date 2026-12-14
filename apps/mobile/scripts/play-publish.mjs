@@ -28,7 +28,7 @@
  *                   combined with --notes. Over-limit notes fail before OAuth.
  *   --check         Report each track's releases and the highest versionCode in
  *                   use, then exit. With --version-code, exits non-zero when
- *                   that code is not strictly higher than everything on Play —
+ *                   that code is not strictly higher than everything on Play:
  *                   the one Play failure worth catching *before* a 4-minute
  *                   build, since the code is baked in at assemble time.
  *   --listing [json] Push the English store listing: the descriptions from the
@@ -101,7 +101,7 @@ const LISTING_LANGUAGE = 'en-US'
 /**
  * Play's caps on the fields this script writes. Enforced here rather than left
  * to the API because the listing markdown used to carry a hand-written character
- * count that was wrong by 1,500 — the description sat over the limit for months
+ * count that was wrong by 1,500: the description sat over the limit for months
  * with nothing to catch it. This is now the count that matters.
  */
 export const LISTING_LIMITS = { shortDescription: 80, fullDescription: 4000 }
@@ -225,7 +225,7 @@ export function listingFromJson(source) {
   }
 }
 
-/** Play's character count, per field. Empty is a problem too — see above. */
+/** Play's character count, per field. Empty is a problem too; see above. */
 export function listingProblems(listing) {
   const problems = []
   for (const [field, limit] of Object.entries(LISTING_LIMITS)) {
@@ -233,7 +233,7 @@ export function listingProblems(listing) {
     // dash or a bullet costs one rather than a surrogate pair's two.
     const size = [...(listing?.[field] ?? '')].length
     if (size === 0)
-      problems.push(`${field} is empty — Play would clear the live text.`)
+      problems.push(`${field} is empty; Play would clear the live text.`)
     else if (size > limit)
       problems.push(`${field} is ${size} characters; Play's limit is ${limit}.`)
   }
@@ -387,7 +387,7 @@ async function playFetch(
   const headers = { Authorization: `Bearer ${token}` }
   let payload
   if (raw) {
-    // Content-Length is left to undici — it derives it from the buffer, and
+    // Content-Length is left to undici; it derives it from the buffer, and
     // setting it here risks a duplicate/conflicting header.
     headers['Content-Type'] = rawType ?? 'application/octet-stream'
     payload = raw
@@ -529,7 +529,7 @@ async function main() {
     fail('--images needs --listing-json: it rides the localized text edit.')
   if (args.notes && args['localized-notes'])
     fail('Choose --notes or --localized-notes, not both.')
-  // Read the AAB and notes up front too — a bad path is a caller error, and
+  // Read the AAB and notes up front too; a bad path is a caller error, and
   // finding it now avoids leaving an uncommitted edit behind on Play.
   const notes =
     (publishing || setNotesMode) && args.notes
@@ -653,7 +653,7 @@ async function main() {
     const current = await playFetch(token, path)
 
     console.log(
-      `[play-publish] ${LISTING_LANGUAGE} listing — Play vs ${listingFile}:`,
+      `[play-publish] ${LISTING_LANGUAGE} listing, Play vs ${listingFile}:`,
     )
     console.log(describeListingDiff(current, listing))
 
@@ -693,7 +693,7 @@ async function main() {
     // Replace the whole set rather than diffing: Play has no stable identity for
     // "the third screenshot", so there is nothing to match a local file against.
     // Both the delete and the uploads live inside this edit, so a failure part-way
-    // leaves the live listing untouched — the edit simply never commits.
+    // leaves the live listing untouched: the edit simply never commits.
     if (withShots) {
       await playFetch(token, imagesPath, { method: 'DELETE' })
       for (const shot of shots) {

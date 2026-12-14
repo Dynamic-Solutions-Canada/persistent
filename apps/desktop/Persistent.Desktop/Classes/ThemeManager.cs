@@ -32,7 +32,7 @@ internal static class ThemeManager
     /// <summary>
     /// Tell DWM whether this window's frame should be dark.
     ///
-    /// Without it a dark window on a light-mode desktop gets a light frame — a pale
+    /// Without it a dark window on a light-mode desktop gets a light frame: a pale
     /// hairline down the edges that no colour attribute overrides, because the frame
     /// follows the *system* theme until the window is explicitly marked. Applies to
     /// the settings window; the flyout applies the page
@@ -49,7 +49,7 @@ internal static class ThemeManager
         }
         catch
         {
-            // Cosmetic only — a light hairline is not worth failing a theme change over.
+            // Cosmetic only; a light hairline is not worth failing a theme change over.
         }
     }
 

@@ -67,7 +67,7 @@ for (const file of readdirSync(
 // rather than main (see step 1b), each because Google Play would object to it:
 //   - UpdatePlugin installs downloaded APKs, which Play forbids outright.
 //   - The Android Auto car screen must declare one of Auto's approved app categories,
-//     and a reminder app is none of them — so it stays out of the reviewed build
+//     and a reminder app is none of them, so it stays out of the reviewed build
 //     rather than risking a rejection. The notification mirror rides along with it:
 //     both are the one `<uses name="template"/>` claim, and that claim needs a category.
 /**
@@ -140,7 +140,7 @@ console.log(
 )
 
 // --- 1b. Flavor source sets (play | direct) ---------------------------------
-// `play`   — the Play Store build: no updater marker, never REQUEST_INSTALL_PACKAGES.
+// `play`: the Play Store build; no updater marker, never REQUEST_INSTALL_PACKAGES.
 // `direct`: legacy/local build; registers the empty UpdatePlugin marker only.
 // Both provide ca.persistent.app.FlavorPlugins so the shared MainActivity can
 // call it without naming a class that only exists in one flavor.
@@ -457,7 +457,7 @@ const PLAY_APPLICATION_ID = 'ca.dynamicsolutions.persistent'
 // Gradle 8.14.3, but the pins stay here so a template change cannot move them: Google
 // Play requires updates to target the API level of the last Android release (36 from
 // 2026-08-30). The three versions move together or not
-// at all — AGP caps the compileSdk it will build (8.6 stops at 35, 8.13 reaches 36.1),
+// at all: AGP caps the compileSdk it will build (8.6 stops at 35, 8.13 reaches 36.1),
 // and each AGP needs its own minimum Gradle (8.13 needs Gradle 8.13; the pin follows Capacitor 8's template, 8.14.3). Each patch is
 // idempotent (it matches the old value only).
 // Play automatic protection requires Android 7.0+. Keep both distributions on
@@ -699,7 +699,7 @@ if (existsSync(iconOverlay)) {
 }
 
 // --- 4g. ViewPager2 (the full-screen alarm's queue) -------------------------
-// Several occurrences can ring at once (they are independent — see
+// Several occurrences can ring at once (they are independent; see
 // notification-behavior.md §4), so AlarmActivity pages through them rather than
 // showing one and losing the rest. ViewPager2 brings recyclerview transitively;
 // the pages are plain views from a RecyclerView.Adapter, so no fragment/AppCompat

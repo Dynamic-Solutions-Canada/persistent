@@ -9,8 +9,8 @@
  *
  * Sound is split. The *device's* tones are per-device settings the server has never
  * seen, so it emits `soundKind` and the consumer fills the URI locally. The
- * *reminder's* own tones are reminder fields, so they are sent (`sound`/`nagSound`)
- * — still as a choice to resolve rather than a URI to trust, since it was picked on
+ * *reminder's* own tones are reminder fields, so they are sent (`sound`/`nagSound`),
+ * still as a choice to resolve rather than a URI to trust, since it was picked on
  * whichever device the user set it from.
  */
 import type { Reminder } from '../generated/prisma/client.js'
@@ -32,11 +32,11 @@ interface OccurrenceForAlarm {
   status: string
   scheduledFor: Date
   snoozedUntil: Date | null
-  /** When this firing escalated, if it has. Survives a snooze — see `ringing` below. */
+  /** When this firing escalated, if it has. Survives a snooze; see `ringing` below. */
   escalatedAt: Date | null
   /** Set once the user has silenced the escalation: it must never ring again. */
   escalationSilencedAt: Date | null
-  /** This firing's checklist ticks (loose JSON column) — ticked items drop off the body. */
+  /** This firing's checklist ticks (loose JSON column); ticked items drop off the body. */
   checkedItems: unknown
   reminder: Reminder
 }
@@ -73,14 +73,14 @@ export function buildDeviceAlarms(
   // status is SNOOZED for the duration, but what comes back is the alarm that was
   // snoozed, not a nag. Reading the status alone re-armed a soft notification and
   // dropped the escalation alarm (its instant is behind the snooze, so the guard
-  // below skips it) — a snooze silently de-escalated the firing on-device until the
+  // below skips it): a snooze silently de-escalated the firing on-device until the
   // server's 60s sweep pushed the escalation back.
   //
   // A snooze long enough to outlast a *pending* escalation ends in one too, for the
   // same reason and by the same rule the server sweep applies: `escalateAt` is
   // anchored to the first fire and never reset by a snooze, so once it is behind the
   // return time the firing returns escalated. Only a snoozed firing can be in that
-  // position — an escalation instant is always strictly after the fire it belongs to.
+  // position: an escalation instant is always strictly after the fire it belongs to.
   //
   // Silence is what takes the ring away for good: it says "stop yelling, keep
   // reminding me", so it outranks both.
@@ -110,7 +110,7 @@ export function buildDeviceAlarms(
     ongoing: true,
     // An escalation of a soft reminder can be silenced back to a nag; an inherent
     // ALARM reminder cannot (no softer level to fall back to). Tracks `ringing`, so
-    // an alarm returning from a snooze can still be quietened — offering the ring
+    // an alarm returning from a snooze can still be quietened: offering the ring
     // without the way out of it would be the worse half of the bug above.
     canSilence: reminder.persistence !== 'ALARM' && ringing,
     soundKind: alarm ? 'alarm' : 'notification',
@@ -137,7 +137,7 @@ export function buildDeviceAlarms(
   // Escalation can't ride server push on devices without FCM, so schedule it
   // on-device: a looping alarm at the computed instant, cancelled together with the
   // main alarm on ack/dismiss. Guard that the instant is strictly after the main
-  // fire — an escalation must never ring before its reminder does.
+  // fire: an escalation must never ring before its reminder does.
   // Nothing already ringing needs one: the main alarm above IS the escalation.
   const escalateAtMs = escalateAt ? escalateAt.getTime() : 0
   if (escalateAtMs > fireAtMs && !ringing) {

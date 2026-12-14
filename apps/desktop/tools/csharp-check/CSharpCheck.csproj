@@ -7,7 +7,7 @@
   why CI on windows-2025 is still the only complete check.
 
   But the C# that has no XAML behind it CAN be type-checked here, against the real
-  Windows App SDK reference assemblies — which is what catches a misremembered
+  Windows App SDK reference assemblies, which is what catches a misremembered
   WinRT API, the failure mode that costs a full CI round-trip to find. This project
   compiles those files (see the list below) and nothing else.
 
@@ -55,7 +55,7 @@
 
   <ItemGroup>
     <!-- The notification feature: all of it, by glob. That folder is non-XAML by
-         design, so a new file there is covered automatically — which is the point,
+         design, so a new file there is covered automatically, which is the point,
          since it is the part with the most WinRT surface and the least test cover. -->
     <Compile Include="../../Persistent.Desktop/Notifications/**/*.cs" />
 

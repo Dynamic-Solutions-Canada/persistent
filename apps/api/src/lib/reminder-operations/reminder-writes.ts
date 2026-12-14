@@ -411,7 +411,7 @@ export async function checkNoteItem(
   )
 
   // WS only. A note notifies nobody, so there is no notification to re-render and
-  // nothing for a device to re-sync — this just lets the user's other open clients
+  // nothing for a device to re-sync: this just lets the user's other open clients
   // converge on the same list.
   broadcast(updated.userId, {
     type: 'reminder.changed',
