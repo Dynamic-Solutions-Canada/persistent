@@ -70,7 +70,7 @@ Instructions:
    (This account uses a fixed code; no email is sent and none is needed.)
 
 The account is pre-populated with example reminders. To see the core behaviour,
-open a reminder that is due and tap Done — it asks for a second confirming tap,
+open a reminder that is due and tap Done. It asks for a second confirming tap,
 which is the app's central guarantee: a reminder is only cleared by an explicit
 confirmation, never by dismissing a notification.
 ```
