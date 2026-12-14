@@ -162,6 +162,7 @@ model Session {
   createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pushSubscriptions PushSubscription[]
 
   @@index([userId])
   @@index([lastSeenAt])
@@ -433,11 +434,18 @@ model PushSubscription {
   /// The service's device token.
   endpoint     String   @unique
   userAgent    String?
+  /// The sign-in session that registered this device. Push goes only to devices whose
+  /// session is still live, and signing out deletes the row, so a signed-out phone
+  /// stops receiving the account's reminders. Null only for rows registered before
+  /// this column existed; the device's next registration fills it in.
+  sessionId    String?
   createdAt    DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
 }
 
 /// How an OAuth client identified itself: registered through Dynamic Client

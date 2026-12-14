@@ -46,7 +46,7 @@ The server wakes the app through APNs (`apps/api/src/lib/delivery/apns-push.ts`)
 
 - **A wake carries no content.** The app runs `AlarmSync` and fetches its alarms, so no reminder text passes through Apple, and an alert the device armed itself is never shown twice. A wake just after a reminder comes due also arms its endless repeat.
 - **A share or assignment request is a visible alert**, because nothing on the device knows of it. A tap opens Current.
-- The app registers its address itself (`AlarmSync.registerForPush`), as `APNS`, or `APNS_SANDBOX` for a build run from Xcode, which uses a separate Apple service. Signing out takes the device off the account first.
+- The app registers its address itself (`AlarmSync.registerForPush`), as `APNS`, or `APNS_SANDBOX` for a build run from Xcode, which uses a separate Apple service. Signing out takes the device off the account first, and forgets that it registered, so the next sign-in registers it again. Registrations also belong to the session that made them, so the server stops pushing to a device whose session has ended ([alarm architecture](alarm-architecture.md#native-delivery-channels)).
 
 ## What the page does differently
 

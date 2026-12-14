@@ -13,6 +13,7 @@ import { env } from '../env.js'
 import { logger } from '../logger.js'
 import { classifyFcmStatus, fcmFailureCode } from './fcm-status.js'
 import { fcmData } from './fcm-data.js'
+import { deliverableSubscriptions } from './subscriptions.js'
 
 export function isFcmConfigured(): boolean {
   return Boolean(
@@ -117,9 +118,7 @@ export async function sendFcmPush(
   payload: PushPayload,
 ): Promise<void> {
   if (!isFcmConfigured()) return
-  const subs = await prisma.pushSubscription.findMany({
-    where: { userId, kind: 'FCM' },
-  })
+  const subs = await deliverableSubscriptions(userId, ['FCM'])
   if (subs.length === 0) return
 
   let accessToken = await mintAccessToken()
@@ -129,7 +128,7 @@ export async function sendFcmPush(
   // One content copy plus a compact range preserves old-client display and new
   // offline relocalization without doubling the size of FCM's bounded payload.
   const deviceData = new Map(
-    subs.map((sub) => [sub.endpoint, fcmData(payload, sub.locale)]),
+    subs.map((sub) => [sub.endpoint, fcmData(payload, sub.locale, userId)]),
   )
 
   const dead: string[] = []

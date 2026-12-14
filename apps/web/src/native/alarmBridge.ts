@@ -210,12 +210,16 @@ export interface AlarmPluginPlugin {
    * Mirror what the background sync worker needs but can't read from the WebView:
    * the API origin and the chosen sound URIs. Also flushes the WebView cookie jar
    * so the worker can authenticate while the app is closed.
+   *
+   * `accountId` is the signed-in account's id. The host ignores a push for any other
+   * account; an empty value leaves the stored one unchanged. Older hosts ignore it.
    */
   setSyncConfig(options: {
     apiBaseUrl: string
     alarmSoundUri: string
     notificationSoundUri: string
     nagSoundUri: string
+    accountId: string
   }): Promise<void>
   /**
    * Ensure the periodic background re-sync worker is enqueued (idempotent). It

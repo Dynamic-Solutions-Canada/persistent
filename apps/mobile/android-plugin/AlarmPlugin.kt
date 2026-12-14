@@ -170,7 +170,8 @@ class AlarmPlugin : Plugin() {
             alarmSoundUri = call.getString("alarmSoundUri") ?: "",
             notificationSoundUri = call.getString("notificationSoundUri") ?: "",
             nagSoundUri = call.getString("nagSoundUri") ?: "",
-            authCookie = cookie
+            authCookie = cookie,
+            accountId = call.getString("accountId") ?: ""
         )
         call.resolve()
     }

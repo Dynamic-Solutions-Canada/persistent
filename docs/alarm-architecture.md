@@ -102,8 +102,9 @@ contract, so Persistent does not support them. We split responsibilities:
   the pull silently 401'd every time, so a closed device never saw web edits.)
   An empty cookie read keeps the stored cookie only for the same API origin
   (`SessionMirror`), and `cancelAll`, which the page calls on sign-out or an account
-  change, clears the mirrored cookie and origin, so a signed-out device stops polling
-  and never presents a revoked session. It also takes every reminder row out of the
+  change, clears the mirrored cookie, origin and account, so a signed-out device stops
+  polling, never presents a revoked session, and ignores pushes that would show
+  something (`PushAccountGate`). It also takes every reminder row out of the
   shade, including standalone rows left by a dead process, which a cold service never
   knew about (`cancelOrphanedReminderRows`). A full
   resync also **reconciles the posted notifications** against the server's set:
@@ -966,8 +967,24 @@ is a no-op instead of resurrecting a terminal occurrence.
 generated `app/build.gradle` applies the google-services plugin only when
 `google-services.json` is present, so the APK builds fine without it (FCM inert).
 
+**A push registration lasts only as long as the sign-in that made it.** Each
+`PushSubscription` records the session that registered it (`sessionId`). Signing out deletes
+it with the session's revocation (`revokeSession`), and delivery skips any registration whose
+session is revoked or expired (`delivery/subscriptions.ts`), so a signed-out phone stops
+receiving the account's reminders. Registering again moves a token to the caller's account
+and session; the page re-registers when the token arrives and after a sign-in in the same
+page (`registerPushToken`). Rows from before the column have no session and stay deliverable
+until their device registers again. On Android a second check covers what the server cannot
+see: every FCM payload names its account (`accountId`), the page mirrors the signed-in
+account into `AlarmStore` (`setSyncConfig`), and `FcmService` ignores any push that would
+show something while the install is signed out or signed in to another account
+(`PushAccountGate`). Without it, a phone signed out, or a development build pointed at
+another server, kept ringing for an account it was no longer signed in to. `dismiss` and
+`silence` always get through: they only take something away.
+
 The iOS app has its own backup through APNs, which wakes it to sync rather than carrying the
-alarm ([iOS architecture](ios-architecture.md), Push).
+alarm ([iOS architecture](ios-architecture.md), Push). APNs delivery follows the same
+session rule; the iOS app does not check `accountId` yet.
 
 ## Escalation
 

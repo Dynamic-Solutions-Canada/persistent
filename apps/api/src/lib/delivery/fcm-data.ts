@@ -10,14 +10,20 @@ import {
  * Serialize one device's data payload. Escalation ranges use JS/Kotlin UTF-16
  * indexes, so astral characters and translation-like user content round-trip.
  * This does not change the existing policy for independently oversized messages.
+ *
+ * @param accountId the account the push is for. A phone signed in to another account,
+ *   or signed out, ignores a push that would show something (`PushAccountGate`). It
+ *   counts toward FCM's size limit like every other field. Every FCM send passes it;
+ *   only the APNs alert, which reuses just the localized title and body, leaves it out.
  */
 export function fcmData(
   payload: PushPayload,
   deviceLocale: unknown,
+  accountId?: string,
 ): Record<string, string> {
   const locale = normalizeLocaleOverride(deviceLocale) ?? 'en-US'
   const { baseBody, bodyRange: _range, ...legacy } = payload
-  const localized = { ...legacy, locale } as PushPayload
+  const localized = { ...legacy, locale, accountId } as PushPayload
 
   if (payload.type === 'escalate') {
     const literal = baseBody ?? payload.body ?? ''

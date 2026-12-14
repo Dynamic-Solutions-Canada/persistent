@@ -122,6 +122,9 @@ actor AlarmSync {
     /// still show here. Brief, so that signing out offline is not held up: Apple also refuses
     /// pushes to a device that has unregistered, and the server then forgets it.
     func forgetDevice() async {
+        // The server forgets this device either way (this request, or the sign-out after it), so
+        // the next sign-in must register it again even when the address has not changed.
+        store.update { $0.pushRegistered = nil }
         let (address, token) = store.read { ($0.apiBaseUrl, $0.pushToken) }
         guard let token, let base = address.flatMap(URL.init(string:)), let cookie = await cookie(base) else { return }
         var request = request(base.appending(path: "api/push/subscriptions"), cookie: cookie)

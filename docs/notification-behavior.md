@@ -774,3 +774,9 @@ Call deferral device checks (both locked and unlocked):
   one reminder fire during a call: it alone gets its banner when the call ends.
 - With reminders waiting, start a call, restart the app process during it, then end
   the call. Every reminder must return to its normal place in the shade, quietly.
+
+## Signing out ends it on that device
+
+Persistence belongs to the account a device is signed in to. Signing out clears that device's reminders and alarms, and nothing the account does afterwards shows, nags or rings there: not a firing, an escalation or a share request. A phone signed in to a different account shows only that account's reminders. Signing out also takes the phone off the account's push delivery, so the server stops sending to it; a phone that signed out while offline is protected by the app itself until the server hears of it. A phone that goes a week without reaching the server is signed out the same way. The other devices on the account are unaffected. The mechanism is in [alarm architecture](alarm-architecture.md#native-delivery-channels).
+
+Device check: sign the phone in to a test account, sign it out, then let a reminder on that account fire from another device. The phone shows and rings nothing, while a reminder on the account it is then signed in to still rings.

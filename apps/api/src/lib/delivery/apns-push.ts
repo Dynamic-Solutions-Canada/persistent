@@ -17,6 +17,7 @@ import type { PushPayload } from '@persistent/shared'
 import { prisma } from '../prisma.js'
 import { env } from '../env.js'
 import { logger } from '../logger.js'
+import { deliverableSubscriptions } from './subscriptions.js'
 import { APPLE_APP_ID } from '../apple-sign-in.js'
 import {
   apnsMessage,
@@ -140,10 +141,10 @@ export async function sendApnsPush(
   payload: PushPayload,
 ): Promise<void> {
   if (!isApnsConfigured()) return
-  const devices = await prisma.pushSubscription.findMany({
-    where: { userId, kind: { in: ['APNS', 'APNS_SANDBOX'] } },
-    select: { kind: true, endpoint: true, locale: true },
-  })
+  const devices = await deliverableSubscriptions(userId, [
+    'APNS',
+    'APNS_SANDBOX',
+  ])
   if (devices.length === 0) return
 
   const dead: string[] = []

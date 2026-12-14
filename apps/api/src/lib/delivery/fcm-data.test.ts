@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { message, supportedLocales, type PushPayload } from '@persistent/shared'
-import { fcmData } from './fcm-data.js'
+import { fcmData as buildFcmData } from './fcm-data.js'
 import { fcmFailureCode } from './fcm-status.js'
 
 const payload: PushPayload = {
@@ -14,6 +14,14 @@ const payload: PushPayload = {
   soundUri: 'content://test/alarm',
   soundTitle: 'My tone',
   soundIntervalSeconds: 60,
+}
+
+/** A real account id's length, so the size checks below count it like production does. */
+const account = 'cmaccount0000000000000000'
+
+/** The payload for `account`, the way `sendFcmPush` builds it. */
+function fcmData(input: PushPayload, locale: unknown): Record<string, string> {
+  return buildFcmData(input, locale, account)
 }
 
 /** Firebase counts UTF-8 keys and values, excluding the HTTP envelope/device token. */
@@ -126,4 +134,19 @@ test('a request push carries a localized title and the literal reminder title', 
     'en-US',
   )
   assert.equal(assigned.title, 'Sam wants to assign you a reminder')
+})
+
+test('every push names the account it is for, so another account on the phone ignores it', () => {
+  for (const type of [
+    'fire',
+    'escalate',
+    'dismiss',
+    'silence',
+    'sync',
+  ] as const) {
+    assert.equal(
+      buildFcmData({ ...payload, type }, 'en-US', 'user-1').accountId,
+      'user-1',
+    )
+  }
 })

@@ -19,6 +19,9 @@ object AlarmStore {
     private const val KEY_NOTIFICATION_SOUND = "notification_sound_uri"
     private const val KEY_NAG_SOUND = "nag_sound_uri"
     private const val KEY_AUTH_COOKIE = "auth_cookie"
+    // The signed-in account's id, and whether a sign-out cleared it; see PushAccountGate.
+    private const val KEY_ACCOUNT_ID = "account_id"
+    private const val KEY_SIGNED_OUT = "signed_out"
     // The carry fragment the next launch opens with, after a move to the public address.
     private const val KEY_LAUNCH_FRAGMENT = "launch_fragment"
     // Occurrences this phone has already put in the shade. Lets a keep-alive restore
@@ -39,22 +42,31 @@ object AlarmStore {
         prefs(context).edit().putBoolean(KEY_DEFAULT_MINIMIZED, value).apply()
     }
 
-    /** The WebView mirrors these on each foreground sync (see AlarmPlugin.setSyncConfig). */
+    /**
+     * The WebView mirrors these on each foreground sync (see AlarmPlugin.setSyncConfig).
+     *
+     * @param accountId the signed-in account's id, stored when non-empty; "" (a page from
+     *   before the field) keeps the stored one. Either it or a session cookie ends the
+     *   signed-out state [clearSession] set ([PushAccountGate.signedInBy]).
+     */
     fun setSyncConfig(
         context: Context,
         apiBaseUrl: String,
         alarmSoundUri: String,
         notificationSoundUri: String,
         nagSoundUri: String,
-        authCookie: String
+        authCookie: String,
+        accountId: String
     ) {
-        prefs(context).edit()
+        val editor = prefs(context).edit()
             .putString(KEY_API_BASE_URL, apiBaseUrl)
             .putString(KEY_ALARM_SOUND, alarmSoundUri)
             .putString(KEY_NOTIFICATION_SOUND, notificationSoundUri)
             .putString(KEY_NAG_SOUND, nagSoundUri)
             .putString(KEY_AUTH_COOKIE, authCookie)
-            .apply()
+        if (accountId.isNotEmpty()) editor.putString(KEY_ACCOUNT_ID, accountId)
+        if (PushAccountGate.signedInBy(accountId, authCookie)) editor.putBoolean(KEY_SIGNED_OUT, false)
+        editor.apply()
     }
 
     /**
@@ -79,12 +91,25 @@ object AlarmStore {
     }
 
     /**
-     * Forget the mirrored session and its origin, on sign-out or an account change (gap #11).
-     * SyncClient sends nothing without a cookie, so a signed-out device stops polling.
+     * Forget the mirrored session, its origin and its account, on sign-out or an account
+     * change (gap #11). SyncClient sends nothing without a cookie, so a signed-out device
+     * stops polling, and [PushAccountGate] ignores pushes that would show something until
+     * the page mirrors a signed-in account again.
      */
     fun clearSession(context: Context) {
-        prefs(context).edit().remove(KEY_AUTH_COOKIE).remove(KEY_API_BASE_URL).apply()
+        prefs(context).edit()
+            .remove(KEY_AUTH_COOKIE)
+            .remove(KEY_API_BASE_URL)
+            .remove(KEY_ACCOUNT_ID)
+            .putBoolean(KEY_SIGNED_OUT, true)
+            .apply()
     }
+
+    /** The signed-in account the page last mirrored, or "" if none since the last sign-out. */
+    fun accountId(context: Context): String = prefs(context).getString(KEY_ACCOUNT_ID, "") ?: ""
+
+    /** True from a sign-out until the page mirrors a signed-in account again. */
+    fun signedOut(context: Context): Boolean = prefs(context).getBoolean(KEY_SIGNED_OUT, false)
 
     /** API origin the app was last loaded from, or "" if the WebView never mirrored it. */
     fun apiBaseUrl(context: Context): String = prefs(context).getString(KEY_API_BASE_URL, "") ?: ""

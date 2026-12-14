@@ -58,6 +58,11 @@ export const pushPayloadSchema = z.object({
     .regex(/^\d+:\d+$/)
     .optional(),
   locale: localeSchema.optional(),
+  /**
+   * FCM only: the account the push is for, added per device by the encoder. Android
+   * ignores a push that would show something unless it is signed in to this account.
+   */
+  accountId: z.string().optional(),
   // 'request' only: the sender's display name and the offered reminder's title.
   // The FCM encoder turns them into a title and body in the device's language.
   requestKind: z.enum(['share', 'assignment']).optional(),

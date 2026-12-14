@@ -71,13 +71,56 @@ export async function resolveUserId(
   return session.userId
 }
 
+/**
+ * End the request's session: mark it revoked and delete the push registrations it made.
+ *
+ * Revoked sessions are kept (sign-in statistics read them), so the registrations are
+ * deleted here rather than by cascade. Without this, a phone that signed out kept
+ * receiving the account's reminders and alarms from the server.
+ */
 export async function revokeSession(request: Request): Promise<void> {
   const secret = readCookie(request.headers.cookie ?? '', AUTH_COOKIE_NAME)
   if (!secret) return
-  await prisma.session.updateMany({
-    where: { secretHash: hashSecret(secret), revokedAt: null },
-    data: { revokedAt: new Date() },
+  const secretHash = hashSecret(secret)
+  await prisma.$transaction(async (transaction) => {
+    const session = await transaction.session.findUnique({
+      where: { secretHash },
+      select: { id: true, userId: true },
+    })
+    if (!session) return
+    await transaction.session.updateMany({
+      where: { id: session.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    })
+    await transaction.pushSubscription.deleteMany({
+      where: { userId: session.userId, sessionId: session.id },
+    })
   })
+}
+
+/**
+ * The id of the live session the request is signed in with, or null.
+ *
+ * For records that belong to one sign-in rather than to the account, such as a device's
+ * push registration. Scoped to `userId` so a cookie can never name another account's
+ * session.
+ */
+export async function currentSessionId(
+  request: Request,
+  userId: string,
+): Promise<string | null> {
+  const secret = readCookie(request.headers.cookie ?? '', AUTH_COOKIE_NAME)
+  if (!secret) return null
+  const session = await prisma.session.findFirst({
+    where: {
+      userId,
+      secretHash: hashSecret(secret),
+      revokedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    select: { id: true },
+  })
+  return session?.id ?? null
 }
 
 export function setSessionCookie(

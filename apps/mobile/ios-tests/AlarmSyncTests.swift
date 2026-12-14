@@ -160,6 +160,14 @@ final class AlarmSyncTests: XCTestCase {
         XCTAssertEqual(asked, ["DELETE /api/push/subscriptions"])
     }
 
+    func testTheNextSignInRegistersTheSameAddressAgain() async {
+        store.update { $0.pushToken = "ab12"; $0.pushRegistered = "ab12 " }
+        let sync = sync()
+        XCTAssertFalse(sync.needsRegistration(for: "ab12"))
+        await sync.forgetDevice()
+        XCTAssertTrue(sync.needsRegistration(for: "ab12"))
+    }
+
     func testNothingIsSentWhileSignedOut() async {
         store.update { $0.acks = ["a"] }
         let ok = await sync(signedIn: false).run()

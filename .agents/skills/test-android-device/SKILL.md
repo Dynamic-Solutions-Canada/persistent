@@ -28,6 +28,10 @@ Run a physical-device smoke test for the current Persistent checkout.
    already-unlocked device; they cannot unlock a secured screen. Do not clear app data, uninstall
    the app, revoke pairing, or make other phone-setting
    changes unless the user explicitly asks.
-6. Report the connected device, APK path, install result, launch result, and which real-device alarm
+6. Sign test devices in to a test account only: the local dev server's seeded account, or a
+   dedicated test account when a check needs production. Never use the maintainer's personal account, even
+   for a production check: a phone left registered to it rang the maintainer's real reminders after a test.
+   Before handing the device back, sign out in the app and confirm it is signed out.
+7. Report the connected device, APK path, install result, launch result, and which real-device alarm
    checks were exercised. A successful compile or launch is not evidence that exact alarms,
    full-screen intents, lock-screen behavior, or notification persistence work.

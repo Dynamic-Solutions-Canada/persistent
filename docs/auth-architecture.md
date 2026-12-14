@@ -227,7 +227,15 @@ an empty state.
 
 `attachUser` middleware resolves the cookie into `request.userId` for every
 request; `requireUser` rejects anonymous callers; `requireUserId(request)`
-returns the id inside handlers.
+returns the id inside handlers. A record that belongs to one sign-in rather than
+the account reads the session with `currentSessionId(request, userId)`.
+
+**Push registrations belong to a session.** A native device's push registration
+records the session that made it. Signing out revokes the session and deletes its
+registrations in one transaction, and delivery skips registrations whose session is
+revoked or expired, so a phone that signed out (or went a week without syncing) is
+not sent the account's reminders. See
+[alarm architecture](alarm-architecture.md#native-delivery-channels).
 
 ## Moving sessions to the public address
 

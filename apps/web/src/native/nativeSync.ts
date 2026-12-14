@@ -154,6 +154,7 @@ export async function mirrorSyncConfig(): Promise<void> {
     alarmSoundUri: chosenSoundUri('alarmSound'),
     notificationSoundUri: chosenSoundUri('notificationSound'),
     nagSoundUri: chosenSoundUri('nagSound'),
+    accountId: signedInAccountId ?? '',
   }).catch(() => {})
 }
 
@@ -205,7 +206,9 @@ async function drainPendingSilences(): Promise<void> {
 
 /** Pull the server's occurrence set and replace the device's local alarms. */
 export async function syncAlarms(): Promise<void> {
-  if (!isNative()) return
+  // Signed out (or not signed in yet): a sync would mirror whatever cookie the WebView still
+  // holds, which during sign-out is the session being ended.
+  if (!isNative() || !signedInAccountId) return
   await drainPendingAcks().catch(() => {})
   await drainPendingSnoozes().catch(() => {})
   await drainPendingSilences().catch(() => {})
@@ -269,7 +272,7 @@ async function initFcm(): Promise<void> {
 
   await PushNotifications.addListener('registration', (token) => {
     registeredFcmToken = token.value
-    void refreshPushLocale().catch(() => {})
+    void registerPushToken().catch(() => {})
   })
   await PushNotifications.addListener('registrationError', () => {
     /* leave on-device alarms as the guarantee; nothing to do */
@@ -284,9 +287,43 @@ async function initFcm(): Promise<void> {
 
 let started = false
 
-/** Call once the user is signed in (no-op on web / if already running). */
-export async function initNative(): Promise<void> {
-  if (!isNative() || started) return
+/**
+ * The account this page is signed in to, mirrored to the host so it can ignore pushes
+ * for any other account. Null while signed out.
+ */
+let signedInAccountId: string | null = null
+
+/**
+ * Forget the signed-in account, on sign-out or an account change. The host forgets its
+ * copy in `cancelAll`, which the same cleanup calls (`clearNativeAlerts`).
+ */
+export function forgetNativeAccount(): void {
+  signedInAccountId = null
+  // A resync queued before sign-out must not run after it: the server's logout response
+  // has not cleared the cookie yet, so it would mirror the ending session back.
+  if (resyncTimer) {
+    clearTimeout(resyncTimer)
+    resyncTimer = null
+  }
+}
+
+/**
+ * Call whenever the user is signed in (no-op on web).
+ *
+ * The first call starts native sync. A later call, after a sign-out and a sign-in in
+ * the same page, registers this device's push token again, because signing out
+ * deleted its registration on the server, and re-arms the new account's alarms.
+ *
+ * @param accountId the signed-in account's id.
+ */
+export async function initNative(accountId: string): Promise<void> {
+  if (!isNative()) return
+  signedInAccountId = accountId
+  if (started) {
+    void registerPushToken().catch(() => {})
+    scheduleResync()
+    return
+  }
   started = true
   // Alarm permissions are not requested here. Each one is explained first, one at
   // a time, by the permission guide and the alarm banner (native/permissions/), so
@@ -358,8 +395,12 @@ export async function initNative(): Promise<void> {
 // Tokens remain in memory; native/FCM remains the credential owner across restarts.
 let registeredFcmToken: string | null = null
 
-/** Refresh this device's push wording when the user changes language. */
-export async function refreshPushLocale(): Promise<void> {
+/**
+ * Register this device's push token with the signed-in session, in the current
+ * language. Called when the token arrives, after a sign-in in the same page, and when
+ * the user changes language. A no-op until the token is known.
+ */
+export async function registerPushToken(): Promise<void> {
   if (!registeredFcmToken) return
   await apiFetch('/api/push/subscriptions', {
     method: 'POST',

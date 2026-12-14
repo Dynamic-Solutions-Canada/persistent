@@ -100,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionNetwork(Boolean(user) && !offline && !error)
     if (user && !offline && !error) {
       startWs()
-      void initNative()
+      void initNative(user.id)
     } else {
       stopWs()
     }

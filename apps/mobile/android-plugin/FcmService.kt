@@ -37,6 +37,18 @@ class FcmService : MessagingService() {
     private fun handle(context: Context, data: Map<String, String>) {
         val type = data["type"] ?: return
         val occurrenceId = data["occurrenceId"]
+        // A registration can outlive the sign-in that made it, so never show a push for an
+        // account this install is not signed in to; see PushAccountGate.
+        val accepted = PushAccountGate.accepts(
+            type,
+            pushAccount = data["accountId"],
+            storedAccount = AlarmStore.accountId(context),
+            signedOut = AlarmStore.signedOut(context),
+        )
+        if (!accepted) {
+            android.util.Log.i("PersistAlarm", "fcm $type ignored: not for this install's account")
+            return
+        }
         when (type) {
             // Acked / superseded / deleted elsewhere: clear the nag and any escalation
             // alarm. Guarded — stopFor drives the running service; if nothing's showing

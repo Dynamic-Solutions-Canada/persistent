@@ -6,6 +6,7 @@ import {
   notifyHostSignedOut,
 } from '../native/desktopBridge.js'
 import { AlarmPlugin, isNative } from '../native/alarmBridge.js'
+import { forgetNativeAccount } from '../native/nativeSync.js'
 import { readOfflineUser, saveOfflineUser } from './offlineSession.js'
 import { setSessionNetwork } from './sessionNetwork.js'
 import { ownedOccurrenceData } from '../lib/serializeOwnedCache.js'
@@ -41,6 +42,7 @@ export function dropSignedOutData(queryClient: QueryClient): void {
  */
 export async function clearNativeAlerts(): Promise<void> {
   notifyHostSignedOut()
+  forgetNativeAccount()
   if (isNative()) {
     // Local cleanup is best-effort during sign-out. A native bridge failure must
     // not leave the authenticated web session or cached account data in place.
