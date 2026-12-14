@@ -1,0 +1,4 @@
+- Al cerrar sesión, este teléfono ya no muestra ni hace sonar los recordatorios de esa cuenta. Un teléfono con otra cuenta solo muestra los suyos.
+- Una alarma que suena ahora aparece como Sonando y resaltada.
+- Los recordatorios sin fecha ya no pueden ser alarmas ni escalar. Dales fecha y hora para usar estas opciones.
+- Un recordatorio abierto desde una notificación sigue abierto cuando Persistent se actualiza.

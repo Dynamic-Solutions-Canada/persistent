@@ -1,0 +1,4 @@
+- Après la déconnexion, ce téléphone n'affiche plus et ne fait plus sonner les rappels de ce compte. Un téléphone connecté à un autre compte n'affiche que les siens.
+- Une alarme qui sonne est maintenant indiquée par Sonne et mise en évidence.
+- Les rappels sans échéance ne peuvent plus être des alarmes ni s'intensifier. Donnez-leur une date et une heure pour cela.
+- Un rappel ouvert depuis une notification reste ouvert quand Persistent se met à jour.

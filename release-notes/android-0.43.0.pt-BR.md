@@ -1,0 +1,4 @@
+- Depois que você sair, este celular não mostra nem toca mais os lembretes dessa conta. Um celular conectado a outra conta mostra só os dela.
+- Um alarme tocando agora aparece como Tocando e em destaque.
+- Lembretes sem data não podem mais ser alarmes nem escalar. Dê a eles data e hora para usar essas opções.
+- Um lembrete aberto por uma notificação continua aberto quando o Persistent se atualiza.

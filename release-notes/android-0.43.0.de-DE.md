@@ -1,0 +1,4 @@
+- Nach dem Abmelden zeigt dieses Handy die Erinnerungen dieses Kontos nicht mehr an und klingelt nicht mehr. Ein Handy mit einem anderen Konto zeigt nur dessen eigene.
+- Ein klingelnder Alarm ist jetzt mit Klingelt markiert und hervorgehoben.
+- Erinnerungen ohne Fälligkeit können keine Alarme mehr sein oder eskalieren. Gib ihnen dafür Datum und Uhrzeit.
+- Eine aus einer Benachrichtigung geöffnete Erinnerung bleibt offen, wenn Persistent sich aktualisiert.

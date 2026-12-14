@@ -1,0 +1,4 @@
+- After you sign out, this phone no longer shows or rings that account's reminders. A phone signed in to a different account shows only its own.
+- A ringing alarm is now labelled Ringing and highlighted.
+- Reminders with no due date can no longer be alarms or escalate. Give one a date and time to use those.
+- A reminder opened from a notification now stays open when Persistent updates itself.
