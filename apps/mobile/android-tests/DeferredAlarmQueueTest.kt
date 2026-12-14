@@ -4,8 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Exercises call deferral independently of Android UI and audio hardware. */
-class CallDeferredAlarmQueueTest {
+/** Exercises the waiting-alarm queue (calls, or no way to show an alarm) apart from Android UI and audio. */
+class DeferredAlarmQueueTest {
     private fun alarm(id: String, canSilence: Boolean = false) = AlarmSpec(
         occurrenceId = id, fireAtMs = 0, title = id, body = "", alarm = true,
         soundIntervalSeconds = 0, ongoing = true, soundUri = "",
@@ -13,16 +13,16 @@ class CallDeferredAlarmQueueTest {
     )
 
     @Test fun ignoredAlarmsWaitThroughCallThenResumeOnceInArrivalOrder() {
-        val queue = CallDeferredAlarmQueue()
+        val queue = DeferredAlarmQueue()
         queue.defer(alarm("first"))
         queue.defer(alarm("second"))
-        assertTrue(queue.resume(callBusy = true).isEmpty())
-        assertEquals(listOf("first", "second"), queue.resume(callBusy = false).map { it.occurrenceId })
-        assertTrue(queue.resume(callBusy = false).isEmpty())
+        assertTrue(queue.resume(mustWait = true).isEmpty())
+        assertEquals(listOf("first", "second"), queue.resume(mustWait = false).map { it.occurrenceId })
+        assertTrue(queue.resume(mustWait = false).isEmpty())
     }
 
     @Test fun handledAlarmNeverResumesButOtherAlarmsRemainPending() {
-        val queue = CallDeferredAlarmQueue()
+        val queue = DeferredAlarmQueue()
         queue.defer(alarm("handled"))
         queue.defer(alarm("ignored"))
         queue.remove("handled")
@@ -30,11 +30,11 @@ class CallDeferredAlarmQueueTest {
     }
 
     @Test fun duplicateOrEscalationRefreshesFullSpecWithoutDuplicatingOrReordering() {
-        val queue = CallDeferredAlarmQueue()
+        val queue = DeferredAlarmQueue()
         queue.defer(alarm("first"))
         queue.defer(alarm("second"))
         queue.defer(alarm("first", canSilence = true).copy(soundUri = "custom-tone"))
-        val restored = CallDeferredAlarmQueue()
+        val restored = DeferredAlarmQueue()
         queue.all().forEach { restored.defer(it) }
         val ready = restored.resume(false)
         assertEquals(listOf("first", "second"), ready.map { it.occurrenceId })
@@ -43,7 +43,7 @@ class CallDeferredAlarmQueueTest {
     }
 
     @Test fun clearingAllPreventsCallEndFromRevivingAlarms() {
-        val queue = CallDeferredAlarmQueue()
+        val queue = DeferredAlarmQueue()
         queue.defer(alarm("old-account"))
         queue.clear()
         assertTrue(queue.resume(false).isEmpty())

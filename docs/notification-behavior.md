@@ -739,16 +739,9 @@ firing reminder into a note retires whatever it left nagging (§6).
 
 ## Calls on Android
 
-During phone calls and voice/video calls reported by Android's communication audio
-mode, reminders appear quietly in the notification shade. Alarms do not sound,
-vibrate, show a heads-up banner or automatically open their full-screen surface.
-An alarm already ringing pauses when a call starts. Any alarm not handled through
-Done, Snooze, De-escalate or another device resumes when the call ends. A
-notification-level reminder that first appeared or nagged during the call shows its
-banner once the call ends; reminders that were already waiting before the call
-return quietly, so a brief audio-mode switch by another app (a voice note, say)
-does not pop every waiting reminder. Deferred
-alarms remain independent, including multiple alarms and offline escalations.
+During phone calls and voice/video calls reported by Android's communication audio mode, reminders appear quietly in the notification shade. Alarms do not sound, vibrate, show a heads-up banner or automatically open their full-screen surface. An alarm already ringing pauses when a call starts. Any alarm not handled through Done, Snooze, De-escalate or another device resumes when the call ends. Deferred alarms remain independent, including multiple alarms and offline escalations.
+
+Only alarms move for a call: each waits on a quiet "Alarms during calls" channel and returns to the alarm channel when the call ends. Notification-level reminders keep their place, section and stack, because they already make no sound and no vibration during a call. One that first appears or nags during the call is posted without its banner, and shows that banner once the call ends. Reminders that were already waiting before the call are not touched at either end, so a brief audio-mode switch by another app (a voice note, say) changes nothing in the shade. Moving every reminder on each switch used to make the whole shade blink.
 Call apps that do not report communication mode cannot be detected. Denying
 notification permission hides the waiting notification, but does not permit the
 alarm to interrupt the call.
@@ -768,10 +761,25 @@ Call deferral device checks (both locked and unlocked):
 - Restart the process during a call with several waiting alarms, including an
   offline escalation. Check recovery preserves the full specs and actions.
 - Deny notification permission and repeat. No alarm surface or sound may
-  interrupt the call; the alarm must present normally after communication ends.
+  interrupt the call; the alarm must present normally after communication ends
+  (or, without "display over other apps" as well, when Persistent is next opened).
 - With two notification-level reminders already waiting, record and send a voice
-  note in a messaging app. When it ends, neither may pop a heads-up banner. Then let
-  one reminder fire during a call: it alone gets its banner when the call ends.
+  note in a messaging app. Neither may disappear, move or pop a heads-up banner,
+  during the voice note or after it. Then let one reminder fire during a call: it
+  appears without a banner, and it alone gets its banner when the call ends.
+- With minimized reminders waiting, start and end a call. They must stay in the
+  minimized stack throughout.
+
+## Alarms with nothing to show them on Android
+
+An alarm never rings with nothing on screen to identify and stop it. When Persistent has neither notification permission nor "display over other apps" (Android 15 and later), Android gives a ringing alarm no notification and no way to open its alarm screen while the app is in the background. Such an alarm waits silently instead of ringing, and the app's red permissions banner says what is missing. It rings, with its alarm screen, as soon as Persistent is opened; leaving that screen without Done or Snooze (Home, Recents or the power button) makes it wait silently again. Before this, it rang indefinitely with no way to stop it short of finding the app.
+
+Device checks (Android 15 or later, with notifications and "display over other apps" both denied):
+
+- Fire an alarm with Persistent in the background. Nothing may sound or appear.
+- Open Persistent. The alarm must ring with its alarm screen; Done must stop it.
+- Fire another, open Persistent, then press Home on the alarm screen. The ringing must stop; opening Persistent again must bring the alarm screen back, ringing.
+- Allow notifications while one waits, then return to Persistent. It must ring with its notification.
 - With reminders waiting, start a call, restart the app process during it, then end
   the call. Every reminder must return to its normal place in the shade, quietly.
 

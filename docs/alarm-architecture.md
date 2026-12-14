@@ -186,7 +186,7 @@ drives them lives in `apps/web/src/native`.
 
     Two more guards cover the paths that cancel a row and post it again: a channel or
     stack move (`cancelForRepost`, `repostOnChannel`, `refreshActive`) and a restyle
-    (`restyleActive`, on a call or a prominence change). A re-post shed after its
+    (`restyleActive`, on a prominence change). A re-post shed after its
     cancel would leave the row gone, so each of these schedules one keep-alive pass
     (`ensureNags`) 2.5 seconds later (`scheduleShadeCheck`), which quietly re-posts
     whatever the shade is missing; the pass never schedules itself. And `clearAll`
@@ -220,7 +220,11 @@ drives them lives in `apps/web/src/native`.
     activity itself. If notifications are disabled outright (`POST_NOTIFICATIONS`
     denied) there is no shade surface at all, so the service force-launches the
     full-screen activity unconditionally: an alarm must never ring with nothing
-    visible to identify or stop it. The alarm notification's body tap opens that same control
+    visible to identify or stop it. When that launch is impossible too (Android 15+
+    without "display over other apps", Persistent not on screen), the alarm waits
+    silently in the deferred-alarm queue instead of ringing; `AlarmPlugin`'s resume
+    releases it when the app is opened, and `AlarmActivity.onStop` puts it back to
+    waiting if the user leaves the alarm screen unanswered (`AlarmWait`, unit tested). The alarm notification's body tap opens that same control
     surface (not the app), and `Back` on it is inert; only Done/Snooze leave.
     Because that surface is a separate window from the shade notification, the
     service sends a `ca.persistent.app.ALARM_ACTIVITY_DISMISS` broadcast whenever an
@@ -230,17 +234,18 @@ drives them lives in `apps/web/src/native`.
     the surface's queue rather than closing the surface outright; see "The full-screen
     surface is a queue, not a screen" below.
   - **Calls defer intrusive alerts.** While Android reports ringing, phone-call,
-    voice/video-call, screening or redirected communication audio, reminders use a
-    silent, low-importance notification with their usual actions. No alarm sound,
-    vibration, heads-up banner or automatic full-screen activity interrupts the
-    call. An already-ringing alarm pauses and closes its surface when a call starts.
+    voice/video-call, screening or redirected communication audio, alarms wait on a
+    silent, low-importance channel with their usual actions, and soft nags keep their
+    own channel and place but play no sound or vibration, and post without a banner.
+    No alarm sound, vibration, heads-up banner or automatic full-screen activity
+    interrupts the call. An already-ringing alarm pauses and closes its surface when a call starts.
     When communication ends, every still-pending alarm resumes its normal sound and
     surface; Done, Snooze, De-escalate or remote dismissal prevents that alarm from
     resuming. A soft nag that first fired or nagged during the call gets its held-back
-    banner when the call ends; every other waiting reminder returns quietly. If the
-    process dies during the call, the new process does not track the reminders still
-    showing, so at call end (and on every later pass) `ensureNags` also re-posts any
-    untracked soft nag sitting on the wrong channel, quietly, instead of leaving it in
+    banner when the call ends; every other reminder is left as it was. If the process
+    dies during the call, the new process does not track the reminders still showing,
+    so at call end (and on every later pass) `ensureNags` also re-posts any untracked
+    notification left on the call channel, quietly, instead of leaving it in
     the shade's silent section for good. Full deferred specs are persisted separately so an offline escalation
     survives process death without falling back to its pre-escalation base entry.
     Recovery runs on service restart and the background worker's existing cadence.
@@ -248,7 +253,8 @@ drives them lives in `apps/web/src/native`.
     while the foreground alarm service is alive. No phone permission is needed.
     Calls in apps that do not report communication audio mode cannot be detected.
     If notification permission is denied, the alarm still waits quietly until the
-    call ends, but Android cannot show its waiting notification.
+    call ends, but Android cannot show its waiting notification; without "display
+    over other apps" as well, it keeps waiting after the call until the app is opened.
   - Swiping a notification away **re-posts all active ones** (delete-intent) so
     they can't be casually dismissed (even when several are swiped together); only
     Done/Snooze clear them.
@@ -516,7 +522,8 @@ actually granting it. The banner is red while any gap can hide, delay or collaps
 an alarm, and a softer warning when only the battery exemption is missing: exact
 allow-while-idle alarms still fire through Doze without it, so that gap costs
 background re-sync and resistance to OEM battery managers, not the alarm itself. If `POST_NOTIFICATIONS` is denied, the native
-force-launch above is the last-resort backstop, not a substitute for the grant.
+force-launch above is the last-resort backstop, not a substitute for the grant; with
+the overlay grant missing as well, an alarm cannot ring at all until the app is opened.
 
 ### Asking for alarm permissions
 
@@ -623,11 +630,11 @@ happened. `alertOnce` suppresses alerting on those updates; the _first_ fire sti
 alerts (a genuinely new post), and the audible nag is unaffected because the tone
 is played via MediaPlayer, not the channel.
 
-`alertOnce` only covers an update to a notification that is still posted, so a soft nag that is re-posted after it is gone is also marked **`setSilent(true)`** (`AlarmService.quietPosted`). Two bookkeeping paths do that: the cancel + re-post that moves channels (a call ending, a prominence change, Android Auto disconnecting), and the keep-alive restore after process death. Android treats each as a new notification and used to pop a banner for every waiting reminder; because any app that briefly switches the audio mode (a voice note, a VoIP app) ends a "call", users saw reminders popping up at random while using the phone. `setSilent` works through the group alert behaviour (`GROUP_ALERT_SUMMARY` on the child, androidx core 1.12), which SystemUI reads to suppress the heads-up. The quiet state sticks to that notification until a genuine alert clears it, because an ordinary re-post milliseconds later (the foreground re-bind after the keep-alive) reaches SystemUI merged with the silent one as a single new, alerting notification. It is set only for a notification known to be absent, because a silent update to one on screen can take down its banner, and never applies to alarms, because it also blocks the full-screen intent. Exceptions that still alert: a soft nag whose banner a call held back (`heldByCall`) gets it when the call ends, and a keep-alive restore of a reminder this phone never showed (`AlarmStore.wasShown`) is its first appearance and keeps its banner. A post mirrored to Android Auto keeps its previous behaviour. Observed on a Pixel 5 (Android 17, 2026-12-03): the previous build popped every waiting reminder when a 4-second call-mode switch ended; this build re-posted them silently with no banner, restored them silently after the process was killed, and gave only the reminder that fired during a held call its banner when the call ended. A swiped-away reminder last posted quietly also comes back without a banner (by design; not exercised on the device).
+`alertOnce` only covers an update to a notification that is still posted, so a soft nag that is re-posted after it is gone is also marked **`setSilent(true)`** (`AlarmService.quietPosted`). Two bookkeeping paths do that: the cancel + re-post that moves channels (an alarm de-escalated during a call, a prominence change, Android Auto disconnecting), and the keep-alive restore after process death. Android treats each as a new notification and used to pop a banner for every waiting reminder; because any app that briefly switches the audio mode (a voice note, a VoIP app) ends a "call", users saw reminders popping up at random while using the phone. `setSilent` works through the group alert behaviour (`GROUP_ALERT_SUMMARY` on the child, androidx core 1.12), which SystemUI reads to suppress the heads-up. The quiet state sticks to that notification until a genuine alert clears it, because an ordinary re-post milliseconds later (the foreground re-bind after the keep-alive) reaches SystemUI merged with the silent one as a single new, alerting notification. It is set only for a notification known to be absent, because a silent update to one on screen can take down its banner, and never applies to alarms, because it also blocks the full-screen intent. Exceptions that still alert: a soft nag whose banner a call held back (`heldByCall`) gets it when the call ends, and a keep-alive restore of a reminder this phone never showed (`AlarmStore.wasShown`) is its first appearance and keeps its banner. A post mirrored to Android Auto keeps its previous behaviour. Observed on a Pixel 5 (Android 17, 2026-12-03): the previous build popped every waiting reminder when a 4-second call-mode switch ended; this build re-posted them silently with no banner, restored them silently after the process was killed, and gave only the reminder that fired during a held call its banner when the call ended. A swiped-away reminder last posted quietly also comes back without a banner (by design; not exercised on the device).
 
 **Notification stacks** (`groupFor`) separate what just came due from what is standing. A scheduled firing and any alarm (inherent or escalated) are posted **ungrouped**, each on its own row, so a reminder that just came due is not buried in a stack of standing ones. Unscheduled reminders (schedule kind `none`, flagged `unscheduled` on the device alarm and the fire push) stack under one **notification group** + a summary titled "Unscheduled" (`updateGroupSummary`). Whether a reminder is unscheduled is read from the reminder as it is now, like the web's `isUnscheduledFiring`, so after a schedule is removed its leftover firings join the stack. Android bundles an app's loose notifications into a system stack of its own: on a Pixel 5 (Android 17, 2026-12-03) three scheduled firings went straight into one, while a lone scheduled firing kept its own row. The scheduled stack still sits apart from the Unscheduled one, which is the point of the split; the system stack is titled with the app name, as is ours, so the summary title is not shown on that version. A notification posted with `setSilent` and no group lands in the compat library's `"silent"` group, which `postedGroup` reads as ungrouped. Older versions stacked every prominent reminder in one group (`LEGACY_GROUP_KEY`, summary 4202). Updating the app cleared all of its notifications on the same device, and the new build re-posted them in their new stacks on launch; for anything left in the old group anyway, `ensureNags` cancels and quietly re-posts any notification left in the wrong stack after an update, then retires that summary once nothing remains in it, and `refreshActive` does the same for a live notification whose reminder gained or lost its schedule. **Nagging is an escalation, not a kind of reminder.** A soft firing with a nag interval starts out in its usual place; its first timed follow-up (`reNotify`) is the missed deadline, so it records the occurrence in `AlarmStore` (`markNagging`) and moves the firing out of the Unscheduled stack onto its own row, on the same post that alerts for the follow-up. From then on the firing wears the nag status-bar icon (`ic_stat_nag`, hand-made beside the generated `ic_stat`) and a header label naming its interval ("Nagging every 5 min", `NativeText.nagging`, with ICU unit words). The icon shows in the status bar; Android 17 draws the app icon on each shade row instead (seen on a Pixel 5), so there the label and the separate row carry the difference. The record is persisted so a firing restored after process death keeps its place. It lasts until Done or a snooze clears the occurrence (`clear`), so a snoozed firing comes back normal and escalates again at its next follow-up. A sync that brings the firing back with a future fire time (a snooze on another device whose dismiss push never arrived) drops the record too (`AlarmStore.replaceAll`). An interval edit keeps it and redraws the label; removing the interval ends it, taking the icon and label away and quietly returning the firing to its stack; adding an interval back later starts it as a normal reminder again. Silencing an escalated alarm that has a nag interval marks it nagging, even if it escalated before its first follow-up. A minimized firing keeps the icon and label but stays in the minimized stack, for the section reason below. Reappearing after a swipe is not a follow-up and does not start it. **Order inside a stack** follows the app's lists (`ShadeOrder`, unit tested; web `compareListFirings` in `lib/firingOrder.ts`): the newest post first, an unscheduled reminder's last edit counting as a fresh appearance, and among firings posted in the same minute the last-edited reminder first. The edit time travels as `editedAtMs` on the device alarm and the fire push, and `refreshActive` re-posts a live firing whose edit time changed so it moves without alerting. Android reads the sort key only inside a group, so ungrouped rows keep Android's own order. The summary is silent
 (`GROUP_ALERT_CHILDREN`, so it never steals a child's heads-up/full-screen) and is
-posted once two or more share the group, but cancelled only when the group is empty: an app cancelling a summary also cancels its non-foreground children (AOSP `NotificationManagerService`), so cancelling it at one would remove the surviving reminder. The shade shows a one-child group as that child alone. Group membership is decided in one place (`groupFor`) for both the posts and the summary counts, so a call moving reminders to the call-deferred channel cannot strand an empty summary. Minimized notifications get their own group and summary ("N minimized reminders", on the minimized channel), because one group cannot span the main and silent sections. They used to stay ungrouped on the grounds that `IMPORTANCE_LOW` shows no status-bar icon, but that left one silent-section row per reminder, which became unmanageable with many long-lived reminders. Expanding either stack still shows each reminder with its own Done and Snooze, so the one-notification-per-occurrence guarantee (`notification-behavior.md` §4) holds.
+posted once two or more share the group, but cancelled only when the group is empty: an app cancelling a summary also cancels its non-foreground children (AOSP `NotificationManagerService`), so cancelling it at one would remove the surviving reminder. The shade shows a one-child group as that child alone. Group membership is decided in one place (`groupFor`) for both the posts and the summary counts, so a reminder changing stacks (starting to nag, escalating to an alarm) cannot strand an empty summary. A call moves only alarms, which are never stacked, so it changes no stack. Minimized notifications get their own group and summary ("N minimized reminders", on the minimized channel), because one group cannot span the main and silent sections. They used to stay ungrouped on the grounds that `IMPORTANCE_LOW` shows no status-bar icon, but that left one silent-section row per reminder, which became unmanageable with many long-lived reminders. Expanding either stack still shows each reminder with its own Done and Snooze, so the one-notification-per-occurrence guarantee (`notification-behavior.md` §4) holds.
 
 The level is chosen per non-alarm notification by `channelFor(spec)`: a reminder's
 own `shadeProminence` (`NORMAL`/`MINIMIZED`), or (when `INHERIT`) the **device

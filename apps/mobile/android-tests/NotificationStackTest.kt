@@ -12,10 +12,9 @@ class NotificationStackTest {
     private fun group(
         alarm: Boolean = false,
         minimized: Boolean = false,
-        call: Boolean = false,
         nagging: Boolean = false,
         unscheduled: Boolean = false
-    ) = NotificationStack.groupFor(alarm, minimized, call, nagging, unscheduled)
+    ) = NotificationStack.groupFor(alarm, minimized, nagging, unscheduled)
 
     @Test fun scheduledFiringShowsOnItsOwn() = assertNull(group())
 
@@ -30,11 +29,6 @@ class NotificationStackTest {
         assertEquals(NotificationStack.MINIMIZED, group(minimized = true, unscheduled = true))
     }
 
-    @Test fun aCallMovesMinimizedNagsBackToTheMainSection() {
-        assertNull(group(minimized = true, call = true))
-        assertEquals(NotificationStack.UNSCHEDULED, group(minimized = true, call = true, unscheduled = true))
-    }
-
     @Test fun aNaggingUnscheduledFiringLeavesTheUnscheduledStack() =
         assertNull(group(nagging = true, unscheduled = true))
 
@@ -43,7 +37,4 @@ class NotificationStackTest {
     @Test fun aMinimizedNaggingFiringStaysInTheMinimizedSection() =
         // One group cannot span the main and silent sections, so minimized still wins.
         assertEquals(NotificationStack.MINIMIZED, group(minimized = true, nagging = true, unscheduled = true))
-
-    @Test fun aNaggingFiringStaysApartDuringACall() =
-        assertNull(group(minimized = true, call = true, nagging = true, unscheduled = true))
 }

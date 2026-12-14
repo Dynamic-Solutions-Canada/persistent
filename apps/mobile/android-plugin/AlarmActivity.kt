@@ -339,6 +339,8 @@ class AlarmActivity : Activity() {
                 )
                 actions.addView(
                     AlarmUi.pillButton(this@AlarmActivity, "Snooze…", AlarmUi.ButtonStyle.SECONDARY, topMarginDp = 12f) {
+                        // The picker covers this screen; it reports its own departure.
+                        openingPicker = true
                         startActivity(
                             Intent(this@AlarmActivity, SnoozePickerActivity::class.java)
                                 .putExtra(AlarmReceiver.EXTRA_OCCURRENCE_ID, spec.occurrenceId)
@@ -385,6 +387,25 @@ class AlarmActivity : Activity() {
             if (confirming.contains(spec.occurrenceId)) showConfirm() else showNormal()
             content.addStacked(actions)
         }
+    }
+
+    /** Set while this screen opens the snooze picker over itself, which is not leaving it. */
+    private var openingPicker = false
+
+    /**
+     * Leaving this screen with an alarm unanswered (Home, Recents, screen off) tells the
+     * service, which holds the alarm silently if nothing else can show it: with
+     * notifications off and no "display over other apps", this screen was the only way to
+     * see and stop it, and it cannot come back on its own.
+     */
+    override fun onStart() {
+        super.onStart()
+        openingPicker = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isFinishing && !isChangingConfigurations && !openingPicker) AlarmService.surfaceLeft(this)
     }
 
     override fun onDestroy() {

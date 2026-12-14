@@ -68,6 +68,16 @@ class SnoozePickerActivity : Activity() {
     }
 
     /**
+     * Leaving the picker without choosing (Home, Recents, screen off) while an alarm still
+     * rings is leaving the alarm screen too: tell the service, which holds the alarm
+     * silently if nothing else can show it (see `AlarmActivity.onStop`).
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isFinishing && !isChangingConfigurations) AlarmService.surfaceLeft(this)
+    }
+
+    /**
      * Re-target the picker at whichever occurrence the new intent names.
      *
      * This activity is `singleInstance`, so a second Snooze while it is still alive

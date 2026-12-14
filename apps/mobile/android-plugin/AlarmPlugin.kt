@@ -99,11 +99,16 @@ class AlarmPlugin : Plugin() {
         live = this
     }
 
-    /** Refresh system-dependent colors when returning from settings or another app. */
+    /**
+     * Refresh system-dependent colors when returning from settings or another app, and
+     * ring any alarm that waited because nothing could show it: with the app on screen,
+     * its alarm screen can open.
+     */
     override fun handleOnResume() {
         super.handleOnResume()
         applyAppearance(activity)
         refreshLanguage()
+        AlarmService.releaseWaitingAlarms(context)
     }
 
     /** Match Android night-mode changes while the web shell remains foreground. */
