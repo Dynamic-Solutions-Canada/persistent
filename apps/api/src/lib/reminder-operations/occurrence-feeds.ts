@@ -25,7 +25,7 @@ const HISTORY_STATUSES: OccurrenceStatus[] = [
 ]
 
 /**
- * History is the only feed that grows without bound — nothing prunes acknowledged
+ * History is the only feed that grows without bound: nothing prunes acknowledged
  * occurrences, so a daily reminder adds 365 rows a year and a three-dose
  * medication ~1,100, each carrying a denormalized copy of its reminder. Active and
  * upcoming answer "what is nagging" and "what is next", which are small by
@@ -121,15 +121,15 @@ async function historyPage(
     },
     // A *total* ordering, deliberately. One reminder can't have two firings at
     // the same instant (@@unique([reminderId, scheduledFor])), but *different*
-    // reminders routinely share one — every reminder set to 09:00 fires
-    // together — and history spans all of them. A cursor into a partially
+    // reminders routinely share one (every reminder set to 09:00 fires
+    // together) and history spans all of them. A cursor into a partially
     // ordered set silently skips or repeats the rows sharing the boundary
     // value, so the id tiebreak is what makes each page exact.
     orderBy: [{ scheduledFor: 'desc' }, { id: 'desc' }],
     // One extra row answers "is there another page?" without a second count
     // query; it is sliced off before serializing.
     take: HISTORY_PAGE_SIZE + 1,
-    // `skip: 1` steps past the cursor row itself — the client already has it.
+    // `skip: 1` steps past the cursor row itself; the client already has it.
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
   })
 

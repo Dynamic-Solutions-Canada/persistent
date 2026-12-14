@@ -5,7 +5,7 @@
  * discarding them. It is a single slot, not a stack: two screens are never
  * mounted at once here, and a stack would quietly hide the bug if they were.
  *
- * Kept separate from `navTo.ts` because the direction is opposite — that one lets
+ * Kept separate from `navTo.ts` because the direction is opposite: that one lets
  * native code drive the router, this lets the router refuse a native gesture.
  */
 type BackInterceptor = () => boolean

@@ -4,12 +4,12 @@
  *
  * They had their own section at the foot of Current, which was the right *place* for
  * as long as there were one or two: Current is the screen the app opens on, so a door
- * code was to hand. It stops being right as the list grows — Current is a screen you
+ * code was to hand. It stops being right as the list grows: Current is a screen you
  * come to to make something go away, and a page of kept notes under it turns "is
  * anything waiting on me?" into a scroll. So they get a tab of their own.
  *
  * The tab **only exists while there is something on it** (`components/BottomNav.tsx`).
- * A note is an opt-in thing — most people never make one — and a permanently empty tab
+ * A note is an opt-in thing (most people never make one) and a permanently empty tab
  * would spend a fifth of the bar explaining a feature they don't use. The route stays
  * live either way, so a stale link or a save that lands here still resolves; it says
  * what a note is instead of showing an empty list.

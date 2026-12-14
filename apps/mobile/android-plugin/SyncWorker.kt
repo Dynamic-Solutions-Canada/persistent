@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Autonomous background re-sync. On a ~15-minute cadence (WorkManager's floor) and
  * whenever connectivity returns, this re-pulls the server's alarm set and re-arms
- * on-device via [SyncClient] — with no WebView and no server push involved. It's
+ * on-device via [SyncClient], with no WebView and no server push involved. It's
  * what makes on-device exact alarms the real trigger and server push mere insurance:
  * even if push is completely down and the app is never opened, the device keeps its
  * own schedule fresh and self-heals (past-due alarms already fire from AlarmStore;
@@ -25,7 +25,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
 
     override fun doWork(): Result {
         val result = try {
-            // false (not signed in / origin not yet mirrored) is not a failure — just
+            // false (not signed in / origin not yet mirrored) is not a failure, just
             // nothing to do until the WebView has run once; try again next cycle.
             SyncClient.sync(applicationContext)
             Result.success()
@@ -35,7 +35,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
             Result.retry()
         }
         // Regardless of the server sync (even offline), restore any overdue soft nag
-        // whose notification the OS dropped — from the locally persisted set. This is
+        // whose notification the OS dropped: from the locally persisted set. This is
         // the durable keep-alive that makes a nag survive the process being killed.
         runCatching { AlarmService.ensureNags(applicationContext) }
         return result
@@ -45,7 +45,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         private const val UNIQUE_NAME = "persistent-background-sync"
         private const val NOW_NAME = "persistent-sync-now"
 
-        /** Enqueue the periodic worker (idempotent — KEEP preserves the existing schedule). */
+        /** Enqueue the periodic worker (idempotent: KEEP preserves the existing schedule). */
         fun ensureScheduled(context: Context) {
             val request = PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES)
                 .setConstraints(
@@ -59,7 +59,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         /**
          * Run one sync as soon as possible. Fired after a native Done/Snooze/
          * De-escalate so the queued action reaches the server in seconds instead of
-         * waiting for the periodic cycle — the server stops nagging other devices
+         * waiting for the periodic cycle: the server stops nagging other devices
          * promptly, and the window where it escalates-and-pushes an occurrence the
          * user already handled (which re-rang here with the default tone) all but
          * closes. Plain (non-expedited) one-time work: it runs immediately in

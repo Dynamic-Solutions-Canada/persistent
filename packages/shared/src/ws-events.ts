@@ -1,7 +1,7 @@
 /**
  * WebSocket event contract for the single per-user `/ws` channel.
  *
- * Events are invalidation hints, not auth proof — the web client uses them to
+ * Events are invalidation hints, not auth proof: the web client uses them to
  * refresh TanStack Query caches (never poll). Sensitive data still loads over
  * guarded HTTP. See docs/data-event-contract.md.
  */
@@ -19,7 +19,7 @@ export const wsEventSchema = z.discriminatedUnion('type', [
     type: z.literal('occurrence.changed'),
     occurrence: occurrenceSchema,
   }),
-  // A reminder definition was created/updated/deleted — refetch the list.
+  // A reminder definition was created/updated/deleted; refetch the list.
   z.object({
     type: z.literal('reminder.changed'),
     reminderId: z.string().nullable(),

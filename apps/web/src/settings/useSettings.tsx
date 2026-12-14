@@ -37,7 +37,7 @@ import { readThemeId, DEFAULT_THEME_ID, type ThemeId } from './themes.js'
 import { SETTINGS_KEY } from '../lib/deviceStorage.js'
 
 /**
- * A picked tone, `{ uri, title }` — the same shape a *reminder* stores, so it comes
+ * A picked tone, `{ uri, title }`: the same shape a *reminder* stores, so it comes
  * from the shared contract rather than being declared twice. Here `uri: ''` means
  * the system default for the kind. Re-exported because this module is where the
  * device's own tones live, and most callers reach for them together.
@@ -65,7 +65,7 @@ interface Settings extends LocalePreferences {
   alarmSound: SoundChoice
   notificationSound: SoundChoice
   /**
-   * Tone for the follow-up nags — each re-sound of a PERSISTENT notification that
+   * Tone for the follow-up nags: each re-sound of a PERSISTENT notification that
    * hasn't been confirmed. Separate from `notificationSound` (the first fire) so a
    * repeat can be made more insistent, or quieter, than the original. Default
    * (empty uri) reuses the notification tone, which is the old behavior.

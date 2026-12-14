@@ -10,7 +10,7 @@ let socket: WebSocket | null = null
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 let started = false
 
-// Extra listeners (beyond cache invalidation) — e.g. the native layer re-syncing
+// Extra listeners (beyond cache invalidation), e.g. the native layer re-syncing
 // on-device alarms when reminders/occurrences change, so the device stays live.
 type WsListener = (event: WsEvent) => void
 const listeners = new Set<WsListener>()

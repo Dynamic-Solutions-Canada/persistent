@@ -46,7 +46,7 @@ internal sealed class RealtimeClient : IDisposable
     /// How long to wait for the session cookie before giving up on this attempt.
     ///
     /// The cookie comes from the WebView2 profile, which is suspended whenever the
-    /// flyout is hidden — i.e. nearly always. Without a bound, a call that never
+    /// flyout is hidden, i.e. nearly always. Without a bound, a call that never
     /// returns parks this loop forever: no connection, no toasts, and no log line
     /// saying so, because the loop is not failing, it is waiting. A timeout turns
     /// that into an ordinary retry.
@@ -60,7 +60,7 @@ internal sealed class RealtimeClient : IDisposable
     private Task? _loop;
 
     /// <summary>True once a connection has succeeded at least once this run. Until
-    /// then, failures are logged loudly — see the catch in <see cref="RunAsync"/>.</summary>
+    /// then, failures are logged loudly; see the catch in <see cref="RunAsync"/>.</summary>
     private bool _everConnected;
     private int _failuresBeforeFirstConnect;
 
@@ -122,8 +122,8 @@ internal sealed class RealtimeClient : IDisposable
             }
             catch (Exception ex)
             {
-                // Losing a connection that has worked is expected — a laptop sleeps,
-                // Wi-Fi drops — and logging every retry at Warn would bury the
+                // Losing a connection that has worked is expected (a laptop sleeps,
+                // Wi-Fi drops) and logging every retry at Warn would bury the
                 // entries that matter, so those stay at Debug.
                 //
                 // Never having connected at all is a different thing entirely: it
@@ -216,7 +216,7 @@ internal sealed class RealtimeClient : IDisposable
 
     /// <summary>
     /// Parse one event and raise it. Reads only the handful of fields a toast
-    /// needs and tolerates anything else — the server is free to add event types
+    /// needs and tolerates anything else: the server is free to add event types
     /// and occurrence fields without this having to know.
     /// </summary>
     private void Dispatch(string json)

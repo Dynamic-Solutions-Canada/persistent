@@ -5,7 +5,7 @@
  * The subtlety is that a card may be drawing only *part* of the list: with ticked items
  * hidden (`Reminder.hideCheckedItems`), the rows on screen are a subset, and the ones
  * that aren't drawn still have to keep their places. So the move is expressed in terms
- * of the two items involved — the one picked up and the one it landed on — and applied
+ * of the two items involved (the one picked up and the one it landed on) and applied
  * to the full list, rather than as "index A becomes index B", which would only be true
  * of the visible slice and would fling the hidden items to the end.
  *

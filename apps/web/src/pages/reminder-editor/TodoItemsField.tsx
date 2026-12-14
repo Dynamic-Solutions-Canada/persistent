@@ -1,5 +1,5 @@
 /**
- * The checklist rows on a TODO reminder — the items one firing covers.
+ * The checklist rows on a TODO reminder: the items one firing covers.
  *
  * Each row keeps the stable id minted in `formState.ts`. Editing a row's text, and
  * reordering rows, both leave ids alone, so a firing already part-way through the
@@ -8,10 +8,10 @@
  *
  * **The rows behave like the ones on a card**: the checkbox ticks, the text edits, the
  * handle drags. It used to be a read-only indicator instead, on the reasoning that a
- * control here would edit a different object from the rest of the form — which is still
+ * control here would edit a different object from the rest of the form, which is still
  * true, and is now stated rather than avoided. A tick applies **immediately** and is not
  * part of the draft, because it belongs to the firing (or, on a note, to the reminder),
- * and there is exactly one home for it either way — the same one the card writes.
+ * and there is exactly one home for it either way: the same one the card writes.
  * Cancelling the form does not put it back.
  *
  * That is also why the column only appears when there is something to tick: a new
@@ -21,7 +21,7 @@
  *
  * **Not a Joy `FormControl`**, unlike every other field on this form. That component is
  * built around a single control: it mints one id and hands it, with its
- * `aria-describedby` and `required`, to every input inside it — so N rows meant N inputs
+ * `aria-describedby` and `required`, to every input inside it, so N rows meant N inputs
  * sharing one id, a label pointing at whichever won, and a console error per extra row.
  * A checklist is a *set* of fields, so it is a labelled `role="group"` and each row
  * carries its own accessible name.
@@ -62,7 +62,7 @@ export function TodoItemsField({
   todos: TodoRow[]
   /**
    * What one live firing has ticked, for display only. Absent when the reminder has
-   * no firing waiting — a new reminder, or one that is merely scheduled, has no
+   * no firing waiting: a new reminder, or one that is merely scheduled, has no
    * ticks to show, because there is no occurrence for them to belong to. Empty (but
    * present) means a firing that has ticked nothing yet, which still gets the
    * indicator column.
@@ -164,7 +164,7 @@ export function TodoItemsField({
               </Box>
             )}
             {checkedIds && onToggle && (
-              // A real checkbox, writing the firing this row's ticks belong to — the
+              // A real checkbox, writing the firing this row's ticks belong to: the
               // same object, and the same endpoint, the card's checkbox writes. It
               // applies at once rather than on Save; see the note at the top of this
               // file for why that is the honest behaviour rather than a wart.

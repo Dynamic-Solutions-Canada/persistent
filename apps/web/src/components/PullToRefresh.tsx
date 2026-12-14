@@ -8,7 +8,7 @@
  * containing block for `position: fixed` descendants, so a floating child
  * positions against this (page-tall) element rather than the viewport and lands
  * off screen. It still *computes* as `position: fixed`, which makes it a confusing
- * one to debug. Portal such children to `document.body` — see
+ * one to debug. Portal such children to `document.body`; see
  * `components/CreateFab.tsx`.
  */
 import {

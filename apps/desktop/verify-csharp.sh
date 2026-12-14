@@ -2,8 +2,8 @@
 #
 # Compile-check the desktop app's non-XAML C# in the Linux development container.
 #
-# WinUI 3 cannot be fully built here — the Windows App SDK's XamlCompiler.exe and
-# MakePri.exe are Windows-only — so `.github/workflows/build-msix.yml` on
+# WinUI 3 cannot be fully built here: the Windows App SDK's XamlCompiler.exe and
+# MakePri.exe are Windows-only, so `.github/workflows/build-msix.yml` on
 # windows-2025 remains the only complete check. What this DOES catch, without a CI
 # round-trip, is a misremembered WinRT API or a broken reference in the code that
 # has no XAML behind it (see tools/csharp-check/CSharpCheck.csproj for the list).
@@ -13,7 +13,7 @@
 # instead, which together can't produce a false pass:
 #
 #   1. the compiler emitted no `error CS...`, and
-#   2. it actually produced its assembly — so a compile that never ran, or was
+#   2. it actually produced its assembly, so a compile that never ran, or was
 #      skipped as up to date, fails loudly rather than reading as success.
 #
 set -uo pipefail

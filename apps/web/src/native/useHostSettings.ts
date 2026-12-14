@@ -36,7 +36,7 @@ export function useHostSettings(): HostSettingsState {
       // The flyout was just reopened, so this page may have been frozen for days
       // (`lib/appUpdate.ts` acts on the same message). Ask again, because
       // `startAtSignIn` is live OS state and the user can turn the app off in Task
-      // Manager while the page is suspended — the exact case that setting reports
+      // Manager while the page is suspended: the exact case that setting reports
       // the OS rather than a stored flag for. The React tree survives a suspend, so
       // the mount below happens once and would never re-ask on its own.
       if (message.type === 'checkForUpdate') requestHostSettings()

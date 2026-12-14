@@ -255,8 +255,8 @@ test('monthly honors several days of the month', () => {
 })
 
 test('a day the month does not have is skipped, never clamped back onto the last day', () => {
-  // "The 31st" means the 31st. February has none, so February simply doesn't fire
-  // — clamping onto the 28th would ring on a day the user never picked.
+  // "The 31st" means the 31st. February has none, so February simply doesn't fire:
+  // clamping onto the 28th would ring on a day the user never picked.
   const schedule: Schedule = {
     kind: 'monthly',
     timesOfDay: ['09:00'],
@@ -294,7 +294,7 @@ test("lastDayOfMonth tracks each month's real length", () => {
 })
 
 test('lastDayOfMonth is additive with named days and never double-fires', () => {
-  // The 30th IS April's last day — the two rules coincide and must yield one firing.
+  // The 30th IS April's last day: the two rules coincide and must yield one firing.
   const schedule: Schedule = {
     kind: 'monthly',
     timesOfDay: ['09:00'],

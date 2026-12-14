@@ -3,7 +3,7 @@
  *
  * Optional: when FCM_SERVICE_ACCOUNT_FILE / FCM_PROJECT_ID are unset this is a
  * no-op, so the app runs fine on web-only (on-device scheduling still covers
- * native reliability — FCM is the wake/ad-hoc/escalation backup). Auth uses a
+ * native reliability; FCM is the wake/ad-hoc/escalation backup). Auth uses a
  * service-account access token via google-auth-library.
  */
 import { readFile } from 'node:fs/promises'
@@ -21,7 +21,7 @@ export function isFcmConfigured(): boolean {
   )
 }
 
-// An AuthClient's getAccessToken() resolves to { token }, NOT a bare string —
+// An AuthClient's getAccessToken() resolves to { token }, NOT a bare string;
 // only GoogleAuth#getAccessToken() returns the string. Typing the client wrong
 // here is what let `Bearer [object Object]` ship (every send 401'd).
 let tokenSourcePromise: Promise<{
@@ -51,7 +51,7 @@ async function getAuthClient() {
  * Drop the cached auth client so the next mint rebuilds it from scratch. The
  * long-lived client caches its access token by a computed expiry; if that token
  * is ever rejected (401) while the client still believes it valid, it would keep
- * handing back the same dead token forever — a fresh client re-mints cleanly.
+ * handing back the same dead token forever: a fresh client re-mints cleanly.
  */
 function resetAuthClient(): void {
   tokenSourcePromise = null
@@ -109,7 +109,7 @@ async function sendOne(
  * Send a data message to all of a user's FCM device tokens; prune dead ones.
  *
  * A 401 means OUR cached service-account token was rejected (not the device
- * token), so we re-mint once with a fresh client and retry the affected sends —
+ * token), so we re-mint once with a fresh client and retry the affected sends;
  * otherwise a wedged token would silently drop every notification until the
  * process restarts. The device token is only pruned on 403/404.
  */

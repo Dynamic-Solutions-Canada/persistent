@@ -55,7 +55,7 @@ internal static class StartupManager
     /// The unpackaged fallback records an absolute path, captured when the user
     /// turned the setting on. That is fine for an installed app and wrong for the
     /// portable build, which is run from wherever it was unzipped: download a newer
-    /// one and it lands in a *new* folder, leaving the entry aimed at the old copy —
+    /// one and it lands in a *new* folder, leaving the entry aimed at the old copy,
     /// which then starts a stale version at boot, or nothing at all once that folder
     /// is deleted. Either way the user's setting silently stops meaning what it says.
     ///

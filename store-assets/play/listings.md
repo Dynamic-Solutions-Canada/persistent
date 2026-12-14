@@ -43,18 +43,18 @@ includes the real status area and gesture bar, with no unrelated notification ic
 - **App category:** Productivity (preserve the existing category; medication functionality still requires an accurate Health declaration)
 - **Tags:** Reminders, To-Do Lists, Productivity
 - **Content rating and audience:** preserve the current declarations unless the actual questionnaire and product behavior require a change. Sharing, assignment invitations and user-authored escalation emails must be evaluated against the exact questions; localization alone does not change the answers.
-- **Contact email:** `contact@dynamic-solutions.ca` (required, publicly displayed — same address as the privacy policy)
+- **Contact email:** `contact@dynamic-solutions.ca` (required, publicly displayed; same address as the privacy policy)
 - **Privacy policy URL:** `https://persistent-reminders.app/privacy`
-- **Account deletion URL** (Data safety → _Provide a way for users to request account deletion_): `https://persistent-reminders.app/delete-account` — resolves signed out, explains the in-app route and gives an email fallback
+- **Account deletion URL** (Data safety → _Provide a way for users to request account deletion_): `https://persistent-reminders.app/delete-account`; resolves signed out, explains the in-app route and gives an email fallback
 - **Ads:** No
 - **In-app purchases:** No
 
-### App access (required — the whole app is behind sign-in)
+### App access (required: the whole app is behind sign-in)
 
 Play reviewers must be given working credentials, and they cannot use any normal
 path here: sign-in is passwordless (emailed one-time code, Google, or passkey) and
 a reviewer has no access to the mailbox. A designated review account can therefore
-sign in with a fixed code — see `docs/auth-architecture.md` and set
+sign in with a fixed code; see `docs/auth-architecture.md` and set
 `REVIEW_ACCOUNT_EMAIL` / `REVIEW_ACCOUNT_CODE` in the **production** env.
 
 Choose "All functionality is restricted" and give one instruction set:
@@ -111,7 +111,7 @@ The coordinator's detailed 21 October 2026 readback found all six data types sel
 Security practices to declare:
 
 - ✅ Data is encrypted in transit (HTTPS everywhere; `cleartext: false`, HSTS-style proxy, `Secure`/`HttpOnly` session cookie)
-- ⚠️ **At rest, Postgres columns are plaintext** — only session secrets and email codes are hashed. Don't over-claim encryption at rest.
+- ⚠️ **At rest, Postgres columns are plaintext**; only session secrets and email codes are hashed. Don't over-claim encryption at rest.
 - ✅ **"Users can request data deletion" is true, so claim it.** Two routes, both live: in-app at Settings → Account → Delete account, and the public URL above for anyone who cannot sign in. `DELETE /api/auth/me` requires the caller to type their own email, so a session cookie alone will not fire it. Verified end to end against a throwaway account: the user, reminders, occurrences, sessions and the `EmailCode` rows (keyed by address, so they have no cascade and are deleted explicitly) all go.
 
 Medication reminders store medicine names and doses. The Health apps declaration must select Medication and treatment management. On 21 October 2026 the coordinator observed the separate Health declaration still selecting no health features, and then saved the corrected Medication and treatment management selection as pending review. Final readback and submission remain coordinator-owned. Data safety must be checked using actual selected labels, not summary group counts: Health info and app interactions can already be selected even when a summary shows four groups. The optional data-deletion-without-account-deletion answer is distinct from the already configured account-deletion URL. Language preferences are app settings used for functionality, not evidence by themselves of a new sensitive data category or changed sharing purpose. See [release audit](../../docs/notes/android-release-0.29.0.md) for current evidence and handoff.
@@ -171,10 +171,10 @@ account so no real medication data appears.
 
 **Marketing** (optional, for the promo slot):
 
-- `swipe-away-comes-back.mp4` (16s) — swiping the notification away; it re-posts itself.
-- `two-step-done.mp4` (16s) — Done arms "Confirm done" / "Not yet"; confirming clears the card.
+- `swipe-away-comes-back.mp4` (16s): swiping the notification away; it re-posts itself.
+- `two-step-done.mp4` (16s): Done arms "Confirm done" / "Not yet"; confirming clears the card.
 
-**Permission declarations** (required — Play asks for a demonstration video for
+**Permission declarations** (required; Play asks for a demonstration video for
 each of these; see `play-readiness.md` §5):
 
 | File                                      | Declaration        | Shows                                                                                           |
@@ -187,12 +187,12 @@ each of these; see `play-readiness.md` §5):
 surface at the scheduled minute, if a reviewer wants a static reference.
 
 **Every video slot in Play takes a YouTube URL, not a file upload.** Put these up
-as unlisted and paste the links — the `.mp4`s here are source, not listing assets.
+as unlisted and paste the links: the `.mp4`s here are source, not listing assets.
 
 ### Reproducing
 
 On the local development server only (never production, and not for Play reviewers), sign in as the synthetic demo account (`demo@example.test`), then note that
-a repeating schedule only materializes _forward_ from now — to get already-passed
+a repeating schedule only materializes _forward_ from now; to get already-passed
 firing times, create the reminder as `once` with the past times (the server
 back-fills within `MATERIALIZE_WINDOW_MS`, 48h), let both fire, then edit it to
 `daily`. The fired occurrences survive that edit by design

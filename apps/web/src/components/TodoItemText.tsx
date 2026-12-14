@@ -1,8 +1,8 @@
 /**
  * One checklist item's text in the reading dialog: read it, or click it to rewrite it.
  *
- * The row's three regions each do exactly one thing — the checkbox ticks, this edits,
- * the handle drags — so nothing is guessed from where a tap landed. That is a real
+ * The row's three regions each do exactly one thing (the checkbox ticks, this edits,
+ * the handle drags) so nothing is guessed from where a tap landed. That is a real
  * trade against what came before, where the whole row ticked: the tick target shrinks
  * to the checkbox, which is why the checkbox keeps a deliberately generous hit area
  * (see `TodoChecklist`). Ticking one-handed against a ringing alarm is still the thing
@@ -10,7 +10,7 @@
  *
  * Committing is the same shape as the add row: Enter or blur saves, Escape abandons,
  * and an empty or unchanged value saves nothing rather than writing a blank line. The
- * text belongs to the *reminder*, so a rename here is the definition changing — every
+ * text belongs to the *reminder*, so a rename here is the definition changing: every
  * later firing says the new thing, and the notification body with it.
  */
 import { useTranslation, Trans } from 'react-i18next'
@@ -32,7 +32,7 @@ export function TodoItemText({
   disabled,
 }: {
   text: string
-  /** Ticked: struck through and dimmed, but still legible — the list is the record. */
+  /** Ticked: struck through and dimmed, but still legible; the list is the record. */
   struck: boolean
   /**
    * Save new text for this item. Omitted where nothing owns the write (History, or a
@@ -116,7 +116,7 @@ export function TodoItemText({
         sx={{
           flex: 1,
           minWidth: 0,
-          // Full-height so the whole line, not just the glyphs, opens the editor —
+          // Full-height so the whole line, not just the glyphs, opens the editor;
           // the row is a tap target on a phone even though it is text.
           alignSelf: 'stretch',
           display: 'flex',

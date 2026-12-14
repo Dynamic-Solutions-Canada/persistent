@@ -71,7 +71,7 @@ class SnoozePickerActivity : Activity() {
      * Re-target the picker at whichever occurrence the new intent names.
      *
      * This activity is `singleInstance`, so a second Snooze while it is still alive
-     * reuses this instance — and without this override it would keep the occurrence it
+     * reuses this instance, and without this override it would keep the occurrence it
      * read in `onCreate` and snooze **the wrong reminder**, leaving the one the user
      * actually picked ringing. That went from impossible to routine when AlarmActivity
      * stopped finishing itself on the way here (it now has a queue to go back to), and

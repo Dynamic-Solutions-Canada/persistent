@@ -19,14 +19,14 @@ namespace Persistent.Desktop.Windows;
 /// The flyout: a borderless window near the tray that hosts the real Persistent
 /// PWA in a WebView2.
 ///
-/// It is created ONCE at startup and shown/hidden thereafter — never rebuilt per
-/// open — so opening is instant and lands the user where they left off. A cold
+/// It is created ONCE at startup and shown/hidden thereafter (never rebuilt per
+/// open) so opening is instant and lands the user where they left off. A cold
 /// WebView2 plus a page load is a visible pause on every tray click.
 ///
 /// Because the hosted page is the same bundle the web and Android clients run, the
 /// user gets sign-in (including passkeys via Windows Hello, which the Android
 /// WebView cannot do), Done/Snooze/De-escalate and the editor with no native
-/// reimplementation — and no way for this surface to drift from
+/// reimplementation, and no way for this surface to drift from
 /// docs/notification-behavior.md.
 ///
 /// It still does NOT provide the hard persistence guarantee: the host can persist
@@ -114,7 +114,7 @@ public sealed partial class AppFlyout : Window
     /// <summary>
     /// How long after opening the flyout refuses to light-dismiss.
     ///
-    /// Activation does not settle instantly — the window is shown, activated and
+    /// Activation does not settle instantly: the window is shown, activated and
     /// then asked for the foreground, and Windows can deliver a Deactivated in the
     /// middle of that. Without this grace the flyout answers that transient by
     /// closing itself, which is a flyout that vanishes the instant it appears and
@@ -163,12 +163,12 @@ public sealed partial class AppFlyout : Window
     ///
     /// The subtlety is that clicking the tray icon *while the flyout is open*
     /// deactivates it, so light dismiss has already hidden it by the time the click
-    /// message arrives — `_visible` reads false and a naive toggle would reopen the
+    /// message arrives: `_visible` reads false and a naive toggle would reopen the
     /// window the user was trying to dismiss. So a click landing immediately after a
     /// dismiss is treated as the closing half of that same gesture and does nothing.
     ///
-    /// Only <see cref="Toggle"/> suppresses. <see cref="Show"/> — the tray menu, a
-    /// second launch — is an explicit request and always opens.
+    /// Only <see cref="Toggle"/> suppresses. <see cref="Show"/> (the tray menu, a
+    /// second launch) is an explicit request and always opens.
     /// </summary>
     public static void Toggle()
     {
@@ -187,7 +187,7 @@ public sealed partial class AppFlyout : Window
         if (_instance._visible)
         {
             // A DOUBLE-click on the tray icon delivers LBUTTONUP, LBUTTONDBLCLK,
-            // LBUTTONUP — so the second "up" toggles closed the window the first one
+            // LBUTTONUP, so the second "up" toggles closed the window the first one
             // just opened, and the flyout appears and vanishes. `ReopenSuppressionMs`
             // below guards the mirror case (hide, then click) but not this one.
             // Nobody deliberately closes a flyout within half a second of opening it.
@@ -244,7 +244,7 @@ public sealed partial class AppFlyout : Window
     /// <summary>
     /// Forget this PC's session: clears the WebView2 profile (cookies, storage, the
     /// service-worker cache) and reloads, which lands the user back on sign-in.
-    /// Nothing server-side is touched — this is a local sign-out, not an account
+    /// Nothing server-side is touched: this is a local sign-out, not an account
     /// action. Returns false when the WebView isn't up yet and there is nothing to
     /// clear, so the caller can say so rather than claiming success.
     /// </summary>
@@ -266,7 +266,7 @@ public sealed partial class AppFlyout : Window
         }
     }
 
-    /// <summary>Really close it — only on app exit.</summary>
+    /// <summary>Really close it: only on app exit.</summary>
     public static void CloseForExit()
     {
         var instance = _instance;
@@ -279,8 +279,8 @@ public sealed partial class AppFlyout : Window
     /// null when the WebView isn't up or the user is signed out.
     ///
     /// <para>This is how the optional toast feature authenticates without holding a
-    /// credential of its own: the session lives in the WebView2 profile — the
-    /// browser's own store — and is borrowed per call, so a refreshed session is
+    /// credential of its own: the session lives in the WebView2 profile (the
+    /// browser's own store) and is borrowed per call, so a refreshed session is
     /// picked up automatically and a sign-out simply makes this return null. Never
     /// cache the result; that would outlive the session it came from.</para>
     ///
@@ -313,7 +313,7 @@ public sealed partial class AppFlyout : Window
     }
 
     /// <summary>
-    /// Open the flyout on one reminder's detail view — where a toast body click
+    /// Open the flyout on one reminder's detail view, where a toast body click
     /// lands.
     ///
     /// <para>Sent as a page message rather than a navigation: the host does not own
@@ -332,8 +332,8 @@ public sealed partial class AppFlyout : Window
     /// Held until the page says it is listening, rather than posted and lost.
     /// `_webViewReady` is not that moment: it is set the instant the control is
     /// built, before the page has even navigated, let alone mounted and subscribed.
-    /// Both callers are explicit user requests — a toast click, and the settings
-    /// window's "Open Persistent settings" — and a message posted into a page with
+    /// Both callers are explicit user requests (a toast click, and the settings
+    /// window's "Open Persistent settings") and a message posted into a page with
     /// no listener leaves the user on whatever screen they were last on, with
     /// nothing to say the button did anything. Only the latest is kept: two requests
     /// inside that window still mean one destination.
@@ -408,8 +408,8 @@ public sealed partial class AppFlyout : Window
             : global::Windows.UI.Color.FromArgb(255, 245, 245, 245);
         Classes.FlyoutAppearance.Apply(Root, WebView, _hwnd, dark, background);
 
-        // Rounded corners ONLY. No manual DWMWA_BORDER_COLOR or DWMWA_CAPTION_COLOR
-        // — the same convention the sibling tray app documents. Those attributes
+        // Rounded corners ONLY. No manual DWMWA_BORDER_COLOR or DWMWA_CAPTION_COLOR:
+        // the same convention the sibling tray app documents. Those attributes
         // colour a frame this window no longer has, and setting them was what
         // produced (and then thickened) the hairline they were meant to remove.
         int round = DWMWCP_ROUND;
@@ -487,7 +487,7 @@ public sealed partial class AppFlyout : Window
         }
         catch (Exception ex)
         {
-            // Overwhelmingly "the Evergreen runtime isn't installed" — which is a
+            // Overwhelmingly "the Evergreen runtime isn't installed", which is a
             // fixable user-facing condition, not a crash.
             Logger.Error(ex, "WebView2 could not be initialized");
             Classes.StartupDiagnostics.Mark($"WebView2 init failed: {ex.Message}");
@@ -572,16 +572,16 @@ public sealed partial class AppFlyout : Window
                     }
                     DispatcherQueue.TryEnqueue(() => Classes.FlyoutAppearance.Apply(Root, WebView, _hwnd, dark, background));
                     break;
-                // Back ran out of hierarchy to walk — the flyout's equivalent of
+                // Back ran out of hierarchy to walk; the flyout's equivalent of
                 // Back leaving the app on Android.
                 // A close arriving in the first moments of opening is not the user
-                // pressing Back to leave — it is the page reacting to the open
+                // pressing Back to leave: it is the page reacting to the open
                 // itself. That happened for real: a bundle whose host-message
                 // handler fell through treated the host's `checkForUpdate` (posted
                 // on every resume) as a Back press, and Back from the root screen
                 // asks the host to close. The flyout then shut instantly on every
                 // open, which also stopped the page ever staying up long enough to
-                // fetch the fixed bundle — the app wedged itself. The host refusing
+                // fetch the fixed bundle: the app wedged itself. The host refusing
                 // an instant close breaks that loop, whatever the page happens to
                 // be running.
                 case "close":
@@ -677,7 +677,7 @@ public sealed partial class AppFlyout : Window
 
     /// <summary>
     /// Keep app navigation inside the flyout and send everything else to the real
-    /// browser — a tray flyout is the wrong place to land on GitHub or a privacy
+    /// browser: a tray flyout is the wrong place to land on GitHub or a privacy
     /// policy. Google's sign-in origin is the deliberate exception.
     /// </summary>
     private void OnNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
@@ -691,7 +691,7 @@ public sealed partial class AppFlyout : Window
     /// Popups. Sign in with Google works by opening a popup that posts the
     /// credential back to the opener (the server sets
     /// `Cross-Origin-Opener-Policy: same-origin-allow-popups` for exactly this), so
-    /// that one must stay in-app — handing it to the default browser breaks the
+    /// that one must stay in-app: handing it to the default browser breaks the
     /// hand-back and sign-in silently fails. Everything else opens externally.
     /// </summary>
     private void OnNewWindowRequested(CoreWebView2 sender, CoreWebView2NewWindowRequestedEventArgs args)
@@ -709,7 +709,7 @@ public sealed partial class AppFlyout : Window
             return;
         }
 
-        // A cancelled navigation is our own doing (an external link) — not a failure.
+        // A cancelled navigation is our own doing (an external link), not a failure.
         if (args.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return;
 
         Logger.Warn("Navigation failed: {Status}", args.WebErrorStatus);
@@ -1018,7 +1018,7 @@ public sealed partial class AppFlyout : Window
     /// <summary>
     /// Record how much non-client area the window actually has.
     ///
-    /// This window is meant to be entirely client area — every pixel painted by the
+    /// This window is meant to be entirely client area: every pixel painted by the
     /// app. A white strip along the top edge that survived removing the acrylic
     /// backdrop and then the extended title bar means something is still drawing
     /// chrome we do not control, and guessing at which attribute owns it has cost
@@ -1053,7 +1053,7 @@ public sealed partial class AppFlyout : Window
     /// Hide the flyout, recording WHY.
     ///
     /// Logged at Info, not Debug, because `NLog.config` floors the file target at
-    /// Info — a Debug line here exists only for an attached debugger, which is no
+    /// Info: a Debug line here exists only for an attached debugger, which is no
     /// use on a user's machine. Every caller passes a distinct reason: "it closes
     /// immediately" has several possible causes that look identical from outside
     /// (light dismiss, a second tray click, the page asking), and guessing between
@@ -1082,7 +1082,7 @@ public sealed partial class AppFlyout : Window
     /// collapse first. Suspending freezes JavaScript and timers and lets the
     /// renderer's memory be reclaimed; `Resume` restores the page as it was, so the
     /// user still reopens on the screen they left. The socket drops while suspended
-    /// and the web client reconnects on resume, which it already handles — that is
+    /// and the web client reconnects on resume, which it already handles: that is
     /// the same path as a laptop waking from sleep.
     /// </summary>
     private void SetWebViewIdle(bool idle)
@@ -1109,7 +1109,7 @@ public sealed partial class AppFlyout : Window
         }
         catch (Exception ex)
         {
-            // Purely an optimisation — never let it stop the flyout showing.
+            // Purely an optimisation; never let it stop the flyout showing.
             Logger.Debug(ex, "Could not change the WebView idle state");
         }
     }
@@ -1124,7 +1124,7 @@ public sealed partial class AppFlyout : Window
     /// running for a fortnight would still be serving the bundle it started with.
     ///
     /// The page also listens for `visibilitychange`, which collapsing the
-    /// controller is supposed to drive — this message exists because that link is
+    /// controller is supposed to drive: this message exists because that link is
     /// the one part of the chain that cannot be verified outside Windows, and the
     /// page's check is idempotent, so saying it twice costs nothing.
     /// </summary>
@@ -1234,7 +1234,7 @@ public sealed partial class AppFlyout : Window
     /// <summary>
     /// Light dismiss, done by hand.
     ///
-    /// The obvious version — hide on any Deactivated — is wrong here: focus moving
+    /// The obvious version (hide on any Deactivated) is wrong here: focus moving
     /// into the hosted WebView2 can surface as a top-level deactivation, which would
     /// close the flyout the instant the user clicked into the page. So re-check on
     /// the next dispatcher turn (by which time the foreground window has actually
@@ -1245,7 +1245,7 @@ public sealed partial class AppFlyout : Window
     ///
     /// Two things stop this from closing a flyout the user is still opening. The
     /// re-check on the next dispatcher turn is for focus moving *into* the hosted
-    /// WebView2, which can surface as a top-level deactivation — by then the
+    /// WebView2, which can surface as a top-level deactivation; by then the
     /// foreground window has settled and is still us. <see cref="SettleMs"/> is for
     /// the opening itself: showing, activating and taking the foreground is not
     /// atomic, and a Deactivated arriving mid-sequence used to close the window
@@ -1324,7 +1324,7 @@ public sealed partial class AppFlyout : Window
     ///
     /// Windows only lets the foreground process (or the one that owns the latest
     /// input) set it; a tray click leaves the shell foreground, so the call returns
-    /// false and the flyout comes up unfocused — which the light-dismiss check then
+    /// false and the flyout comes up unfocused, which the light-dismiss check then
     /// reads as "focus is elsewhere" and closes. Attaching to the foreground
     /// thread's input queue for the duration lifts the restriction.
     /// </summary>

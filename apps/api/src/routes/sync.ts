@@ -4,7 +4,7 @@
  * "device-scheduled" half of the model; server push is the backup.
  *
  * It answers two different questions in one round trip, and the difference matters:
- * `alarms` is what the device should **arm** (everything due plus the next 48 hours —
+ * `alarms` is what the device should **arm** (everything due plus the next 48 hours;
  * each one an exact alarm the OS has to hold), while `agenda` is what it should be able
  * to **list** (a week, plus notes). Only the first can ring. See
  * `deviceAgendaEntrySchema`.
@@ -41,12 +41,12 @@ const AGENDA_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
  * Most timed rows the agenda will carry. A busy week is nowhere near this; a
  * pathological account (dozens of reminders, several times a day) could project a
  * thousand, and the agenda rides every sync. The furthest-out rows are the ones dropped,
- * and notes are never counted against it — there are few of them and they are the part a
+ * and notes are never counted against it: there are few of them and they are the part a
  * driver is most likely to have opened the screen for.
  */
 const AGENDA_MAX_TIMED = 200
 
-// GET /api/sync/occurrences — everything the device should have a local alarm for,
+// GET /api/sync/occurrences: everything the device should have a local alarm for,
 // plus the wider set it should be able to show.
 syncRouter.get('/occurrences', async (request, response) => {
   const userId = requireUserId(request)
@@ -61,7 +61,7 @@ syncRouter.get('/occurrences', async (request, response) => {
   )
   // One query for both windows: the agenda is the wider of the two, and the armed set
   // is the near slice of it. Two queries would let them disagree mid-flight. Soonest
-  // first, so the `take` can only ever cost the far end of the *agenda* — the armed
+  // first, so the `take` can only ever cost the far end of the *agenda*: the armed
   // window is at the head of the list and is never the thing that gets cut.
   const occurrences = await prisma.reminderOccurrence.findMany({
     where: {
@@ -118,7 +118,7 @@ syncRouter.get('/occurrences', async (request, response) => {
     const tz = o.reminder.user.timeZone
     // Escalation is a hard backstop anchored to the first fire, so the "after N
     // minutes" threshold counts from firedAt (or the scheduled time before it
-    // fires) — never from the snooze.
+    // fires), never from the snooze.
     const base = o.firedAt ?? o.scheduledFor
     // No future escalation alarm for one that's already escalated (it rings now)
     // or that the user silenced (it must keep nagging without re-ringing).
@@ -164,14 +164,14 @@ syncRouter.get('/occurrences', async (request, response) => {
 
   // The rest of the agenda comes from the definitions, because there are no rows for it
   // to come from: the scheduler materializes 48 hours ahead and no further (anything it
-  // created beyond that would come back after the user confirmed it — see
+  // created beyond that would come back after the user confirmed it; see
   // `materializeReminder`). So the week past the materialized horizon is **projected**
   // here, through the same `expandSchedule` the materializer uses, and never written
   // down. A projected firing carries no occurrence id because it isn't one yet, which is
   // exactly right for a list: there is nothing to confirm about a reminder that hasn't
   // fired.
   //
-  // Notes come from the definitions too, for a permanent version of the same reason —
+  // Notes come from the definitions too, for a permanent version of the same reason:
   // they never produce an occurrence at all. They belong here for the reason they get a
   // tab of their own in the app: a kept list or a door code is reference material, and
   // the car screen is where a driver reads it.

@@ -1,6 +1,6 @@
 /**
  * Common medication names for the reminder editor's autocomplete. A convenience
- * list of frequently prescribed drugs (generic, with a few common brand names) —
+ * list of frequently prescribed drugs (generic, with a few common brand names),
  * not exhaustive and not medical advice. The field is free-text, so anything not
  * listed can still be typed.
  */

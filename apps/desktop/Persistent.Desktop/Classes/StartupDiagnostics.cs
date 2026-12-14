@@ -8,7 +8,7 @@ namespace Persistent.Desktop.Classes;
 /// <summary>
 /// Makes a failed startup visible.
 ///
-/// This app deliberately shows no window when it launches — just a tray icon — so
+/// This app deliberately shows no window when it launches (just a tray icon) so
 /// every failure before that icon exists looks identical to a successful start:
 /// nothing happens. Worse, NLog itself may be the thing that failed, so the log
 /// file cannot be relied on to explain its own absence.
@@ -24,7 +24,7 @@ internal static class StartupDiagnostics
     private static string? _path;
     private static bool _started;
 
-    /// <summary>`%AppData%\Persistent\startup.log` — deliberately beside settings.json.</summary>
+    /// <summary>`%AppData%\Persistent\startup.log`: deliberately beside settings.json.</summary>
     public static string Path
     {
         get

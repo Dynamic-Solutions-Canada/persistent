@@ -53,7 +53,7 @@ internal static class NotificationService
         Toasts.ShowDoneConfirm, Toasts.RemoveAsync, Toasts.RemoveAllAsync, () => _enabled);
 
     /// <summary>
-    /// Bring the service in line with the current setting. Safe to call repeatedly —
+    /// Bring the service in line with the current setting. Safe to call repeatedly:
     /// from startup, and from the settings toggle.
     ///
     /// <para>Turning it on can fail, and when it does <b>the setting is corrected
@@ -76,7 +76,7 @@ internal static class NotificationService
         // Re-entrant, and deliberately so rather than guarded with a flag: assigning
         // this fires UserSettings.OnDesktopNotificationsChanged, which calls straight
         // back into Sync. That pass reads the value we just wrote, takes the Disable
-        // branch above, and returns — one level deep, always terminating, and it
+        // branch above, and returns: one level deep, always terminating, and it
         // leaves the teardown to the one place that owns it. Disable is safe with
         // nothing to tear down; it is already the path a never-enabled service takes.
         SettingsManager.Current.DesktopNotifications = false;

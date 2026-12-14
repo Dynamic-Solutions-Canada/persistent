@@ -33,7 +33,7 @@ the `Passkey` model.
 - **Authentication** (anonymous): discoverable credentials (`residentKey:
 required`), so `authenticate/options` → `startAuthentication` →
   `authenticate/verify` looks up the credential, verifies the assertion, and
-  starts a normal session — the same cookie as the email flow.
+  starts a normal session (the same cookie as the email flow).
 - The in-flight challenge is held in a short HttpOnly cookie
   (`persistent_pk_challenge`), validated on verify.
 - **Relying party**: the allowed origins are `CLIENT_ORIGIN`; the RP ID is
@@ -58,7 +58,7 @@ database snapshot copied its credential row. Sign in by email code when switchin
 development domains. Remote passkey use requires browser-trusted HTTPS.
 
 Native app: the WebView has no `navigator.credentials`, so the native
-`PasskeyPlugin` (androidx.credentials Credential Manager) performs the ceremony —
+`PasskeyPlugin` (androidx.credentials Credential Manager) performs the ceremony;
 `passkeyClient.ts` routes to it when `isNative()`, else to the browser API. This
 requires a Digital Asset Links file at `/.well-known/assetlinks.json` (served
 from `apps/web/public`) listing the app package + cert SHA-256, which authorizes
@@ -122,8 +122,8 @@ Provider reference: [Bitwarden's origin validator](https://github.com/bitwarden/
 
 Optional third method (enabled when `GOOGLE_CLIENT_ID` is set; the client reads
 `GET /api/auth/config` to decide whether to show it). The client obtains a Google
-**ID token** — web via Google Identity Services, native via the Credential Manager
-Google ID option (`GoogleAuthPlugin`) — and posts it to `POST /api/auth/google`,
+**ID token**: web via Google Identity Services, native via the Credential Manager
+Google ID option (`GoogleAuthPlugin`), and posts it to `POST /api/auth/google`,
 which verifies it (`google-auth-library`, audience = `GOOGLE_CLIENT_ID`), requires
 a verified email, upserts the user **by email** (so it links to the same account
 as the email-code / passkey methods), and starts the usual session.
@@ -205,7 +205,7 @@ every authenticated request (in-app action, or a notification ack/snooze/sync)
 extends expiry to now + 7 days (throttled to ~5 min); a week idle signs out. The
 `/ws` upgrade authenticates with the same cookie. The native background
 `SyncWorker` (see `docs/alarm-architecture.md`) also authenticates with this
-cookie — but its process has no WebView, so it can't read the HttpOnly cookie from
+cookie, but its process has no WebView, so it can't read the HttpOnly cookie from
 `CookieManager`; the WebView captures it and mirrors it into native storage for the
 worker. Its ~15-min syncs then keep the session alive as long as the app is
 installed and periodically online.
@@ -215,7 +215,7 @@ notifications are on: its `/ws` client, notification recovery sync, and the
 ack/snooze/silence actions behind a toast button read the cookie straight out of
 the WebView2 profile per call
 (`AppFlyout.GetSessionCookieAsync`). Unlike the Android worker it caches nothing
-and mirrors nothing — it has a WebView right there — so a refreshed session is
+and mirrors nothing (it has a WebView right there) so a refreshed session is
 picked up automatically and signing out simply makes its calls fail. Nothing about
 the session is written to `settings.json`. The Linux host follows the same profile-authenticated model, with a bounded
 main-process bridge and account-generation cleanup. It retains only an in-memory
@@ -353,7 +353,7 @@ it; deletion preserves a declined progress record for the creator.
 ## Account deletion
 
 `DELETE /api/auth/me` permanently deletes the signed-in account. It is
-irreversible — there is no soft-delete or restore window — so it is deliberately
+irreversible (there is no soft-delete or restore window) so it is deliberately
 harder to trigger than any other action: the caller must echo the account's own
 email address in the body (`deleteAccountSchema`), which the server compares
 against the authenticated user's stored email. A session cookie alone is not
@@ -371,7 +371,7 @@ assignee deletes their account, the creator's progress row remains declined,
 with its recipient address removed.
 
 **`EmailCode` is the exception**: it is keyed by email address rather than
-`userId` (it has to exist before any user does — it is the sign-up path), so it
+`userId` (it has to exist before any user does; it is the sign-up path), so it
 has no cascade and is deleted explicitly in the same transaction. Without that,
 the address would outlive the account it identified. Independently of any
 account, the scheduler deletes each code a day after it expires
@@ -394,14 +394,14 @@ Only a browser saves the file. The web entry point is Settings > Account > Downl
 
 Every sign-in path needs something a reviewer doesn't have: a mailbox to receive
 the one-time code, a Google account, or an enrolled passkey. Google Play's "App
-access" form expects credentials that just work, and demo mode can't serve —
+access" form expects credentials that just work, and demo mode can't serve:
 it returns the code for _every_ address, which is why `demoMode` is hard-disabled
 in production (`env.DEMO_MODE && !isProduction`).
 
 So exactly one account may sign in with a fixed code from the environment
 (`apps/api/src/lib/review-access.ts`):
 
-- `REVIEW_ACCOUNT_EMAIL` + `REVIEW_ACCOUNT_CODE` — **both** required, otherwise the
+- `REVIEW_ACCOUNT_EMAIL` + `REVIEW_ACCOUNT_CODE`: **both** required, otherwise the
   path doesn't exist. Unset everywhere by default, including dev.
 - `POST /api/auth/request-code` short-circuits for that address: nothing is issued
   or emailed, and the response is shaped like any other so the account isn't
@@ -410,7 +410,7 @@ So exactly one account may sign in with a fixed code from the environment
   otherwise falls through to the normal `EmailCode` check.
 - The code is compared in constant time (`timingSafeEqual`, with a length guard so
   it can't throw) and is never logged.
-- `REVIEW_ACCOUNT_CODE` must be ≥12 characters — enforced by the env schema at
+- `REVIEW_ACCOUNT_CODE` must be ≥12 characters: enforced by the env schema at
   boot, so a weak value fails loudly rather than quietly becoming a shared password.
 
 `verify-code` is also IP rate-limited (20 per 15 min). That matters more here than

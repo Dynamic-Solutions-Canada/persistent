@@ -233,7 +233,7 @@ export async function snoozeOccurrence(
   if (!existing) throw notFound('Occurrence not found.')
   const personal = await personalOccurrence(existing, userId)
 
-  // Only a nagging occurrence can be snoozed — a queued device snooze draining
+  // Only a nagging occurrence can be snoozed: a queued device snooze draining
   // after an ack must not resurrect a terminal occurrence (same guard as silence).
   if (
     personal.status !== 'FIRED' &&
@@ -348,7 +348,7 @@ export async function checkOccurrenceItem(
       }
 
       // Applied as ONE atomic statement rather than the obvious read-modify-write,
-      // which loses a tick whenever two arrive together — and they do: working down a
+      // which loses a tick whenever two arrive together, and they do: working down a
       // checklist means tapping several items in quick succession, and each tap is its
       // own request. Read-modify-write has both read `[]` before either write lands, so
       // the second overwrites the first.
@@ -382,7 +382,7 @@ export async function checkOccurrenceItem(
 
   // A notification lists only the items still unticked, so this tick changed its
   // text. Web clients converge over WS; native devices need the FCM-only `sync` to
-  // re-pull and re-post the nag (silently — `ensureNags` re-posts on text drift
+  // re-pull and re-post the nag (silently: `ensureNags` re-posts on text drift
   // with `alertOnce`, so refreshing the list never re-alerts).
   // Not awaited: working down a checklist is a burst of taps, and none of them
   // should wait on an FCM round trip to answer.

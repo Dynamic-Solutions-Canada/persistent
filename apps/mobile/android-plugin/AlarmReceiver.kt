@@ -72,8 +72,8 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             ACTION_CONFIRM -> {
                 // The deliberate second tap (or the full-screen alarm activity's Done):
-                // queue the ack and stop the alarm. Intentionally does NOT open the app
-                // — the web layer posts the queued ack when it next runs.
+                // queue the ack and stop the alarm. Intentionally does NOT open the app:
+                // the web layer posts the queued ack when it next runs.
                 AlarmService.markDone(context, occurrenceId)
             }
             ACTION_CANCEL_DONE -> {

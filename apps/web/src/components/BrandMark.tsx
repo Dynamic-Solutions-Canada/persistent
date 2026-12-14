@@ -1,5 +1,5 @@
 /**
- * BrandMark — the app's bell icon (the favicon glyph) rendered inline as an SVG
+ * BrandMark: the app's bell icon (the favicon glyph) rendered inline as an SVG
  * for in-app branding (top bar, sign-in). Square; size is in px. Keep the glyph
  * in sync with the icon master, assets/brand/icon.svg.
  */

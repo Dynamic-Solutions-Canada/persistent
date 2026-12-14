@@ -16,7 +16,7 @@ namespace Persistent.Desktop.Services;
 
 /// <summary>
 /// Manual update check, run only when the user clicks the button on the About
-/// page — there is no automatic or background network activity on either path.
+/// page: there is no automatic or background network activity on either path.
 ///
 /// Which path depends on how the app was installed, because the two are updated
 /// by completely different machinery:
@@ -103,7 +103,7 @@ public static class UpdateService
     /// unpackaged, which is the documented way to tell the two apart. Cached
     /// because the answer cannot change while the process lives.
     ///
-    /// Note this asks "packaged?", not "installed from the Store?" — a sideloaded
+    /// Note this asks "packaged?", not "installed from the Store?": a sideloaded
     /// MSIX answers true as well. That is deliberate: a sideloaded package is also
     /// updated by installing a package, so pointing it at a portable-build release
     /// page would be wrong too.
@@ -148,7 +148,7 @@ public static class UpdateService
                 .OrderByDescending(x => x.Version)
                 .FirstOrDefault();
 
-            // No desktop release published yet — that is "up to date", not an error.
+            // No desktop release published yet: that is "up to date", not an error.
             if (newest == null) return new UpdateCheckResult { CurrentVersion = current, LatestVersion = current };
 
             var running = ParseVersion(current);
@@ -202,8 +202,8 @@ public static class UpdateService
             string currentPackageName = Package.Current.Id.FamilyName;
 
             // GetAppAndOptionalStorePackageUpdatesAsync lists every package the Store
-            // can update — including framework dependencies like the Windows App
-            // Runtime — so the app's own package has to be picked out by family name.
+            // can update (including framework dependencies like the Windows App
+            // Runtime) so the app's own package has to be picked out by family name.
             // Its presence in that list *is* the "an update is waiting for you" signal.
             //
             // What it is NOT is a source of the new version number: StorePackageUpdate
@@ -216,7 +216,7 @@ public static class UpdateService
             bool ourPackageListed = updates.Any(update => update.Package != null && string.Equals(
                 update.Package.Id.FamilyName, currentPackageName, StringComparison.OrdinalIgnoreCase));
 
-            // The version to show comes from the Store catalog instead — the only
+            // The version to show comes from the Store catalog instead: the only
             // place that knows what is actually published. Best-effort: a null answer
             // means "cannot say", and the Store's own list is then trusted on its own
             // rather than being vetoed by a failed lookup.
@@ -341,8 +341,8 @@ public static class UpdateService
     /// </summary>
     /// <returns>
     /// <c>RestartMayHelp</c> distinguishes the one failure that is not really a
-    /// failure — nothing left to download because Windows already staged the update
-    /// and is waiting on our exit — from the genuine ones. The caller offers a
+    /// failure (nothing left to download because Windows already staged the update
+    /// and is waiting on our exit) from the genuine ones. The caller offers a
     /// restart for it and nothing for the rest; sniffing the message text to tell
     /// them apart would break the moment the wording changed.
     /// </returns>
@@ -484,7 +484,7 @@ public static class UpdateService
     /// </summary>
     /// <remarks>
     /// An MSIX package cannot be installed while any of its processes are running,
-    /// and this app starts with Windows and lives in the tray — so a staged update
+    /// and this app starts with Windows and lives in the tray, so a staged update
     /// can sit unapplied indefinitely while the Store reports it as up to date.
     /// Restarting applies anything staged without needing to detect it, which
     /// matters because there is no reliable way to ask:

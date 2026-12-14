@@ -31,7 +31,7 @@
     <!-- System.Drawing: composes the tray icon's due-count badge at runtime. -->
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
 
-    <!-- WinUI 3 (Windows App SDK) — also supplies the WebView2 control that
+    <!-- WinUI 3 (Windows App SDK): also supplies the WebView2 control that
          hosts the PWA (Microsoft.UI.Xaml.Controls.WebView2). -->
     <PackageReference Include="Microsoft.WindowsAppSDK" />
 

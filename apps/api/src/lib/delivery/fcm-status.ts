@@ -9,7 +9,7 @@
  *                 sender, so drop the dead device token.
  * - `authRefresh` 401: OUR OAuth access token was rejected, not the device token.
  *                 Re-mint the service-account token and retry; never prune here.
- * - `fail`        anything else: a transient/unknown error — log, don't prune.
+ * - `fail`        anything else: a transient/unknown error; log, don't prune.
  */
 export type FcmDisposition = 'ok' | 'prune' | 'authRefresh' | 'fail'
 

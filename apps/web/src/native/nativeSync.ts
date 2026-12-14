@@ -1,8 +1,8 @@
 /**
  * Native sync: keep on-device exact alarms in step with the server. In the
  * Android and iOS apps this schedules the alarms that actually fire (offline,
- * full-screen, looping sound), drains acks the user made natively, and — for
- * live updates — re-syncs whenever a WS event says reminders/occurrences
+ * full-screen, looping sound), drains acks the user made natively, and (for
+ * live updates) re-syncs whenever a WS event says reminders/occurrences
  * changed, plus on app resume. No-op on the web.
  *
  * This is the JS half of the "device-scheduled + server backup" model and is
@@ -37,7 +37,7 @@ interface SyncResponse {
   // The exact alarms to arm, expanded server-side (single source of truth); we
   // only fill in the device-local sound URI from local settings.
   alarms: DeviceAlarm[]
-  // The wider set the device may *list* without arming it — a week of firings plus
+  // The wider set the device may *list* without arming it; a week of firings plus
   // notes, for the Android Auto screen. Nothing here can ring.
   agenda: DeviceAgendaEntry[]
 }
@@ -78,7 +78,7 @@ function defaultShadeMinimized(): boolean {
  * is done once server-side (see apps/api/src/lib/device-alarms.ts).
  *
  * The reminder's own tone wins where it has one, and it travels with its title
- * because it may have been picked on a different device — native resolves the pair
+ * because it may have been picked on a different device: native resolves the pair
  * and falls back rather than trusting the URI. Where the reminder says nothing, this
  * device's own setting applies, with no title: the URI came from this device's
  * picker, so it is authoritative here.
@@ -87,7 +87,7 @@ function toScheduledAlarm(alarm: DeviceAlarm): ScheduledAlarm {
   const deviceUri = chosenSoundUri(
     alarm.soundKind === 'alarm' ? 'alarmSound' : 'notificationSound',
   )
-  // Only the soft-notification path re-sounds, so an alarm carries no nag tone —
+  // Only the soft-notification path re-sounds, so an alarm carries no nag tone;
   // it loops one continuous tone until confirmed.
   const deviceNagUri =
     alarm.soundKind === 'alarm' ? '' : chosenSoundUri('nagSound')
@@ -217,7 +217,7 @@ export async function syncAlarms(): Promise<void> {
   await AlarmPlugin.scheduleAll({ alarms: data.alarms.map(toScheduledAlarm) })
   // After the alarms, and tolerant of failure: the agenda only feeds a list (the
   // Android Auto screen), so a device that can't take it is stale in a screen rather
-  // than short an alarm. `?? []` because the field post-dates the first releases —
+  // than short an alarm. `?? []` because the field post-dates the first releases:
   // a client can outlive the server it is talking to.
   await AlarmPlugin.setAgenda({ entries: data.agenda ?? [] }).catch(() => {})
 }
@@ -254,7 +254,7 @@ function scheduleResync(): void {
  *
  * Gated on the server's `fcmEnabled`: calling PushNotifications.register() without
  * Firebase configured hard-crashes the app (a native error JS can't catch), so we
- * only register when the server reports FCM is set up — which means the operator
+ * only register when the server reports FCM is set up, which means the operator
  * has provisioned Firebase and the APK ships google-services.json.
  *
  * Android only: the same plugin on iOS returns an APNs token, which the server would
@@ -373,7 +373,7 @@ export async function initNative(accountId: string): Promise<void> {
   // Autonomous background re-sync: the device keeps its own alarm schedule fresh
   // from the server on a ~15-min cadence (and when connectivity returns) WITHOUT
   // the WebView or a server push. This is what makes on-device alarms the trigger
-  // and server push mere insurance — a total push outage only staggers freshness,
+  // and server push mere insurance: a total push outage only staggers freshness,
   // it never stops alarms from firing. Idempotent (KEEP), so this just ensures it.
   await AlarmPlugin.ensureBackgroundSync().catch(() => {})
   await initFcm().catch(() => {})
@@ -385,7 +385,7 @@ export async function initNative(accountId: string): Promise<void> {
     void consumePendingNavigation().catch(() => {})
   })
   // Kept as a backstop for the cold-ish cases (process restored, plugin not yet
-  // loaded when the intent landed) — draining twice is harmless, it's consume-once.
+  // loaded when the intent landed): draining twice is harmless, it's consume-once.
   void App.addListener('resume', () => {
     void consumePendingNavigation().catch(() => {})
     scheduleResync()

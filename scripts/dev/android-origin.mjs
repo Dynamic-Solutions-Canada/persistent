@@ -6,7 +6,7 @@
  *   - the `android:apk-key-hash:<base64url>` origin for ANDROID_APP_ORIGINS
  *   - the colon-separated hex for assetlinks.json's sha256_cert_fingerprints
  *
- * You need this whenever the app gains a signing certificate — most importantly
+ * You need this whenever the app gains a signing certificate: most importantly
  * after enrolling in Play App Signing, where Play re-signs the app with its own
  * key and the Play build therefore reports a *different* origin than the
  * sideloaded build. Both must be accepted or passkeys break on one of them.
@@ -50,6 +50,6 @@ apk-key-hash origin  (apps/api/src/lib/webauthn.ts / ANDROID_APP_ORIGINS):
 assetlinks fingerprint  (apps/web/public/.well-known/assetlinks.json):
   ${colonHex}
 
-Both lists accept multiple certificates — add, don't replace, or you break
+Both lists accept multiple certificates: add, don't replace, or you break
 passkeys on whichever build you dropped.
 `)

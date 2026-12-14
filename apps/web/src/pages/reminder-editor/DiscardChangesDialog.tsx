@@ -1,6 +1,6 @@
 /**
  * "You have unsaved changes" prompt, shown when leaving the editor would drop
- * them — Back on Android, or Cancel anywhere.
+ * them: Back on Android, or Cancel anywhere.
  *
  * Built on BackAwareModal so Back closes the prompt itself rather than leaving the
  * screen: the press that raised the question must not also answer it.

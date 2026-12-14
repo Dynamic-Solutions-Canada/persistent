@@ -10,8 +10,8 @@ namespace Persistent.Desktop.ViewModels;
 ///
 /// Deliberately small: this app stores almost nothing, because the PWA it hosts
 /// owns the account, the reminders and the display preferences. What lives here is
-/// only what a *window* needs — where it sits, how it is themed, whether it starts
-/// with Windows — plus which server to point the WebView at.
+/// only what a *window* needs (where it sits, how it is themed, whether it starts
+/// with Windows) plus which server to point the WebView at.
 /// </summary>
 public partial class UserSettings : ObservableObject
 {
@@ -45,7 +45,7 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty] public partial int FlyoutY { get; set; }
 
     /// <summary>Keep the flyout open when it loses focus (a pin, toggled from the
-    /// flyout's own header). Off by default — a tray flyout should light-dismiss —
+    /// flyout's own header). Off by default (a tray flyout should light-dismiss)
     /// but editing a reminder inside it shouldn't be interruptible by a stray click.</summary>
     [ObservableProperty] public partial bool PinFlyout { get; set; }
 
@@ -93,7 +93,7 @@ public partial class UserSettings : ObservableObject
     [ObservableProperty] public partial uint SettingsWindowDpi { get; set; }
 
     /// <summary>`ServerUrl` with any trailing slash removed, falling back to the
-    /// default when blank — what every navigation and link actually uses.</summary>
+    /// default when blank: what every navigation and link actually uses.</summary>
     [JsonIgnore]
     public string EffectiveServerUrl =>
         string.IsNullOrWhiteSpace(ServerUrl) ? DefaultServerUrl : ServerUrl.Trim().TrimEnd('/');

@@ -9,7 +9,7 @@
  * The cache holds DTOs shaped by the version that wrote them, so it is busted on
  * every app version: restoring rows from an older release into newer components
  * feeds them fields that release didn't have. `category` -> `type` did exactly
- * that — the restored reminders had no `type`, so the type-icon lookup returned
+ * that: the restored reminders had no `type`, so the type-icon lookup returned
  * `undefined` and rendering it crashed the view. History was the lasting casualty,
  * because its query is only observed on that page: invalidation doesn't refetch a
  * query nobody is watching, so the bad rows were re-rendered (and re-crashed) on

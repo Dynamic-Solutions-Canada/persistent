@@ -37,8 +37,8 @@ export interface SchedulePreviewInput {
 // Mirrors the server's one-shot back-fill window (`materializeReminder` in
 // apps/api/src/lib/scheduler.ts uses `from = now - 48h` for `once`): a one-time
 // reminder whose instant is up to 48h in the past still materializes and fires
-// immediately. So its preview must say "fires right away", not "no upcoming fire"
-// — the common case of a new reminder left at its default time of *now*, which
+// immediately. So its preview must say "fires right away", not "no upcoming fire":
+// the common case of a new reminder left at its default time of *now*, which
 // has slipped a few seconds into the past by the time you save.
 const DAY_MS = 86_400_000
 
@@ -105,7 +105,7 @@ export function nextFire(
 }
 
 /**
- * Whether a `once` reminder will fire *right away* — its single instant is in the
+ * Whether a `once` reminder will fire *right away*: its single instant is in the
  * recent past that the server still back-fills (see ONCE_BACKFILL_MS). `nextFire`
  * returns null for these (there's no *future* fire), so the preview would wrongly
  * read "no upcoming fire" without this.
@@ -159,12 +159,12 @@ function hhmm(d: Date): string {
 }
 
 /**
- * A short sentence like "Notifies you today at 2:50 PM — in 3 minutes", or null
+ * A short sentence like "Notifies you today at 2:50 PM, in 3 minutes", or null
  * when the schedule has no upcoming fire (e.g. a one-time date/time already
  * passed).
  *
  * The user-facing wording is deliberately "notifies you" rather than the model's
- * word, "fires" — see the vocabulary note in docs/notification-behavior.md. The
+ * word, "fires"; see the vocabulary note in docs/notification-behavior.md. The
  * identifiers here keep the model's word; only what the user reads changes.
  */
 export function fireSummary(

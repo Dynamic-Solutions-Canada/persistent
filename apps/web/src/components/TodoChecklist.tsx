@@ -1,7 +1,7 @@
 /**
  * The interactive checklist on one firing of a TODO reminder: a row per item, an
- * "n of m done" progress line, a control to hide the ticked ones, and — where the
- * caller has somewhere to put it — a row for adding an item.
+ * "n of m done" progress line, a control to hide the ticked ones, and (where the
+ * caller has somewhere to put it) a row for adding an item.
  *
  * A row has a leading handle, checkbox, editable text, and trailing delete button.
  * The whole row used to tick, which was the better tap target but left nowhere
@@ -17,19 +17,19 @@
  *
  * The ticked set belongs to the *occurrence*, not the reminder, so a repeating
  * checklist starts each firing blank. Ticking every item deliberately does NOT
- * confirm the firing — only Done clears a nag (docs/notification-behavior.md §1a) —
+ * confirm the firing: only Done clears a nag (docs/notification-behavior.md §1a),
  * so a fully-ticked list says so and points at Done rather than quietly
  * acknowledging on the user's behalf.
  *
  * Whether the ticked ones are hidden is the other way round: it belongs to the
  * *reminder* and is stored, so the state of a list survives a reload and follows
- * the user to their other devices. This component owns none of it — both the
+ * the user to their other devices. This component owns none of it: both the
  * ticks and the collapse are controlled by the caller.
  *
  * **Reordering** is the third kind of write again, and the same kind as adding: the
  * order is part of the definition, so a drag here changes the list every firing shows
  * and the order the notification lists it in. It is the one interaction that owns local
- * state — the rows follow the finger immediately, and the new order is *sent* once, when
+ * state: the rows follow the finger immediately, and the new order is *sent* once, when
  * the drag settles. Writing on every row crossed would put a request, and a push to
  * every device, on each step of a single gesture.
  */
@@ -55,7 +55,7 @@ import { TodoItemText } from './TodoItemText.js'
 
 /**
  * Minimum tap-target height per row. Ticking happens one-handed and sometimes
- * against a ringing alarm, so a row is deliberately taller than its text — but
+ * against a ringing alarm, so a row is deliberately taller than its text, but
  * only modestly: a checklist is a list to read down, and oversized rows push a
  * five-item list off the card. The width does the rest of the work (the label
  * stretches, so the whole line is the target).
@@ -96,7 +96,7 @@ export function TodoChecklist({
   onToggle?: (itemId: string, checked: boolean) => void
   /**
    * Append an item to the list, without going to the editor. Unlike a tick this
-   * writes the *reminder* — items belong to the definition — so a caller wires it
+   * writes the *reminder* (items belong to the definition) so a caller wires it
    * to the reminder rather than to the firing on screen. Omitted where nothing
    * owns that write; the add row is then not offered.
    */
@@ -122,7 +122,7 @@ export function TodoChecklist({
   /**
    * Whether the ticked items are collapsed out of the list. Controlled by the
    * caller and stored on the reminder (`Reminder.hideCheckedItems`), so a list
-   * left collapsed on one device is still collapsed on the next — this used to be
+   * left collapsed on one device is still collapsed on the next: this used to be
    * local `useState` and reset on every mount.
    *
    * Persisting it costs nothing at a fresh firing, which was the original
@@ -130,12 +130,12 @@ export function TodoChecklist({
    * remembered "hidden" hides nothing until the user ticks something themselves.
    */
   hideChecked?: boolean
-  /** Omitted where nothing owns the state — the control is then not offered. */
+  /** Omitted where nothing owns the state; the control is then not offered. */
   onHideCheckedChange?: (hidden: boolean) => void
   disabled?: boolean
   /**
    * Whether there is a Done to point at once everything is ticked. False on a
-   * note, which has no firing and so nothing to confirm — telling someone to tap
+   * note, which has no firing and so nothing to confirm: telling someone to tap
    * a button that isn't there is worse than saying nothing.
    */
   confirmable?: boolean
@@ -158,7 +158,7 @@ export function TodoChecklist({
   // Mirrored in a ref so the next pointer move and commit can read the pending
   // order before React renders it, without reading inside a state updater.
   // Putting the send in the updater looks tidy and is wrong: React calls
-  // updaters twice under StrictMode, so a single drag posted the order twice — and each
+  // updaters twice under StrictMode, so a single drag posted the order twice, and each
   // post is a write, a broadcast and a push to every device.
   const [dragOrder, setDragOrder] = useState<string[] | null>(null)
   const dragOrderRef = useRef<string[] | null>(null)
@@ -176,7 +176,7 @@ export function TodoChecklist({
   const checked = new Set(checkedItemIds)
   const { done, total } = todoProgress(items, checkedItemIds)
   const allDone = total > 0 && done === total
-  // Ticking is the only way to hide an item, and unticking is the only way back —
+  // Ticking is the only way to hide an item, and unticking is the only way back,
   // so the control stays visible while anything is hidden, however few are left.
   const visible = hideChecked
     ? ordered.filter((item) => !checked.has(item.id))
@@ -189,7 +189,7 @@ export function TodoChecklist({
   const reservesHandle = Boolean(onReorder) && !disabled && items.length > 1
 
   // `from`/`to` index the *visible* rows, which with ticked items hidden is a subset of
-  // the list — so the move is applied to the whole list relative to the row landed on
+  // the list, so the move is applied to the whole list relative to the row landed on
   // (see `moveTodoItem`), leaving the hidden ones where they were.
   function moveVisible(from: number, to: number) {
     // Pointer moves can arrive before React renders the previous move. The drag
@@ -374,7 +374,7 @@ export function TodoChecklist({
       >
         {/* Under the rows and above the progress line: it extends the list, so it
             belongs to the list rather than to the "how far through it are you" row.
-            A full list simply stops offering it — the cap is the stored limit, so
+            A full list simply stops offering it: the cap is the stored limit, so
             there is nothing a card could do about it. */}
         {onAddItem && items.length < MAX_TODO_ITEMS && (
           <Box

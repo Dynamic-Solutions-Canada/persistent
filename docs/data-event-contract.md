@@ -111,9 +111,9 @@ grant does; accepting an assignment starts the assignee's reminder.
 **History pages; the other feeds don't.** `GET /api/occurrences?scope=history`
 returns `{ occurrences, nextCursor }` (`occurrenceListSchema`) and takes a
 `?cursor=<occurrenceId>`; the client walks it with `useInfiniteQuery` behind a
-"Show more" button. It is the only feed that grows without bound — nothing prunes
+"Show more" button. It is the only feed that grows without bound (nothing prunes
 acknowledged occurrences, so a daily reminder adds ~365 rows a year and each
-carries a denormalized copy of its reminder — whereas active ("what is nagging")
+carries a denormalized copy of its reminder), whereas active ("what is nagging")
 and upcoming ("what is next") are small by construction and still return whole
 with `nextCursor: null`.
 
@@ -133,7 +133,7 @@ checklist preview as Current and Upcoming.
 The page query orders by `[scheduledFor desc, id desc]`, a **total** order. One
 reminder cannot have two firings at the same instant
 (`@@unique([reminderId, scheduledFor])`), but different reminders routinely share
-one — everything set to 09:00 fires together — and history spans all of them, so
+one (everything set to 09:00 fires together) and history spans all of them, so
 without the id tiebreak a cursor landing inside a tie would skip or repeat those
 rows. A cursor whose occurrence no longer exists (its reminder was deleted
 mid-paging) returns an empty page rather than erroring, which the client reads as
@@ -242,7 +242,7 @@ broadcasts `dismiss` over WS and sends an FCM `dismiss` push, so the notificatio
 clears on every one of the user's native clients. A shared completion also clears
 that firing for every participant; a personal snooze clears only the actor's
 devices. Each occurrence is independent, so
-a `dismiss` only ever clears the one occurrence that was acked/snoozed — a
+a `dismiss` only ever clears the one occurrence that was acked/snoozed: a
 reminder's other still-unconfirmed firings keep nagging on their own.
 
 `POST /api/occurrences/:id/undo-done` accepts `{ acknowledgedAt }` from the
@@ -279,14 +279,14 @@ broadcast over WS and send an FCM `dismiss` per occurrence, exactly as an ack do
 `docs/notification-behavior.md` §6 for why rescheduling is otherwise never allowed
 to clear an unconfirmed firing, and §7 for what a note is.
 
-The reverse edit — taking a reminder's schedule away — emits nothing: its
+The reverse edit (taking a reminder's schedule away) emits nothing: its
 unconfirmed firings are real and stay put, and the unscheduled firing is minted
 only when none of them are (`ensureUnscheduledFiring`), so there is never a
 second, indistinguishable card for the same reminder.
 
 `POST /api/occurrences/:id/ack` only applies to a _nagging_ occurrence. Allowed
 when the occurrence is `FIRED`/`SNOOZED`/`ESCALATED`, or `PENDING` but already
-**due** (`scheduledFor <= now` — the native on-device alarm can fire up to one
+**due** (`scheduledFor <= now`: the native on-device alarm can fire up to one
 tick before the server flips it to `FIRED`). Re-acking an already-`ACKNOWLEDGED`
 one is an idempotent no-op (safe for offline-queue / native pending-ack drains and
 retries). Acking a **not-yet-due** `PENDING` occurrence, or a terminal one
@@ -299,7 +299,7 @@ the next sync). See `apps/api/src/lib/occurrence-ack.ts`.
 ## Cross-device silence
 
 Silencing an **escalation** alarm (`POST /api/occurrences/:id/silence`) is _not_ a
-dismiss: the occurrence stays `FIRED` and keeps nagging — only the loud alarm
+dismiss: the occurrence stays `FIRED` and keeps nagging; only the loud alarm
 stops, and it never escalates again (`escalationSilencedAt` suppresses the sweep
 and the on-device escalation alarm). The server reverts `ESCALATED → FIRED`, then
 broadcasts a `silence` WS event **and** sends a `silence` push so every device
@@ -331,31 +331,31 @@ recipient's setting transactionally and omits the owner's prominence column.
 A `TODO` reminder's items live on the reminder (`typeData.items`, each with a
 stable client-minted id); the _ticked_ ids live per firing, on the occurrence
 (`ReminderOccurrence.checkedItems`). A repeating checklist therefore starts every
-firing blank — yesterday's ticks say nothing about today's.
+firing blank: yesterday's ticks say nothing about today's.
 
 A **note** (schedule kind `never`) has no occurrence, so its ticks go on the
-reminder — `Reminder.checkedItems`, via `POST /api/reminders/:id/check`, which
+reminder: `Reminder.checkedItems`, via `POST /api/reminders/:id/check`, which
 takes the same `{ itemId, checked }` body and is rejected for anything that is not
 a `TODO` note. It broadcasts `reminder.changed` (WS only: a note notifies nobody,
 so there is no push to send and nothing on-device to re-sync). The column is
 cleared whenever the reminder stops being a note.
 
-`POST /api/occurrences/:id/check` takes `{ itemId, checked }` — one item at a
+`POST /api/occurrences/:id/check` takes `{ itemId, checked }`; one item at a
 time, deliberately, rather than "here is the whole checked set": these mutations
 queue offline and replay later, and a whole-set write would let a stale replay
 wipe ticks made in the meantime. Each toggle is idempotent, so a replayed
 duplicate is a no-op. It applies only to a _nagging_ occurrence
-(`FIRED`/`SNOOZED`/`ESCALATED`) — same guard as silence/snooze, so a toggle drained
+(`FIRED`/`SNOOZED`/`ESCALATED`): same guard as silence/snooze, so a toggle drained
 after the ack can't rewrite a finished firing's record.
 
-Ticking every item **does not acknowledge** the occurrence — only Done clears a
+Ticking every item **does not acknowledge** the occurrence; only Done clears a
 firing (`notification-behavior.md` §1). The server broadcasts `occurrence.changed`
 over WS **and** sends a sync nudge: the notification body is only the _unticked_
 items, so a tick changes the text of an already-armed alarm. Native devices re-pull
 `/api/sync/occurrences` and re-post the nag silently (`alertOnce`, so a refreshed
 body never re-alerts); web clients converge over the WS event, while the FCM sync
 nudge is only for Android. The web client applies the toggle optimistically
-(`mutationKeys.checkOccurrenceItem`) — a checkbox that waits for a round trip feels
+(`mutationKeys.checkOccurrenceItem`): a checkbox that waits for a round trip feels
 broken. The owner and recipient reading views use the same checklist controls.
 Checklist mutations update the live received-share cache optimistically alongside
 owned data, including the nested editable definition. On failure, rollback touches
@@ -380,26 +380,26 @@ The body is one item, `{ id, text }`, with the **id minted by the client** exact
 as the editor mints it. That is what makes the write idempotent: an add replayed
 after an offline stretch carries the id it already used, the server sees the list
 already contains it, and nothing happens. One item at a time rather than a whole
-list, for the same reason a tick is per item — a stale whole-list replay would drop
+list, for the same reason a tick is per item: a stale whole-list replay would drop
 whatever was added in between, and a card has no business restating a definition it
 only shows part of.
 
 The append is **one atomic `jsonb` statement** (`||` onto `typeData.items`), like a
 tick's, because the add row stays open for the next line: two adds are routinely in
 flight, and a read-modify-write would have both read the same list and the second
-overwrite the first. `updatedAt` _is_ bumped, unlike a tick's statement — this
+overwrite the first. `updatedAt` _is_ bumped, unlike a tick's statement: this
 changes the definition, so a later-replayed older edit must lose to it
 (`isStaleWrite`). The shape of `typeData` is settled in TypeScript before the
 statement runs: Postgres does not promise WHERE-clause evaluation order, so a
 `jsonb_typeof` guard can't be relied on to run before `jsonb_array_length`.
 
-`reminder.changed` over WS **and** a sync nudge — the same pair a tick gets, and for
+`reminder.changed` over WS **and** a sync nudge; the same pair a tick gets, and for
 the same reason: the new item is unticked, so it joins the notification body of
 every live firing and an already-armed alarm's text is now stale. A **note** is the
 exception, as it is for a tick: it notifies nobody, so there is nothing to re-post
 and the nudge is skipped. Applied optimistically on the web
 (`mutationKeys.addTodoItem`, via the shared `withTodoItem`, which skips a duplicate
-id the same way the endpoint does) — the item has to be on the list before the user
+id the same way the endpoint does): the item has to be on the list before the user
 types the next one.
 
 Ticks are untouched. Adding an item is not a statement about what this firing has
@@ -420,14 +420,14 @@ the reminder can be filled again without changing its type.
 
 ## Reordering a checklist
 
-`POST /api/reminders/:id/items/order` takes `{ itemIds }` — the whole list, in the order
+`POST /api/reminders/:id/items/order` takes `{ itemIds }`: the whole list, in the order
 it should be in, and is what the drag handles in the reading dialog write. Rejected for anything
 that is not a `TODO`.
 
 The body is a **ranking, not a replacement**, and the endpoint applies it as one: items
 are sorted by their position in `itemIds`, an id that no longer exists is ignored, and an
 item the list has gained since keeps its place at the end instead of being dropped. That
-is what makes a late-arriving reorder safe — the worst it can do is reshuffle, where a
+is what makes a late-arriving reorder safe: the worst it can do is reshuffle, where a
 whole-list write would delete whatever the client hadn't heard about. It is also
 naturally idempotent: applying the same ranking twice lands in the same place.
 
@@ -436,14 +436,14 @@ rather than read-modify-write, because a reorder rewrites the entire list: a con
 add read a moment earlier would otherwise be silently undone. `withTodoOrder` states the
 same rule in TypeScript for the optimistic cache update, so the two agree.
 
-`reminder.changed` over WS **and** a sync nudge, like adding — the notification body
+`reminder.changed` over WS **and** a sync nudge, like adding: the notification body
 lists the unticked items _in order_, so a reorder changes the text of an already-armed
 alarm. A note skips the nudge, as always.
 
 **One write per gesture.** The checklist holds the order locally while the finger is down and
 sends it once the drag settles (`components/TodoChecklist.tsx` + `lib/useDragReorder.ts`
 `onCommit`); writing on every row crossed would put a request, a broadcast and a push on
-each step of a single drag. The editor needs none of that — it reorders form state, and
+each step of a single drag. The editor needs none of that: it reorders form state, and
 nothing is written until Save.
 
 Ticks are untouched by a reorder. Item ids are stable precisely so an item carries its
@@ -453,7 +453,7 @@ ticked state as it moves (`notification-behavior.md` §1a).
 
 `POST /api/reminders/:id/items/:itemId` takes `{ text }` and is what clicking an item's
 text in the reading dialog, or typing in its row in the editor, ends up calling. Rejected for
-anything that is not a `TODO`, and **404 for an id the list no longer has** — a rename
+anything that is not a `TODO`, and **404 for an id the list no longer has**: a rename
 queued offline and drained after someone deleted that item must not resurrect it.
 
 New clients send `expectedText`, captured when editing begins. The route locks the
@@ -485,7 +485,7 @@ list left collapsed on one device is still collapsed on the next.
 
 It is the one **display** preference that is server-synced. The rest (time
 format, theme, this device's own chosen sounds, the default shade prominence) are
-deliberately per-device in the web client's localStorage — they describe a device,
+deliberately per-device in the web client's localStorage: they describe a device,
 whereas this describes one _list_. A _reminder's_ own tones (`Reminder.sounds`) are
 the counterpart to its own `shadeProminence`: part of the definition rather than a
 preference, so they sync with it.
@@ -494,7 +494,7 @@ Whole state (`{ hidden }`) rather than a toggle, unlike a tick: there is a singl
 flag, so a stale replay can only restore a view the user themselves chose, while
 "toggle" replayed twice would land on the opposite of what they asked for.
 
-`reminder.changed` over WS, and **no** push and **no** sync nudge — unlike a
+`reminder.changed` over WS, and **no** push and **no** sync nudge, unlike a
 tick. Notification text is built from the _unticked_ items either way, so no
 armed alarm goes stale because someone collapsed a list, and nothing about the
 done/nag guarantee is affected. Applied optimistically on the web
@@ -502,7 +502,7 @@ done/nag guarantee is affected. Applied optimistically on the web
 
 Deliberately not part of `PUT /api/reminders/:id`: that endpoint replaces the
 whole definition from the editor form, and this is set by a button in the reading dialog the
-editor never shows — routing it through the form would make every collapse a
+editor never shows; routing it through the form would make every collapse a
 full-definition write racing a real edit from another device. So the update path
 leaves the column alone, and nothing clears it: the worst a leftover can do is
 collapse a list the user themselves collapsed, and only once something is ticked
@@ -517,20 +517,20 @@ an editor draft nor reset its definition conflict token.
 `GET /api/sync/occurrences` answers two different questions in one round trip, and the
 difference is worth keeping straight:
 
-- **`alarms`** — what the device should _arm_: everything due plus the next 48 hours,
+- **`alarms`**: what the device should _arm_: everything due plus the next 48 hours,
   expanded server-side into concrete on-device alarms (`deviceAlarmSchema`,
   `lib/device-alarms.ts`). Every entry is an exact alarm the OS has to hold, which is why
   the window is narrow.
-- **`agenda`** — what it should be able to _list_: seven days of firings plus every
-  **note** (`deviceAgendaEntrySchema`). Read-only by construction — no sound, no
-  persistence level, no escalation instant, nothing that could ring — and stored on the
+- **`agenda`**: what it should be able to _list_: seven days of firings plus every
+  **note** (`deviceAgendaEntrySchema`). Read-only by construction (no sound, no
+  persistence level, no escalation instant, nothing that could ring) and stored on the
   device in its own `AgendaStore`, never `AlarmStore`, so no code path that arms alarms
   can reach it. Where both describe the same firing the alarm set wins: it is what the
   phone is actually about to do.
 
 Only the Android Auto screen reads the agenda (`alarm-architecture.md`), but the server
-sends it to every native client and both sync paths store it — the JS bridge
-(`AlarmPlugin.setAgenda`) and the native `SyncClient` — so a foreground and a background
+sends it to every native client and both sync paths store it: the JS bridge
+(`AlarmPlugin.setAgenda`) and the native `SyncClient`, so a foreground and a background
 sync leave the device holding the same list. A note appears there with **no**
 `occurrenceId` and `note: true`: it has no firing, so there is nothing to Done, and the
 flag is what stops a surface offering it anyway.
@@ -542,13 +542,13 @@ older _server_, which leaves a new client's list at whatever the alarm set cover
 
 Reminder create/update/delete has no self-contained fire/dismiss payload, but a
 device still needs to re-derive what it should schedule/show (a renamed reminder, a
-changed schedule, a deletion) — as does a checklist tick, which rewrites a live
+changed schedule, a deletion), as does a checklist tick, which rewrites a live
 notification's body. Alongside the `reminder.changed` WS broadcast, the
 server sends an FCM `sync` push (`nudgeNativeSync`) so a native device with a live
 bridge resyncs promptly. Open web clients converge over `/ws`. A fully-closed device can't act on the
 `sync` push itself (that resync needs the WebView's session), but it no longer has to
 wait for its next open: the native `SyncWorker` re-pulls and reconciles autonomously
-(~15 min + on connectivity, authenticating with the WebView cookie — see
+(~15 min + on connectivity, authenticating with the WebView cookie; see
 `docs/alarm-architecture.md`). So the `sync` push and the fire/dismiss pushes are
 just insurance that shortens the catch-up window; the background worker is the
 closed-app backstop.

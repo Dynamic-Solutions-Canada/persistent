@@ -17,8 +17,8 @@ The hosted page sends an additive validated locale payload. The host persists di
 **It lets you view and act on reminders, and can alert you while the PC is awake
 and the app is running.**
 
-The flyout hosts the real web app, so everything the web client can do works here
-— sign in (including passkeys, see below), Done / Snooze / De-escalate, the
+The flyout hosts the real web app, so everything the web client can do works here:
+sign in (including passkeys, see below), Done / Snooze / De-escalate, the
 editor, checklists, history. When notifications are enabled, the native host keeps
 soft reminders present, restores them after dismissal, repeats configured nags and
 loops Windows alarm audio for Alarm reminders and escalations. It catches up from
@@ -41,7 +41,7 @@ host process, not the suspended page, owns delivery and recovery.
 
 ## Why a WebView, not a native client
 
-The obvious build — native XAML lists over the REST API — was rejected. Hosting
+The obvious build (native XAML lists over the REST API) was rejected. Hosting
 the shipped PWA instead means:
 
 - **No duplicated contract.** No hand-maintained C# mirrors of
@@ -51,12 +51,12 @@ the shipped PWA instead means:
   converge on the same outcome; a surface that _is_ the web client cannot diverge
   from it.
 - **Sign-in for free, including passkeys.** WebView2 is Chromium and exposes
-  `navigator.credentials`, so Windows Hello works — unlike the Android WebView,
+  `navigator.credentials`, so Windows Hello works, unlike the Android WebView,
   which has none and forced a native `PasskeyPlugin` (see
   [`auth-architecture.md`](auth-architecture.md)).
 - **The right time zone by construction.** The page reports
   `Intl.DateTimeFormat().resolvedOptions().timeZone`. A native client would have
-  sent `TimeZoneInfo.Local.Id` — a Windows id like `"Eastern Standard Time"` — and
+  sent `TimeZoneInfo.Local.Id` (a Windows id like `"Eastern Standard Time"`) and
   `verify-code` accepts any string up to 64 chars, so that would have been stored
   on the `User` and then silently broken **every** schedule the user owns:
   `expandSchedule` returns `[]` for an unparseable zone, so nothing would
@@ -100,25 +100,25 @@ and load-bearing:
   re-loading the app on every tray click.
 
 **Hidden, the WebView is normally suspended.** `SetWebViewIdle` collapses the control and
-then calls `TrySuspendAsync` (order matters — it refuses while the controller is
+then calls `TrySuspendAsync` (order matters: it refuses while the controller is
 visible), freezing JavaScript and timers and letting the renderer's memory be
 reclaimed; `Resume` on show restores the page as it was. This is only affordable
 because no background feature needs the page continuously. While the tray icon carried
 a due-count badge the `/ws` socket had to stay live to feed it, so the most that
 could be done was stop rendering; removing the badge is what made real suspension
 possible. The socket drops while suspended and the web client reconnects on
-resume — the same path it already handles after a laptop sleeps.
+resume: the same path it already handles after a laptop sleeps.
 
 **An open stays cloaked until the waking page has drawn.** A suspended WebView keeps the last image it presented, the list as it was when the flyout closed, and Windows draws that image before anything else in the window, including the native title bar. Without a gate every open flashed that old list, then the page's loading screen, then the fresh list (60 fps capture, 2026-12-03). So when `ShowNearTray` opens a WebView that slept, `CloakUntilPainted` cloaks the window with DWM (`DWMWA_CLOAK`) before showing it. A cloaked window still counts as shown, so the page wakes and draws; it posts `foregroundPainted` two animation frames after it becomes visible, and the window is uncloaked then. The first open after launch has no stale image and is not cloaked. A page that never posts it (an older build, or a browser process that has just exited) is revealed after 300 ms. The light-dismiss settle window (`_shownAtTicks`) restarts at the reveal, since that is when the user first sees the flyout.
 
 The one thing suspension breaks is **staying current**. The page's service worker
 is `autoUpdate`, but the browser only looks for a new one on a navigation and on a
-~24h timer — and this WebView navigates once, at startup, then spends its life
+~24h timer, and this WebView navigates once, at startup, then spends its life
 frozen, so both triggers are gone. A tray app left running for a fortnight would
 still serve the bundle it started with. So `SetWebViewIdle(false)` posts
 `checkForUpdate` to the page on every resume (`lib/appUpdate.ts` acts on it, and
 also listens for `visibilitychange`, which collapsing the controller is supposed to
-drive — the message exists because that link cannot be verified outside Windows).
+drive: the message exists because that link cannot be verified outside Windows).
 Worker activation and these checks compare the loaded page's build identity with
 an uncached `build-id.json` probe. They refresh only for a confirmed mismatch, so a
 fresh page is not reloaded again when its worker catches up. The identity includes
@@ -156,7 +156,7 @@ and never suppressed.
 
 Three hosts now load **one** hosted bundle: browser, Capacitor/Android, and this
 WebView2. None can be compiled in, so every difference is runtime feature
-detection — the same rule that already governs `hasNativeUpdater()`.
+detection: the same rule that already governs `hasNativeUpdater()`.
 
 - `isDesktopHost()` tests for `window.persistentDesktop` (Linux) or `window.chrome.webview` (Windows); see [host bridge contract](host-bridge-contract.md). **Keep it distinct from
   `isNative()`**: Capacitor is absent here, so `isNative()` is false in the
@@ -164,7 +164,7 @@ detection — the same rule that already governs `hasNativeUpdater()`.
   them.
 - `onHostMessage()` receives host→page messages: `back`, from the flyout's
   title-bar button, and `navigate` (below). The host does **not** call
-  `CoreWebView2.GoBack()` —
+  `CoreWebView2.GoBack()`:
   browser history is the trail of every hop the user made, which is the model the
   app deliberately rejected on Android. `performBack` (`useNativeBack.ts`) walks
   the screen hierarchy instead, shared with the Android gesture so the two cannot
@@ -176,7 +176,7 @@ detection — the same rule that already governs `hasNativeUpdater()`.
 - `navigate` (host -> page) carries an in-app path from a toast click. The host
   does not navigate the WebView itself, for the same reason it doesn't call
   `GoBack()`: reloading would throw away the user's place. The page validates the
-  path is root-relative before acting on it — a host message is not a privileged
+  path is root-relative before acting on it: a host message is not a privileged
   caller either.
 - `checkForUpdate` (host -> page) says the flyout was just resumed, so the page
   should look for a new build (`lib/appUpdate.ts`).
@@ -188,14 +188,14 @@ detection — the same rule that already governs `hasNativeUpdater()`.
   `hostSettings` (host -> page) are the tray app's own settings, shown on the
   page's Settings screen. See [Settings](#settings) below.
 - `pageReady` (page -> host) says the page's host-message listener is attached.
-  **`_webViewReady` is not that moment** — it is set as soon as the control is
-  built, before the page has navigated, let alone mounted — so a `navigate` posted
+  **`_webViewReady` is not that moment** (it is set as soon as the control is
+  built, before the page has navigated, let alone mounted) so a `navigate` posted
   then is simply lost. The host holds the latest requested path and flushes it on
   `pageReady`, which is what makes a toast click during startup, and the settings
   window's "Open Persistent settings", land where they say they will.
 - **Handle host messages with an explicit switch and a `default: return`.** Adding
   `checkForUpdate` to a handler that fell through to "treat it as Back" is what
-  made the flyout close itself on every open — see the light-dismiss section.
+  made the flyout close itself on every open; see the light-dismiss section.
 - The adaptive app promo **banner** shows only Android here, because advertising
   the Windows app inside itself is pointless. Its title-bar **button** is hidden,
   because the flyout is a ~420px column and a permanent fixture costs real space.
@@ -235,7 +235,7 @@ Consequences worth knowing before changing this:
   update. This is not ceremony: `RequestEnableAsync` can refuse a startup enable
   outright when the user has disabled the app in Task Manager, and without the echo
   the toggle would sit there claiming something Windows is not doing. **Start at
-  sign-in is not stored at all** — it is asked of Windows on every send, because the
+  sign-in is not stored at all**: it is asked of Windows on every send, because the
   user can change it from Task Manager and a stored copy would be a second answer
   that disagrees. (There was one, unread and unable to round-trip:
   `WhenWritingDefault` dropped a `false` from the file, which then read back as the
@@ -247,7 +247,7 @@ Consequences worth knowing before changing this:
   sixth, killing the whole toast, so `ToastNotifier` carries a five-item subset and
   is the only thing that knows that limit. A settings picker offering the full seven
   let the user choose two the notification could never start on, and
-  `NearestChoice` then silently corrected them — with the shipped default of 10
+  `NearestChoice` then silently corrected them, with the shipped default of 10
   minutes being one of the two, so the setting read "10 min" while every toast
   opened on "5 min". Same argument as `flyoutSizes`: the host owns the list, the
   page renders it.
@@ -271,7 +271,7 @@ Consequences worth knowing before changing this:
   own Settings tab, opening a second and differently-styled settings screen, is
   what this arrangement exists to remove. The native window is reachable from the
   tray menu, from "More Windows app settings" on the page, and from a **Settings
-  button on the flyout's error panel** — that last one is not optional. Removing
+  button on the flyout's error panel**: that last one is not optional. Removing
   the cog otherwise left the failed-to-load state with no route to the server
   address, which is the setting whose entire justification for staying native is
   that you need it when the page will not load.
@@ -284,7 +284,7 @@ The flyout is not a browser, so:
   hands the URL to the default browser. Landing on GitHub or a privacy policy
   inside a tray flyout is not useful.
 - `NewWindowRequested` does the same for popups **except `accounts.google.com`**.
-  Sign in with Google opens a popup that posts the credential back to its opener —
+  Sign in with Google opens a popup that posts the credential back to its opener,
   which is exactly why the server sets
   `Cross-Origin-Opener-Policy: same-origin-allow-popups` (`apps/api/src/app.ts`).
   Hand that popup to the default browser and the hand-back never happens, so
@@ -296,20 +296,20 @@ The flyout is not a browser, so:
 `OverlappedPresenter.CreateForContextMenu()`, because it hosts a full web app with
 text entry and needs ordinary activation and keyboard focus.
 
-The naive version — hide on any `Deactivated` — is wrong: focus moving _into_ the
+The naive version (hide on any `Deactivated`) is wrong: focus moving _into_ the
 hosted WebView2 can surface as a top-level deactivation, which would close the
 flyout the instant the user clicked into the page. So the handler re-checks on the
 next dispatcher turn (by which point the foreground window has settled) and stays
 open when `GetAncestor(GetForegroundWindow(), GA_ROOT)` is still the flyout.
 
 Two defensive measures sit alongside it, neither of which was the cause of the
-flyout-vanishing bug below — read that first if you are debugging this again.
+flyout-vanishing bug below: read that first if you are debugging this again.
 
 - `TakeForeground()` retries `SetForegroundWindow` while briefly attached to the
   foreground thread's input queue (`AttachThreadInput`). Windows' foreground lock
   only lets the foreground process call it, and a tray click leaves the _shell_
-  foreground, so the plain call can return false — a `bool` the code used to
-  ignore — and the window would open unfocused.
+  foreground, so the plain call can return false (a `bool` the code used to
+  ignore) and the window would open unfocused.
 - `SettleMs` makes the flyout refuse to light-dismiss for the first half-second
   after opening, since showing, activating and taking the foreground is not atomic
   and a `Deactivated` can land mid-sequence.
@@ -322,7 +322,7 @@ clicked away" from "we never had focus at all".
 
 Reported from a real machine: the flyout vanished the instant it opened, on every
 click, and **turning the pin on changed nothing**. That last detail is the whole
-diagnosis — the pin returns early from `OnActivated`, so if it doesn't help, the
+diagnosis: the pin returns early from `OnActivated`, so if it doesn't help, the
 close is not light dismiss at all.
 
 It was `requestClose()`, from the page. `useNativeBack`'s host-message handler
@@ -334,7 +334,7 @@ if (performBack(here, go) === 'exhausted') requestClose()
 ```
 
 so _every_ message that wasn't `navigate` was treated as a Back press. Adding
-`checkForUpdate` — which the host posts on every resume — meant opening the flyout
+`checkForUpdate` (which the host posts on every resume) meant opening the flyout
 ran Back, Back from the root screen is "exhausted", and the page asked the host to
 close the window it had just opened.
 
@@ -348,7 +348,7 @@ desktop version without a new build.
 
 "It closes immediately" has several causes that are indistinguishable to the user,
 and guessing between them cost two wrong fixes. `HideFlyout` now takes a reason and
-logs it — at **Info**, since `NLog.config` floors the file target there and a
+logs it, at **Info**, since `NLog.config` floors the file target there and a
 `Debug` line only ever reaches an attached debugger, which is no use on someone
 else's machine. `%AppData%\Persistent\logs.*.txt` now names the culprit:
 `light dismiss`, `tray click while open`, `page requested close`, or a deliberate
@@ -356,7 +356,7 @@ button. Keep it that way; add a reason with any new caller.
 
 **The host ignores a `close` that arrives within `SettleMs` of opening.** This is
 not paranoia: the stale-bundle case above wedged the app. The page asked to close
-on every open, so it was never up long enough to fetch the fixed bundle — the
+on every open, so it was never up long enough to fetch the fixed bundle: the
 update mechanism (`checkForUpdate` on resume) was itself the trigger. A host that
 refuses an instant close breaks that loop no matter what the page is running, which
 matters because the page updates independently of the host and can always be older
@@ -367,7 +367,7 @@ dismiss:
 
 - **A double-click on the tray icon.** Windows delivers LBUTTONUP, LBUTTONDBLCLK,
   LBUTTONUP, so the second "up" toggles closed the window the first one opened.
-  `Toggle` now ignores a close within `SettleMs` of opening — the mirror of the
+  `Toggle` now ignores a close within `SettleMs` of opening: the mirror of the
   `ReopenSuppressionMs` guard, which only covered hide-then-click.
 - **`page requested close`**, above.
 
@@ -375,7 +375,7 @@ dismiss:
 
 The portable build is a folder you unzip, so several copies can exist. A second
 launch takes the single-instance mutex, posts "show the flyout" to the **already
-running** instance and exits — so starting a newly downloaded copy while an old one
+running** instance and exits, so starting a newly downloaded copy while an old one
 is running silently keeps you on the old binary. The About page reports the version
 actually running; check it before concluding a desktop fix did nothing.
 
@@ -395,7 +395,7 @@ what answers, and it is just as correct late as early.
 ## The flyout is themed, opaque, and frameless
 
 **Use `OverlappedPresenter.CreateForContextMenu()`, not `Create()`.** An
-overlapped window always keeps a frame — stripping the border and title bar and
+overlapped window always keeps a frame: stripping the border and title bar and
 disabling resize shrinks it but never reaches zero. Measured on a 150%-scaled
 display it left **3 physical pixels of non-client area on every edge**, which the
 app cannot paint, so it read as a pale hairline around a dark window no matter
@@ -422,13 +422,13 @@ That is also why **no `DWMWA_BORDER_COLOR` or `DWMWA_CAPTION_COLOR`** is set her
 (only `DWMWA_WINDOW_CORNER_PREFERENCE`, plus `DWMWA_USE_IMMERSIVE_DARK_MODE` so
 DWM's own shadow/antialiasing follows the page's resolved light/dark mode). Those
 attributes colour a frame; on a window that shouldn't have one they are at best
-inert, and setting `DWMWA_BORDER_COLOR` to `COLOR_NONE` was actively worse — it
+inert, and setting `DWMWA_BORDER_COLOR` to `COLOR_NONE` was actively worse: it
 removed the fill and let the desktop show through the frame instead.
 
 If a stray edge ever reappears, read the `flyout chrome:` line in
 `%AppData%\Persistent\startup.log` before touching colours. It reports the
 window rect against the client rect, and a non-zero `top`/`left`/`bottom` says
-the pixels are non-client — i.e. not a colour problem at all. Four rounds went
+the pixels are non-client, i.e. not a colour problem at all. Four rounds went
 into colour attributes before that measurement existed.
 
 Two further things had produced a _band across the top_ specifically, and are
@@ -551,13 +551,13 @@ alarm's `unscheduled` flag), and its escalation, are skipped when
 its own socket, but the WebView is suspended whenever the flyout is hidden, which
 freezes its JavaScript and drops that socket. A notification that could only
 arrive while the flyout was already open is useless. A host-owned connection means
-the suspend optimization above survives untouched — do not undo it to make the
+the suspend optimization above survives untouched: do not undo it to make the
 page notifications work. Browser notifications are unsupported, and this
 host-owned connection is the native Windows delivery path.
 
 **The snooze durations are duplicated on purpose.** `ToastNotifier.SnoozeChoices`
 mirrors `SNOOZE_PRESETS` in `apps/web/src/lib/durations.ts`. That is a list of
-durations, not a rule — it cannot disagree with the server about anything — so it
+durations, not a rule (it cannot disagree with the server about anything) so it
 does not fall under the no-duplicated-contract rule the way a status rule or
 `reminderBodyText` would. Change one, change the other.
 
@@ -604,7 +604,7 @@ Recovery starts once the process and network are available again. Android remain
 the only exact-alarm guarantee.
 
 A toast that fails to build shows nothing at all, and the failure is one
-`Logger.Warn` deep in a background handler — easy to ship and never notice. That
+`Logger.Warn` deep in a background handler: easy to ship and never notice. That
 is not hypothetical: the snooze picker was created with **seven** items when
 Windows caps a toast combo box at **five**, so `AddItem` threw on the sixth,
 every toast build failed, and notifications appeared completely dead while the
@@ -616,7 +616,7 @@ short picker rather than the feature.
 [`notification-behavior.md`](notification-behavior.md):
 
 - **One toast per occurrence** (§4), tagged by occurrence id. Tagging by reminder
-  would let a 13:00 dose replace an unconfirmed 09:00 one in the Action Center —
+  would let a 13:00 dose replace an unconfirmed 09:00 one in the Action Center:
   the self-collapse the app exists to reject.
 - **Done is a two-tap confirm** (§1). A toast button cannot ask a question, so the
   first Done re-shows the _same tag_ as a "Mark this done?" variant with Confirm /
@@ -640,26 +640,26 @@ short picker rather than the feature.
   clearing it would claim something was done that wasn't.
 
 **Registration has a visible side effect.** `AppNotificationManager.Register()`
-creates a Start-menu shortcut when unpackaged — that is how Windows attributes a
-toast to an app — so it runs only once the user has turned notifications on, not
+creates a Start-menu shortcut when unpackaged (that is how Windows attributes a
+toast to an app) so it runs only once the user has turned notifications on, not
 at every startup. Packaged builds need the `windows.toastNotificationActivation`
 and `windows.comServer` entries in `Package.appxmanifest` instead; without them
 the toasts appear and then do nothing when clicked. **The activator CLSID in that
-manifest must never change** — it is how Windows routes a click on a toast already
+manifest must never change**: it is how Windows routes a click on a toast already
 sitting in the Action Center back to this app.
 
 ## Storage
 
-- `%AppData%\Persistent\settings.json` — host settings only (server URL, theme,
+- `%AppData%\Persistent\settings.json`: host settings only (server URL, theme,
   flyout geometry, pin, notification toggle + snooze default). No credentials, and
-  **no start-at-sign-in** — Windows owns that one, and it is read from the OS.
-- `%AppData%\Persistent\WebView2\` — the WebView2 profile. This is what keeps the
+  **no start-at-sign-in**: Windows owns that one, and it is read from the OS.
+- `%AppData%\Persistent\WebView2\`: the WebView2 profile. This is what keeps the
   user signed in across restarts (the session cookie lives there, in the browser's
   own store) and what lets the service worker render offline. **Never point it at
   a temp folder.** "Clear saved sign-in" on the Connection page is
-  `Profile.ClearBrowsingDataAsync()` — a local sign-out that touches nothing
+  `Profile.ClearBrowsingDataAsync()`: a local sign-out that touches nothing
   server-side.
-- `%AppData%\Persistent\logs.*.txt` — NLog output.
+- `%AppData%\Persistent\logs.*.txt`: NLog output.
 
 ## Building and releasing
 
@@ -672,13 +672,13 @@ The Linux development container includes the .NET SDK for non-XAML C# checks and
 - Icons: `npm run icons` writes the app `.ico`, the in-app PNG and every MSIX image from `assets/brand/icon.svg` and `icon-mono.svg` (see [App icons](development.md#app-icons)); they are committed. The build's prepare step, `Persistent.DesktopMSIX\generate-widget-screenshot.ps1`, renders only the widget picker preview.
   **Start at sign-in works in the portable build**, via the unpackaged fallback in
   `StartupManager`: no MSIX `windows.startupTask` exists, so it writes
-  `HKCU\…\Run` with this executable's absolute path. That path is the catch —
+  `HKCU\…\Run` with this executable's absolute path. That path is the catch:
   a portable build lives wherever it was unzipped, so a newer download in a new
   folder would leave the entry aimed at the old copy. `RefreshRunKeyPath()` runs at
   launch and re-points an _existing_ entry at the running executable, so whichever
   copy you last opened is the one that starts at sign-in.
 
-- **Testing: `.\publish-portable.ps1`.** A self-contained unpackaged build —
+- **Testing: `.\publish-portable.ps1`.** A self-contained unpackaged build:
   unzip and run `Persistent.Desktop.exe` on a clean Windows 11 machine with
   nothing installed first. `SelfContained` bundles .NET and
   `WindowsAppSDKSelfContained` bundles the Windows App SDK runtime; **both** are
@@ -706,12 +706,12 @@ install:desktop` exercises that path constantly during development instead.
   The first tag ever cut (`desktop-v0.2.0`) failed on exactly that flag.
 - **Manifest localization needs a package-root index.** The host publish produces `Persistent.Desktop.pri`, which cannot by itself satisfy localized manifest references for the Store identity. After the final identity is written, `package-resources.ps1` generates the canonical nine-locale metadata and merges it with exactly one completed host PRI. The supported PRI indexer consolidates the old map into the primary map named for the package identity. This preserves the host's resource names, qualifiers, paths and embedded XAML values while keeping the original host PRI alongside it. The root must include these host resources because default WinUI resource lookups use the primary map. A metadata-only index or a loose-XBF scan would break that contract. Packaging validates both the layout and the unpacked finished MSIX before signing/bundling, requiring all manifest values/defaults, original host candidates and unchanged standalone host PRI bytes. This prevents recurrence of the Store `0.6.0` rejection, whose keys existed in the assembly PRI but had no package-root index.
 - **The release job's `files:` globs must be recursive.** `upload-artifact` roots
-  each artifact at the least common ancestor of its paths — `apps/desktop` here —
+  each artifact at the least common ancestor of its paths (`apps/desktop` here)
   so the assets come back one level down (`release/*.zip`) and a flat
   `artifacts/*.zip` matches nothing.
   That is not hypothetical: `desktop-v0.2.0` first published with **zero assets**
   while the job reported success, because `action-gh-release` only warns on an
-  unmatched pattern. `fail_on_unmatched_files: true` now makes that fatal — an
+  unmatched pattern. `fail_on_unmatched_files: true` now makes that fatal: an
   empty release is worse than a failed run, since the in-app update check would
   offer it.
 - Package: `.\Persistent.DesktopMSIX\build-msix.ps1` (`-Store` for a Store
@@ -732,7 +732,7 @@ install:desktop` exercises that path constantly during development instead.
   `releases/latest`.
 - **Desktop releases pin `make_latest: false`** (and the Android workflow pins
   `true`). The two series interleave by date, so GitHub's default gave "Latest" to
-  whichever shipped most recently — which is how `desktop-v0.2.3` came to answer
+  whichever shipped most recently, which is how `desktop-v0.2.3` came to answer
   `/releases/latest`. It remains the Android download page. The legacy Android
   updater endpoint now returns `null` because GitHub distributes the Google-signed
   Play APK, which cannot replace the old direct package. Keep the pin so the
@@ -781,7 +781,7 @@ before any work when either is missing.
 
 - Default (**sideload**): rewrites `Name` to `Persistent.Desktop` and `Publisher`
   to the dev certificate's subject, then signs. Both attributes have to move
-  together — the package family name is a hash of the pair, and Windows refuses to
+  together: the package family name is a hash of the pair, and Windows refuses to
   install a package whose declared `Publisher` is not the subject of the
   certificate that signed it. The rewrite goes through the XML DOM rather than a
   `-replace`, because `Name="..."` also appears on `TargetDeviceFamily` and on
@@ -808,7 +808,7 @@ installed the artifact.
 - **Compiled XAML (`.xbf`) has to be copied into the layout by hand.** `dotnet
 publish` emits it into the RID _build_ directory and leaves it out of the
   publish output. Without it the process dies in the `App` constructor, where
-  `InitializeComponent` cannot find its markup — which is before `OnLaunched`, so
+  `InitializeComponent` cannot find its markup, which is before `OnLaunched`, so
   before NLog and before `StartupDiagnostics`. The symptom is nothing at all: no
   dialog, no Application event, no `startup.log`, just an AppX container created
   and destroyed in the same second. `build-msix.ps1` now throws if it finds no
@@ -818,7 +818,7 @@ publish` emits it into the RID _build_ directory and leaves it out of the
   `WindowsPackageType=None`, which injects a bootstrapper whose job is locating the
   framework for an _unpackaged_ process; a packaged app must not run it. The
   sibling apps suppress it by publishing with `WindowsPackageType=MSIX`, which is
-  not available here — `EnableMsixTooling` is on, and that makes the SDK demand an
+  not available here: `EnableMsixTooling` is on, and that makes the SDK demand an
   `<AppxManifest>` item the project deliberately does not have.
 
 **The packaged build declares a dependency on the Windows App Runtime**, unlike
@@ -831,13 +831,13 @@ cleanly and then dies at startup on any machine that has never had it. The tray 
 
 **The first submission is manual, and only the first.** Microsoft's prerequisites
 for the CLI and the GitHub Action state that "the app you want to update must
-already be published and live in Microsoft Store" — the tooling updates an
+already be published and live in Microsoft Store": the tooling updates an
 existing product's package, and cannot supply the age rating, pricing and
 availability, or properties that a never-published product needs before
 certification will accept it. So version one goes up by hand:
 
 1. `.\Persistent.DesktopMSIX\build-msix.ps1 -Upload`
-2. Upload the two per-architecture `.msix` files in the Partner Center UI — **not**
+2. Upload the two per-architecture `.msix` files in the Partner Center UI, **not**
    the `.msixupload`, which does not upload reliably through the web form.
 3. Complete the listing, age rating, and pricing/availability, submit, and wait for
    it to go live.
@@ -848,13 +848,13 @@ app where that works: the `msstore` CLI supports **free** products only, and the
 siblings fall back to a manual upload every time. If Persistent ever gains a
 price, the workflow stops working and the fallback is dragging the two `.msix`
 files into Partner Center.
-It needs four repository secrets — `AZURE_AD_TENANT_ID`,
-`AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET`, `SELLER_ID` —
+It needs four repository secrets (`AZURE_AD_TENANT_ID`,
+`AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET`, `SELLER_ID`)
 which can be set with `apps/desktop/set-ci-secrets.sh` from the development
 container. The public promo submodule needs no separate checkout credential.
 
 **The client secret expires, and nothing will tell you.** Entra credentials last
-24 months at most, and there is no call that answers "when does mine expire?" —
+24 months at most, and there is no call that answers "when does mine expire?":
 reading an app registration's own `passwordCredentials` needs Graph permissions
 the Store credential does not have and should not be given. So `set-ci-secrets.sh`
 prompts for the date when it sets the secret and records it as the
@@ -865,11 +865,11 @@ date. It is a variable rather than a secret deliberately: an expiry date is not
 sensitive and the warning has to be able to print it.
 
 That workflow does not open an issue on purpose. A failed scheduled run already
-emails the owner, and this repository is public — an issue stating exactly when
+emails the owner, and this repository is public: an issue stating exactly when
 the publishing credential lapses is free reconnaissance for anyone watching.
 
 Note for anyone porting that script back to a sibling repo: `gh secret set` reads
-stdin only when `--body` is **absent**. `--body -` does not mean "read stdin" — it
+stdin only when `--body` is **absent**. `--body -` does not mean "read stdin": it
 stores a literal hyphen and silently discards the pipe.
 
 The names match Little Launcher's rather than describing this workflow, because
@@ -938,7 +938,7 @@ even though the app runs unpackaged (`WindowsPackageType=None`). The name is
 misleading: it is what enables the PRI tooling that indexes the compiled XAML
 (`.xbf`) into the app's assembly resource index, currently `Persistent.Desktop.pri`.
 
-Without it the build and publish both succeed — CI was green — and then the app
+Without it the build and publish both succeed (CI was green) and then the app
 dies at runtime constructing its first window:
 
 ```

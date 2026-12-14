@@ -6,7 +6,7 @@
  * `POST /:id/items/order` swallowed every reorder and answered it with "Invalid
  * checklist item.", because the reorder body has no `text` for the rename schema. A
  * drag looked like a validation bug, and nothing in either language's type system could
- * see it — the paths are strings, and both handlers are individually correct.
+ * see it: the paths are strings, and both handlers are individually correct.
  *
  * These read the router's own layer stack rather than starting a server, so they cost
  * nothing and fail on the thing that actually broke: the order, and the fallthrough

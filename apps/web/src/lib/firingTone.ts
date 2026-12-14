@@ -31,7 +31,7 @@ export interface FiringTone {
   /** Card color + variant: how loudly this firing should present itself. */
   color: ColorPaletteProp
   variant: VariantProp
-  /** Label for the confirm action — "Clear" when there's nothing to have done. */
+  /** Label for the confirm action: "Clear" when there's nothing to have done. */
   doneLabel: 'Done' | 'Clear'
 }
 
@@ -40,7 +40,7 @@ export interface FiringTone {
  *
  * Only a ringing firing, an escalation or an Alarm reminder that is due, is
  * genuinely urgent, so only it gets a filled card: it is the one making noise. An
- * ordinary due reminder is outlined instead of a solid block of amber — it still
+ * ordinary due reminder is outlined instead of a solid block of amber: it still
  * reads as needing attention without shouting, which matters when the whole point
  * of the app is that these stay on screen until confirmed. Firings with no
  * deadline behind them are quieter still.

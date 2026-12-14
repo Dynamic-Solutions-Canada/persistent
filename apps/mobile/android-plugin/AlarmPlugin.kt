@@ -130,7 +130,7 @@ class AlarmPlugin : Plugin() {
     }
 
     /**
-     * Store the readable agenda — the wider set the car screen lists (see [AgendaStore]).
+     * Store the readable agenda: the wider set the car screen lists (see [AgendaStore]).
      * Separate from [scheduleAll] because nothing here is armed; it only redraws a list.
      */
     @PluginMethod
@@ -150,9 +150,9 @@ class AlarmPlugin : Plugin() {
         val apiBaseUrl = call.getString("apiBaseUrl") ?: ""
         // Capture the session cookie HERE, in the WebView process, where CookieManager
         // is backed by a live cookie store. The background SyncWorker runs in a process
-        // with NO WebView, where CookieManager.getCookie() returns null — so it cannot
+        // with NO WebView, where CookieManager.getCookie() returns null, so it cannot
         // read the cookie itself; we mirror it into AlarmStore for it. (It's HttpOnly,
-        // so the JS side can't read it either — this native read is the only way.)
+        // so the JS side can't read it either: this native read is the only way.)
         val cm = android.webkit.CookieManager.getInstance()
         runCatching { cm.flush() }
         val fresh = if (apiBaseUrl.isNotEmpty()) cm.getCookie(apiBaseUrl) else null
@@ -460,7 +460,7 @@ class AlarmPlugin : Plugin() {
          *
          * Needed because the WebView otherwise only drains PendingNavStore on
          * Capacitor's `resume`, and `resume` does NOT fire when the activity was
-         * already foreground — pulling down the shade over a running app never pauses
+         * already foreground: pulling down the shade over a running app never pauses
          * it, so a tap there stored the target and nothing ever picked it up. That is
          * the "tapped the notification and nothing happened" case. A cold start has no
          * plugin yet, which is fine: the startup drain in initNativeSync covers it.
@@ -480,8 +480,8 @@ class AlarmPlugin : Plugin() {
             for (existing in AlarmStore.all(context)) cancelAlarm(context, existing.occurrenceId)
             AlarmStore.replaceAll(context, incoming)
             // Drop any live notification whose occurrence this sync no longer lists
-            // (acked / superseded / deleted elsewhere while we were offline and — with
-            // FCM off — couldn't get the dismiss). Otherwise a stale notification lingers,
+            // (acked / superseded / deleted elsewhere while we were offline and (with
+            // FCM off) couldn't get the dismiss). Otherwise a stale notification lingers,
             // and when a newer firing arrived meanwhile the user sees both: the old name
             // and the new. Sync's id is the base occurrence; escalation rides the base.
             val keepBaseIds = incoming.map { it.occurrenceId.removeSuffix(AlarmReceiver.ESC_SUFFIX) }.toSet()
@@ -491,7 +491,7 @@ class AlarmPlugin : Plugin() {
                 if (alarm.fireAtMs <= now) {
                     // Past-due: the fire already happened. A soft nag is (re)posted
                     // SILENTLY by ensureNags below, so a resync never re-sounds it;
-                    // only an alarm/escalation still needs to ring — re-fire it unless
+                    // only an alarm/escalation still needs to ring: re-fire it unless
                     // it's already ringing.
                     if (!alarm.alarm) continue
                     val base = alarm.occurrenceId.removeSuffix(AlarmReceiver.ESC_SUFFIX)
@@ -502,12 +502,12 @@ class AlarmPlugin : Plugin() {
                 armAlarm(context, alarm)
             }
             // Restore/maintain any overdue soft nag whose notification the OS dropped
-            // (process/foreground-service killed) — silently, so it's present until Done.
+            // (process/foreground-service killed): silently, so it's present until Done.
             AlarmService.ensureNags(context)
             // Apply edited text, tones, prominence and nag intervals to live reminders.
             AlarmService.refreshActiveReminders(context)
             // The armed set IS what the Android Auto screen lists (due now + the next 48
-            // hours), so a resync is the one change to it that no notification reflects —
+            // hours), so a resync is the one change to it that no notification reflects:
             // an added, retimed or deleted future reminder never touches the shade.
             CarListRefresh.notifyChanged(context)
         }

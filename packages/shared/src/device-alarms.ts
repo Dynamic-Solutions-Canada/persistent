@@ -3,12 +3,12 @@
  * concrete on-device alarms the Android client should arm (a main fire plus, when
  * escalation is configured and still pending, a second escalation alarm). Computed
  * once, server-side, so the JS bridge and the native background sync worker arm
- * identical alarms from a single source — no occurrence->alarm logic duplicated.
+ * identical alarms from a single source: no occurrence->alarm logic duplicated.
  *
  * Sound is the one thing split between the two. The *device's* tones live in
  * per-device settings and the server has never seen them, so it emits `soundKind`
  * and the consumer fills the URI locally. A *reminder's* own tone is a reminder
- * field, so the server does send it (`sound` / `nagSound`) — and the consumer still
+ * field, so the server does send it (`sound` / `nagSound`), and the consumer still
  * has work to do, because the URI was picked on some other device and may not
  * resolve here. Either way the consumer resolves; the server only says what it knows.
  */
@@ -85,20 +85,20 @@ export type DeviceAlarm = z.infer<typeof deviceAlarmSchema>
 /**
  * One entry in the device's **agenda**: what it can LIST, as against what it arms.
  *
- * The armed set is deliberately narrow — everything due plus the server's 48-hour
- * window — because every entry in it is an exact alarm the OS has to hold. That makes
+ * The armed set is deliberately narrow (everything due plus the server's 48-hour
+ * window) because every entry in it is an exact alarm the OS has to hold. That makes
  * it the wrong answer to "show me my reminders", which is what the Android Auto screen
  * asks: a driver checking the list wants the week, and wants the notes they keep for
  * reference, neither of which should arm anything.
  *
  * So the agenda is read-only by construction. It carries no sound, no persistence
- * level and no escalation instant — nothing that could ring — and the device stores it
+ * level and no escalation instant (nothing that could ring) and the device stores it
  * apart from the alarm set (`AgendaStore`, never `AlarmStore`) so no code path that
  * arms alarms can reach it. Where the two describe the same occurrence, the alarm set
  * wins: it is what the phone is actually about to do.
  */
 export const deviceAgendaEntrySchema = z.object({
-  /** The firing this entry is about — empty for a note, which never has one. */
+  /** The firing this entry is about: empty for a note, which never has one. */
   occurrenceId: z.string(),
   reminderId: z.string(),
   title: z.string(),

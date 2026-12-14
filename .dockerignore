@@ -1,12 +1,12 @@
 # Build context excludes. The Dockerfile does `COPY . .`, so anything not listed
-# here ends up inside the image — including in the final runtime layer.
+# here ends up inside the image, including in the final runtime layer.
 
 # --- Secrets: never bake these into an image layer ---
 # The API loads config through lib/env.ts (`import 'dotenv/config'`), which reads
 # a .env from the working directory if one exists. Copying the host's .env in
 # would both embed production secrets (DB password, VAPID private key, Cloudflare
 # token) in a distributable layer and make the container's real configuration
-# invisible to `docker inspect`. Config comes from compose.server.yml instead —
+# invisible to `docker inspect`. Config comes from compose.server.yml instead:
 # every key the schema reads is declared there or as a Dockerfile ENV.
 # `**/` because a pattern without it matches only at the context root, and local
 # test-lab copies under tmp/ carry their own .env files.

@@ -5,13 +5,13 @@
  * The quiet add button stays visible when a draft row opens above it, so the new
  * item occupies the list rather than replacing the control that created it.
  *
- * Once open it *stays* open after each item, focus intact — a list is usually
+ * Once open it *stays* open after each item, focus intact: a list is usually
  * extended by more than one line, and having to re-open the field between lines is
  * exactly the friction that sends people to the editor instead. An empty field
  * closes itself, so there is nothing to tidy up.
  *
  * What it adds is an item, and items belong to the reminder: the new line joins the
- * definition, so every later firing carries it, and it arrives unticked — which
+ * definition, so every later firing carries it, and it arrives unticked, which
  * means it also joins the body of whatever is nagging right now
  * (docs/notification-behavior.md §1a). It never touches a tick.
  */
@@ -31,7 +31,7 @@ export function TodoAddItem({
   onAdd,
   disabled,
 }: {
-  /** Called with a fully-formed item — the id is minted here, once, per item. */
+  /** Called with a fully-formed item; the id is minted here, once, per item. */
   onAdd: (item: TodoItem) => void
   disabled?: boolean
 }) {

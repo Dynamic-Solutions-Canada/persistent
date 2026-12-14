@@ -30,7 +30,7 @@ test('dragging up lands above the row it crossed', () => {
 
 test('a hidden row between the two keeps its place', () => {
   // The card may be drawing only the unticked rows; 'b' is hidden here, and moving 'a'
-  // onto 'c' must not fling it to the end — this is why the move is expressed as
+  // onto 'c' must not fling it to the end: this is why the move is expressed as
   // "relative to that item" rather than "from index 0 to index 1".
   assert.deepEqual(ids(moveTodoItem(items, 'a', 'c', true)), [
     'b',

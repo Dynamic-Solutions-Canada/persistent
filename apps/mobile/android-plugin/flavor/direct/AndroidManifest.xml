@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  `direct` flavor manifest — merged only into the sideloaded build.
+  `direct` flavor manifest: merged only into the sideloaded build.
 
   Everything here is something Google Play would take issue with, so it lives in this
   source set and can never leak into the `play` AAB.

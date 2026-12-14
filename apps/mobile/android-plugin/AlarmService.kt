@@ -26,7 +26,7 @@ import ca.persistent.app.R
 /**
  * Foreground service that runs the actual alarms: ongoing, non-dismissable,
  * full-screen notifications plus looping sound/vibration that stop ONLY when the
- * user taps "Done". Multiple occurrences can be active at once — each gets its
+ * user taps "Done". Multiple occurrences can be active at once: each gets its
  * own notification (distinct id) so they all show simultaneously; the service
  * stays alive until the last one is cleared.
  *
@@ -57,7 +57,7 @@ class AlarmService : Service() {
     private val confirming = HashSet<String>()
     // First-post time per occurrence, pinned so re-posts don't reorder the shade.
     private val postedAt = HashMap<String, Long>()
-    // When each occurrence last GENUINELY alerted — its first fire, or a follow-up nag.
+    // When each occurrence last GENUINELY alerted: its first fire, or a follow-up nag.
     // Deliberately NOT stamped by the incidental re-posts (keep-alive, swipe-reshow,
     // style/text refresh), which is what separates "this reminder is happening"
     // from "this reminder is still on screen". Only the car mirror reads it; see
@@ -137,7 +137,7 @@ class AlarmService : Service() {
      * Locking the phone mid-alarm used to lose the surface: the activity is no
      * longer top when the keyguard appears, and the notification's full-screen
      * intent only fires at post time, so it never came back. The alarm kept ringing
-     * with no way to stop it short of unlocking and hunting for the app — the exact
+     * with no way to stop it short of unlocking and hunting for the app: the exact
      * fumbling this app exists to prevent, at the worst possible moment.
      *
      * `ACTION_SCREEN_ON` covers waking to the lock screen (AlarmActivity sets
@@ -146,7 +146,7 @@ class AlarmService : Service() {
      */
     private val screenReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            // The front of the queue — only what the surface *opens* on, since it pages
+            // The front of the queue: only what the surface *opens* on, since it pages
             // through the rest (see AlarmActivity).
             val ringing = active.values.firstOrNull { it.alarm && alarmIds.contains(it.occurrenceId) } ?: return
             // force: the screen may still register as non-interactive here, and the
@@ -154,7 +154,7 @@ class AlarmService : Service() {
             //
             // keepPage: waking the screen is not a request for a particular reminder.
             // Without it, a surface already up would page back to the front of the
-            // queue on every screen-on and unlock — so reading page 3 and letting the
+            // queue on every screen-on and unlock, so reading page 3 and letting the
             // screen time out would silently return the user to page 1.
             presentAlarmSurface(ringing, force = true, keepPage = true)
         }
@@ -327,7 +327,7 @@ class AlarmService : Service() {
             ACTION_RESHOW -> {
                 // The user swiped a notification away (Android 14+ allows this for
                 // foreground services). None are acknowledged, so re-post *all* the
-                // active ones — when several are swiped together only one delete
+                // active ones: when several are swiped together only one delete
                 // intent may reach us, but every reminder must come back.
                 if (active.isEmpty()) {
                     // Satisfy the FGS start contract, then stop cleanly.
@@ -349,7 +349,7 @@ class AlarmService : Service() {
             }
             ACTION_MIRROR_CAR_ALL -> {
                 // The user opened the app ON the head unit, which is a request to see
-                // everything — so the whole standing backlog gets its car form, not just
+                // everything, so the whole standing backlog gets its car form, not just
                 // what happened to alert since the connection came up.
                 if (active.isEmpty()) {
                     startForegroundOrPost(SENTINEL_ID, placeholderNotification(), postIfRefused = false)
@@ -375,27 +375,27 @@ class AlarmService : Service() {
     }
 
     /**
-     * Re-post any overdue soft nag whose notification isn't currently showing —
+     * Re-post any overdue soft nag whose notification isn't currently showing:
      * SILENTLY (no sound), so a nag that vanished because the process/foreground
      * service was killed comes back and stays until Done, without re-alerting on
      * every check. Alarms/escalations are excluded (they must ring, not appear
-     * quietly) — the fire path handles those. Reads the persisted [AlarmStore] so it
+     * quietly): the fire path handles those. Reads the persisted [AlarmStore] so it
      * works offline and after a cold restart. Idempotent: already-showing nags are
      * left untouched, so it never re-sounds or reorders them.
      *
      * "Currently showing" is judged against the OS's ACTUAL posted notifications,
      * not the in-memory `active` map: Android can remove a notification without
      * telling the app (while the process lives on), and trusting memory would then
-     * skip the re-post forever — a nag gone for days with the service convinced it
+     * skip the re-post forever; a nag gone for days with the service convinced it
      * was still on screen.
      */
     private fun ensureNags() {
         ensureChannels()
         val now = System.currentTimeMillis()
-        // What the shade actually shows right now, and with what text — read from the
+        // What the shade actually shows right now, and with what text: read from the
         // OS (fall back to memory pre-M). Judging against the OS (not the in-memory
         // `active` map) matters twice: Android can drop a notification without telling
-        // us, and — after a background sync in a fresh process — `active` is empty, so
+        // us, and (after a background sync in a fresh process) `active` is empty, so
         // only the OS knows a stale-titled nag is still up (a reminder renamed on the
         // web while the app was closed).
         val posted = HashMap<Int, PostedNag>()
@@ -423,17 +423,17 @@ class AlarmService : Service() {
                 // is this firing's *pre-escalation* form, and from the moment the
                 // escalation rings it is stale about the one thing this filter asks.
                 //
-                // Re-posting from it demotes a ringing alarm to a soft nag — it drops out
+                // Re-posting from it demotes a ringing alarm to a soft nag (it drops out
                 // of `alarmIds`/`ringingSpecs`, so the full-screen surface closes and
                 // `screenReceiver` will not raise it again, and its notification loses the
-                // alarm channel — while `MediaPlayer` keeps looping, because a silent
+                // alarm channel) while `MediaPlayer` keeps looping, because a silent
                 // re-assert returns before the sound block. An alarm ringing with no
                 // surface and a soft notification is the one outcome this service must
                 // never produce.
                 //
                 // A resync normally papers over it (the server flips the occurrence to
                 // ESCALATED and then sends `alarm = true`), but offline that correction
-                // never arrives — and offline is exactly what the on-device escalation
+                // never arrives, and offline is exactly what the on-device escalation
                 // exists for, with this pass still running on the ~15-minute worker
                 // cadence. So the live state decides, not the store.
                 //
@@ -876,7 +876,7 @@ class AlarmService : Service() {
         active[spec.occurrenceId] = spec
         nagLoops.update(spec.occurrenceId, if (spec.alarm) 0 else spec.soundIntervalSeconds)
         // Stamp the post time on first fire and keep it across incidental re-posts
-        // (swipe-reshow / re-bind / restyle), so the shade — which orders by `when` —
+        // (swipe-reshow / re-bind / restyle), so the shade (which orders by `when`)
         // isn't reshuffled by bookkeeping. A real nag deliberately re-stamps it
         // (reNotify): whatever fired or nagged most recently belongs on top.
         postedAt.getOrPut(spec.occurrenceId) { System.currentTimeMillis() }
@@ -896,7 +896,7 @@ class AlarmService : Service() {
         if (spec.alarm && !deferred) ringingSpecs[spec.occurrenceId] = spec
         else ringingSpecs.remove(spec.occurrenceId)
         // An escalation upgrades the base occurrence in place and arrives carrying
-        // canSilence, so the live spec — not the pre-escalation one still in AlarmStore —
+        // canSilence, so the live spec (not the pre-escalation one still in AlarmStore)
         // is the only place that knows this ring can be quieted back to a nag.
         if (spec.alarm && spec.canSilence) silenceableIds.add(spec.occurrenceId)
         else silenceableIds.remove(spec.occurrenceId)
@@ -978,14 +978,14 @@ class AlarmService : Service() {
      *
      * `force` skips that gating: when the notification itself can't be shown there is
      * no full-screen intent to rely on, so we always launch the surface (it shows
-     * over the lock screen) — the alarm must never ring with nothing to stop it.
+     * over the lock screen); the alarm must never ring with nothing to stop it.
      *
      * **Android 15 (targetSdk 35) blocks this launch** unless the app is exempt from
      * the background-activity-launch rules: a foreground service alone no longer
      * qualifies, and the attempt is refused with `BAL_BLOCK` / "Background activity
      * launch blocked". Holding "display over other apps" (`SYSTEM_ALERT_WINDOW`) is
      * the exemption we rely on. It is a user-granted special access, so it can be
-     * absent — in that case the launch would silently fail and the alarm would
+     * absent; in that case the launch would silently fail and the alarm would
      * degrade to a collapsing heads-up banner. We skip the attempt and log it rather
      * than pretend it worked; the locked/screen-off path still works via the
      * full-screen intent, which is not subject to BAL.
@@ -1047,7 +1047,7 @@ class AlarmService : Service() {
         } catch (error: Exception) {
             // The launch can still be denied (OEM policies, an OS version we didn't
             // anticipate). We suppressed the heads-up on the assumption it would
-            // succeed, so put the loud notification back — otherwise a ringing alarm
+            // succeed, so put the loud notification back; otherwise a ringing alarm
             // would have neither a surface nor a banner, which is the one outcome
             // this service must never produce.
             android.util.Log.w("PersistAlarm", "alarm surface launch failed, restoring heads-up: $error")
@@ -1072,7 +1072,7 @@ class AlarmService : Service() {
      * Snooze, in guaranteed order: capture the spec, tear the current alert down
      * (clear() cancels alarms and wipes the store for this occurrence), THEN store +
      * arm the re-fire. Running inside the service's single-threaded command handler
-     * makes the ordering deterministic — the re-fire can't be destroyed by a
+     * makes the ordering deterministic: the re-fire can't be destroyed by a
      * trailing async stop. The re-fire keeps the spec's fidelity (chosen tone,
      * alarm-or-soft) so a snoozed alarm rings again as an alarm; the store entry
      * also keeps handledLocally() true, so a racing server fire/escalate push for
@@ -1081,7 +1081,7 @@ class AlarmService : Service() {
     private fun snoozeLocal(occurrenceId: String, minutes: Int) {
         // Prefer the live spec over the stored one: a locally-escalated ring holds
         // alarm=true in `active` while the store still has the soft pre-escalation
-        // spec — and a snoozed alarm must ring again as an alarm when it returns.
+        // spec, and a snoozed alarm must ring again as an alarm when it returns.
         val spec = active[occurrenceId] ?: AlarmStore.find(this, occurrenceId)
         android.util.Log.i(
             "PersistAlarm",
@@ -1100,7 +1100,7 @@ class AlarmService : Service() {
      * Downgrades the spec to a non-alarm notification in place (no more full-screen
      * / looping sound), restarts its soft re-notify loop if one is configured, and
      * stops the continuous alarm sound unless another occurrence is still ringing.
-     * The reminder stays FIRED — only Done/Snooze clear it.
+     * The reminder stays FIRED; only Done/Snooze clear it.
      */
     private fun silenceOccurrence(occurrenceId: String) {
         val spec = active[occurrenceId] ?: return
@@ -1232,7 +1232,7 @@ class AlarmService : Service() {
      * prominence change. Title/body update in place (same channel); a prominence
      * change that moves the channel, or a schedule change that moves the stack, needs
      * a cancel + re-post (an in-place notify() won't move a notification's channel). Prominence applies to soft notifications
-     * only — alarms/escalations stay pinned to the alarm channel — but text updates
+     * only (alarms/escalations stay pinned to the alarm channel) but text updates
      * for everything. `postedAt` is retained so no sound replays (audio is separate);
      * a stacked firing whose reminder was edited may move within its stack
      * ([ShadeOrder]), re-posted quietly. Notification tones and nag intervals update too; local
@@ -1277,7 +1277,7 @@ class AlarmService : Service() {
             if (channelChanged) quietPosted.add(id)
             val notif = buildNotification(updated)
             if (channelChanged) {
-                // The channel moved — cancel then re-post (detach the foreground-bound
+                // The channel moved: cancel then re-post (detach the foreground-bound
                 // one first so the service stays alive across the swap).
                 if (foregroundId == id) {
                     stopForeground(STOP_FOREGROUND_DETACH)
@@ -1310,7 +1310,7 @@ class AlarmService : Service() {
      * replayed the whole backlog as a burst of heads-up cards. A nag is mirrored
      * only if it actually alerted (first fire, or a follow-up nag) since projection
      * began: the car shows reminders as they happen, and the standing backlog lives
-     * where it can be read at leisure instead — the car app's own list
+     * where it can be read at leisure instead; the car app's own list
      * (`ReminderCarAppService`, direct flavor).
      *
      * Three things ride along with "since":
@@ -1318,7 +1318,7 @@ class AlarmService : Service() {
      *   is happening by any reading, and it's the one thing a driver must not miss.
      * - **Opening the app on the head unit mirrors everything** (`carRequested`, set by
      *   [mirrorBacklogToCar]). Connecting isn't a request for the backlog; opening the app
-     *   is, so that is where the backlog is allowed in — see that method.
+     *   is, so that is where the backlog is allowed in; see that method.
      * - **[CONNECT_GRACE_MS] before the connect instant counts as after it.**
      *   `CarConnection` is observed asynchronously, so a fire that starts the process
      *   while the phone is *already* projecting can land a second or two before
@@ -1342,7 +1342,7 @@ class AlarmService : Service() {
 
     /**
      * Android Auto just connected: re-post only the nags that qualify for the car right
-     * now (see [mirrorsToCar]) — in practice a ringing alarm, or one that fired in the
+     * now (see [mirrorsToCar]), in practice a ringing alarm, or one that fired in the
      * moment the connection was coming up. Every other live notification already carries
      * the correct, un-mirrored form, so it is left untouched and never reaches the car
      * as a fresh arrival.
@@ -1377,7 +1377,7 @@ class AlarmService : Service() {
 
     /**
      * The tone to actually play. A reminder's own tone may have been picked on another
-     * device, so this is a resolution rather than a parse — see SoundResolver, which
+     * device, so this is a resolution rather than a parse; see SoundResolver, which
      * owns the fallback chain and the rule that it must never end in silence.
      */
     private fun resolveUri(uriStr: String, title: String, kind: String, defaultType: Int): android.net.Uri =
@@ -1649,13 +1649,13 @@ class AlarmService : Service() {
         renotify: Boolean = false,
         appearanceOnly: Boolean = false
     ): android.app.Notification {
-        // The notification never carries audio — we play the chosen sound via
-        // MediaPlayer — so every channel is silent; the channel only controls the
+        // The notification never carries audio (we play the chosen sound via
+        // MediaPlayer) so every channel is silent; the channel only controls the
         // reminder's visual prominence in the shade (see channelFor).
         // When we're about to raise the full-screen surface ourselves, drop to the
         // no-peek alarm channel: the heads-up banner would land on top of the very
         // surface it's advertising. Both channels are silent (we ring via
-        // MediaPlayer), so this changes prominence only — the alarm still sounds and
+        // MediaPlayer), so this changes prominence only: the alarm still sounds and
         // the notification still carries Done/Snooze for after the surface is left.
         val callBusy = isCallDeferred(spec)
         val channel = if (callBusy) CHANNEL_CALL_DEFERRED else channelOverride
@@ -1663,7 +1663,7 @@ class AlarmService : Service() {
         // Tapping the body opens the app on this reminder. This MUST be a direct
         // getActivity: routing it through AlarmReceiver so the receiver could call
         // startActivity is a "notification trampoline", which Android 12+ (targetSdk
-        // >= 31) silently blocks — the receiver ran, so the nav target was stored, but
+        // >= 31) silently blocks; the receiver ran, so the nav target was stored, but
         // the app never came forward and the deep link only landed on the next manual
         // open. MainActivity stores the extra into PendingNavStore itself.
         val contentPending = PendingIntent.getActivity(
@@ -1769,7 +1769,7 @@ class AlarmService : Service() {
             .setAutoCancel(!spec.ongoing)
             .setWhen(posted)
             .setShowWhen(true)
-            // A soft nag is re-posted constantly for reasons that are NOT a nag — the
+            // A soft nag is re-posted constantly for reasons that are NOT a nag: the
             // keep-alive, the foreground-service re-assertion on every sync, style
             // refreshes. On a NORMAL-prominence (IMPORTANCE_HIGH) channel each such
             // re-post would otherwise pop a fresh heads-up banner, so the notification
@@ -1780,7 +1780,7 @@ class AlarmService : Service() {
             // the follow-up is to be noticed again, so it peeks like a new
             // notification instead of only re-sounding under a shade the user never
             // opens. The first fire alerts either way (it's a new post), and alarms
-            // never suppress — they're meant to be relentless.
+            // never suppress: they're meant to be relentless.
             .setOnlyAlertOnce(appearanceOnly || callBusy || (!spec.alarm && !renotify))
             // alertOnce only covers an update to a notification that is still posted.
             // Some bookkeeping paths post one that is gone: a cancel + re-post to move
@@ -1794,7 +1794,7 @@ class AlarmService : Service() {
             // behaviour, since the car decides what to show from alerting too.
             .setSilent(spec.occurrenceId in quietPosted && !renotify && !spec.alarm && !mirrorsToCar(spec))
             // Show full content on the lock screen so the user can see *which*
-            // reminder is firing without unlocking — the alarm must be findable.
+            // reminder is firing without unlocking: the alarm must be findable.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setSortKey(sortKeyFor(spec))
             // For an alarm, tapping the notification body brings up the full-screen
@@ -1808,7 +1808,7 @@ class AlarmService : Service() {
         } else {
             builder.addAction(0, NativeText.text(this, "Done"), donePending)
             builder.addAction(0, NativeText.text(this, "Snooze"), snoozePending)
-            // Escalation alarms also offer De-escalate (stop the alarm, keep nagging —
+            // Escalation alarms also offer De-escalate (stop the alarm, keep nagging:
             // the user-facing label for the silence action).
             if (spec.alarm && spec.canSilence) builder.addAction(0, NativeText.text(this, "De-escalate"), silencePending)
         }
@@ -1850,11 +1850,11 @@ class AlarmService : Service() {
      * Only one tone can sound at a time, and with several alarms ringing at once the
      * question of *which* stopped being academic when a tone became a per-reminder
      * choice. The rule: the tone follows the **newest** ringing alarm, because that is
-     * the event that just happened — the same reason a nag re-stamps its post time to
+     * the event that just happened, the same reason a nag re-stamps its post time to
      * rise back up the shade. On a clear it falls back to the newest of what remains.
      *
      * Compared by tone rather than by occurrence, so two alarms sharing a tone (the
-     * common case — neither overrides anything) don't restart the loop and put an
+     * common case: neither overrides anything) don't restart the loop and put an
      * audible gap in a ring that is supposed to be relentless.
      */
     private fun ringTone(spec: AlarmSpec) {
@@ -1883,7 +1883,7 @@ class AlarmService : Service() {
             if (fallback != chosen && playLooping(fallback)) {
                 continuousAlarm = true
             } else {
-                // Out of options — say so, because from here the only alert is the
+                // Out of options: say so, because from here the only alert is the
                 // vibration below and the full-screen surface.
                 android.util.Log.e("PersistAlarm", "no alarm tone would play; ringing on vibration + screen only")
             }
@@ -1966,10 +1966,10 @@ class AlarmService : Service() {
      * A nag is a fresh appearance, not a silent refresh. Re-stamping `postedAt`
      * floats it back to the top of the shade, and `renotify` lets it peek again, so
      * a follow-up behaves like a new notification rather than a sound coming from a
-     * row buried under everything that has arrived since. Sound alone is missable —
+     * row buried under everything that has arrived since. Sound alone is missable;
      * on mute it is nothing at all.
      *
-     * This is also the only place the nag tone applies — the first fire already
+     * This is also the only place the nag tone applies: the first fire already
      * played `soundUri` in startAlarm, and everything from here on is a follow-up. An
      * unset nag tone falls back to the fire tone, so behavior is unchanged until the
      * user actually picks one.
@@ -2042,7 +2042,7 @@ class AlarmService : Service() {
         ringingSpecs.remove(occurrenceId)
         nagLoops.remove(occurrenceId)
         nm.cancel(notifId(occurrenceId))
-        // Done/Snooze/dismiss for this occurrence — close its full-screen surface too.
+        // Done/Snooze/dismiss for this occurrence; close its full-screen surface too.
         dismissAlarmSurface(occurrenceId)
         AlarmPlugin.cancelAlarm(this, occurrenceId)
         AlarmStore.remove(this, occurrenceId)
@@ -2079,7 +2079,7 @@ class AlarmService : Service() {
         //
         // `lastOrNull`, not `firstOrNull`: the tone follows the NEWEST ringing alarm
         // (see ringTone), so clearing one hands the sound to the newest of what is
-        // left rather than the oldest. Before this it handed it to nobody — the
+        // left rather than the oldest. Before this it handed it to nobody: the
         // `continuousAlarm` flag was still true, so the survivor kept ringing in the
         // cleared alarm's tone, which per-reminder tones turn from invisible into
         // plainly wrong.
@@ -2264,7 +2264,7 @@ class AlarmService : Service() {
         const val ACTION_SNOOZE_LOCAL = "ca.persistent.app.SERVICE_SNOOZE_LOCAL"
         const val EXTRA_SNOOZE_MINUTES = "snoozeMinutes"
         const val DEFAULT_SNOOZE_MINUTES = 10
-        // Don't re-play the same occurrence's sound within this window — de-dups an
+        // Don't re-play the same occurrence's sound within this window: de-dups an
         // on-device alarm and a redundant server push landing near-simultaneously.
         // Longer than the local-alarm-vs-push gap (~1-2 min), shorter than the ~15-min
         // background resync and the 10-min default snooze.
@@ -2288,7 +2288,7 @@ class AlarmService : Service() {
         // Retired channel, kept only so ensureChannels can delete it from existing installs.
         private const val LEGACY_CHANNEL_PEEK = "reminders_peek"
         // How far before the Android Auto connect instant a genuine alert still counts as
-        // having happened "since" it — CarConnection is observed asynchronously, so a fire
+        // having happened "since" it: CarConnection is observed asynchronously, so a fire
         // that starts the process while already projecting can beat the flag by a moment.
         private const val CONNECT_GRACE_MS = 60_000L
         private const val SENTINEL_ID = 4201
@@ -2324,7 +2324,7 @@ class AlarmService : Service() {
 
         /**
          * The ringing alarms themselves, not just their ids, in the order they started
-         * ringing — what AlarmActivity pages through.
+         * ringing: what AlarmActivity pages through.
          *
          * `alarmIds` alone can't answer it: the surface has to draw a title, a body and
          * whether De-escalate applies, and it is a separate process-visible object from
@@ -2333,7 +2333,7 @@ class AlarmService : Service() {
          *
          * Insertion order is deliberate and is the queue's order: oldest ringing first.
          * That differs from the shade and the in-app lists, where newest sits on top
-         * (notification-behavior.md §4a) — those are scanned, this is worked through,
+         * (notification-behavior.md §4a): those are scanned, this is worked through,
          * and a queue that reshuffles under the user's thumb loses their place.
          */
         private val ringingSpecs: MutableMap<String, AlarmSpec> =
@@ -2343,7 +2343,7 @@ class AlarmService : Service() {
         fun ringingAlarms(): List<AlarmSpec> = synchronized(ringingSpecs) { ringingSpecs.values.toList() }
 
         /**
-         * Of the ringing ones, which can be de-escalated back to a soft nag — mirroring
+         * Of the ringing ones, which can be de-escalated back to a soft nag: mirroring
          * the `alarm && canSilence` test the notification's own De-escalate action makes
          * on the live spec, for surfaces that can't reach it.
          *
@@ -2374,7 +2374,7 @@ class AlarmService : Service() {
 
         /**
          * Called by the confirm action: queue the ack and stop the alarm. Deliberately
-         * does NOT launch the app — the WebView posts the queued ack when it next runs.
+         * does NOT launch the app: the WebView posts the queued ack when it next runs.
          */
         fun markDone(context: Context, occurrenceId: String) {
             PendingAckStore.add(context, occurrenceId)
@@ -2389,7 +2389,7 @@ class AlarmService : Service() {
          * Re-post every live notification. Used when Android Auto projection *stops*, so
          * any nag that gained the car extension loses it. No-op when nothing is showing.
          *
-         * Deliberately not the connect path — see [mirrorLiveToCar].
+         * Deliberately not the connect path; see [mirrorLiveToCar].
          */
         fun restyleAll(context: Context) {
             if (activeIds.isNotEmpty()) {
@@ -2406,7 +2406,7 @@ class AlarmService : Service() {
 
         /**
          * Android Auto projection just started. Re-posts only the nags that qualify for
-         * the car right now — a ringing alarm, or one that fired as the connection came
+         * the car right now: a ringing alarm, or one that fired as the connection came
          * up (see `mirrorsToCar`). Everything already on screen stays as it is, so
          * starting the car no longer replays the standing backlog into it as a burst of
          * fresh cards; that list is what the car app's own screen is for.
@@ -2418,7 +2418,7 @@ class AlarmService : Service() {
         }
 
         /**
-         * The user opened Persistent **on the head unit** — mirror the whole standing
+         * The user opened Persistent **on the head unit**: mirror the whole standing
          * backlog into the car, not just what alerted since the connection came up.
          *
          * This is the other half of the connect rule, and it is what makes that rule
@@ -2488,7 +2488,7 @@ class AlarmService : Service() {
          *
          * The stop and the re-arm MUST run in that order inside the service: this
          * used to stopFor() (an async startService) and then store+arm the re-fire
-         * directly — and the stop's clear() would land afterwards, cancelling the
+         * directly, and the stop's clear() would land afterwards, cancelling the
          * just-armed re-fire and deleting its store entry. Every native snooze
          * silently lost its local re-fire (only server push could revive it), and the
          * emptied store made handledLocally() wave a duplicate fire/escalate push
@@ -2531,7 +2531,7 @@ class AlarmService : Service() {
 
         /**
          * Re-post any overdue soft nag whose notification isn't currently showing,
-         * silently (see [ensureNags]) — the durable keep-alive that restores a nag the
+         * silently (see [ensureNags]): the durable keep-alive that restores a nag the
          * OS removed when it killed the process/foreground service. Reads the persisted
          * [AlarmStore] so it works offline and from a cold start; only starts the
          * service when there's actually something overdue to (re)show, so it never

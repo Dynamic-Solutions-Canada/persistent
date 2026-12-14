@@ -20,7 +20,7 @@ import android.util.Log
  * Hence four steps, each strictly more likely to work than the last:
  *
  *  1. the URI, if this device can open it;
- *  2. a tone with the same **title** in the device's own ringtone banks — which is
+ *  2. a tone with the same **title** in the device's own ringtone banks, which is
  *     what makes a stock tone ("Argon", "Oxygen") survive the trip between phones;
  *  3. the device's own chosen tone for this kind (`AlarmStore`), i.e. what the
  *     reminder was overriding;
@@ -59,7 +59,7 @@ object SoundResolver {
         }
 
         // What the reminder was overriding. Only worth trying when the caller was
-        // resolving an override in the first place — otherwise this IS the device
+        // resolving an override in the first place; otherwise this IS the device
         // tone, and it just failed to open.
         val deviceUri = AlarmStore.soundUri(context, kind)
         if (deviceUri.isNotEmpty() && deviceUri != uri && canOpen(context, deviceUri)) {
@@ -73,7 +73,7 @@ object SoundResolver {
 
     /**
      * Can this process actually read the tone? Asked by opening it, because that is
-     * the same thing MediaPlayer is about to do — a URI can be well-formed, and its
+     * the same thing MediaPlayer is about to do: a URI can be well-formed, and its
      * provider present, and the read still be refused (no persisted grant) or the
      * media gone. Nothing is taken from the descriptor; opening it is the test.
      */

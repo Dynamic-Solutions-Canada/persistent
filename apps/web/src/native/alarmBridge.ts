@@ -17,7 +17,7 @@ import type {
 } from '@persistent/shared'
 
 export interface ScheduledAlarm {
-  /** Occurrence id — the alarm's stable key and what we ack against. */
+  /** Occurrence id: the alarm's stable key and what we ack against. */
   occurrenceId: string
   /** Epoch milliseconds when the alarm should fire. */
   fireAtMs: number
@@ -35,7 +35,7 @@ export interface ScheduledAlarm {
   soundUri: string
   /**
    * The title `soundUri` was picked under, so the device can find the tone by name
-   * when the URI means nothing to it — a reminder's own tone was picked on whichever
+   * when the URI means nothing to it; a reminder's own tone was picked on whichever
    * device the user set it from, and `content://media/…` ids don't travel. Empty for
    * a tone picked on this device, where the URI is authoritative.
    */
@@ -52,7 +52,7 @@ export interface ScheduledAlarm {
   /** Parent reminder id, so tapping the notification opens its reading dialog. */
   reminderId: string
   /**
-   * This alarm is an escalation that can be silenced — stop the alarm but keep the
+   * This alarm is an escalation that can be silenced; stop the alarm but keep the
    * reminder nagging. Shows a "Silence" action; false for inherent ALARM reminders
    * (no softer nag to fall back to).
    */
@@ -95,7 +95,7 @@ export interface AlarmPluginPlugin {
   setAppearance(options: { appearance: NativeAppearance }): Promise<void>
   scheduleAll(options: { alarms: ScheduledAlarm[] }): Promise<void>
   /**
-   * Hand over the readable agenda — the wider set the device may *list* (a week of
+   * Hand over the readable agenda: the wider set the device may *list* (a week of
    * firings, plus notes) without arming any of it.
    *
    * Deliberately its own call rather than a second field on `scheduleAll`: that one
@@ -235,8 +235,8 @@ export const AlarmPlugin = registerPlugin<AlarmPluginPlugin>('AlarmPlugin')
  * Open the system ringtone picker and return the tone, or null when the user
  * cancelled or the picker isn't there (the web, an older native build).
  *
- * Normalized here so both callers — Settings picking a device tone and the editor
- * picking a reminder's — agree on what a non-answer means: nothing changes. An
+ * Normalized here so both callers (Settings picking a device tone and the editor
+ * picking a reminder's) agree on what a non-answer means: nothing changes. An
  * empty uri is *not* one of those; it is the picker's own "Default" row, a real
  * choice meaning "the system tone for this kind".
  */
@@ -320,7 +320,7 @@ export function canUseGoogleSignIn(): boolean {
  * Whether this build can install an APK itself.
  *
  * The Android app ships in two flavors that load this *same* hosted web bundle,
- * so the update UI can't be compiled out — it has to ask at runtime. Only the
+ * so the update UI can't be compiled out: it has to ask at runtime. Only the
  * `direct` (sideloaded) flavor registers the native `Update` plugin; the Play
  * flavor deliberately omits it, because Play forbids an app it distributes from
  * updating itself. Gate every updater surface on this.

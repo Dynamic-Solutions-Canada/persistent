@@ -101,7 +101,7 @@ const envSchema = z.object({
   // App-store review access: one designated account may sign in with this fixed
   // code, because a reviewer cannot receive an emailed one-time code. Both must be
   // set for the path to exist; see lib/review-access.ts. The code is a shared
-  // secret typed into a Play Console form — keep it long and rotate it after a
+  // secret typed into a Play Console form: keep it long and rotate it after a
   // review. A short value is rejected at boot rather than silently accepted.
   // `blankToUndefined` matters here: compose.server.yml passes `${VAR:-}`, so an
   // unconfigured deployment supplies an empty string rather than nothing. Without
@@ -153,7 +153,7 @@ const envSchema = z.object({
  * Every variable this app reads. Exported so a test can assert the deployment
  * actually supplies them: compose.server.yml enumerates the container's
  * environment, so a key added here but not there is silently undefined in
- * production — which is how GOOGLE_WEB_CLIENT_ID came to work only by accident,
+ * production, which is how GOOGLE_WEB_CLIENT_ID came to work only by accident,
  * via a .env baked into the image. See env.test.ts.
  */
 export const envKeys = Object.keys(envSchema.shape)

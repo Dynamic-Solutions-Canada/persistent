@@ -17,8 +17,8 @@ import androidx.car.app.model.Template
  * **Done is deliberately one screen in from the list.** The phone's shade action asks
  * for a second confirming tap because a notification can be brushed in a pocket; a car
  * screen can't be, but a stray touch on a moving list still can. Reaching a reminder's
- * own screen first is the same guard by a different route — two intentional taps before
- * anything is marked complete — so this offers Done outright rather than repeating the
+ * own screen first is the same guard by a different route (two intentional taps before
+ * anything is marked complete) so this offers Done outright rather than repeating the
  * confirm dance on a surface where reading takes attention off the road.
  *
  * Actions are offered only for a firing that has actually happened

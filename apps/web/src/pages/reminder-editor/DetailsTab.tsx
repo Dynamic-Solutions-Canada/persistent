@@ -6,7 +6,7 @@ import {
  * Details tab: title, the reminder's type, and then the body that type calls for.
  *
  * Type sits above the body because it *chooses* it: for a checklist the item rows
- * replace the free-text textarea outright (the list is the description — see
+ * replace the free-text textarea outright (the list is the description; see
  * `toInput`, which saves no separate details for a TODO), while medication keeps
  * the textarea and adds its dose rows beneath.
  *
@@ -59,11 +59,11 @@ export function DetailsTab({
 }: {
   form: FormState
   set: <K extends keyof FormState>(key: K, value: FormState[K]) => void
-  /** Only a new reminder opens with the title focused — see the header note. */
+  /** Only a new reminder opens with the title focused; see the header note. */
   autoFocusTitle: boolean
   /** Ticks from the reminder's current firing, if it has one. */
   todoCheckedItemIds?: readonly string[]
-  /** Tick one item on that firing — absent when there is no firing to tick. */
+  /** Tick one item on that firing; absent when there is no firing to tick. */
   onToggleTodo?: (itemId: string, checked: boolean) => void
   onTypeChange: (type: ReminderType) => void
   /**

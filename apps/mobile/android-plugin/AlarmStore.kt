@@ -115,7 +115,7 @@ object AlarmStore {
     fun apiBaseUrl(context: Context): String = prefs(context).getString(KEY_API_BASE_URL, "") ?: ""
 
     /**
-     * The session Cookie header the WebView captured for the background worker — its
+     * The session Cookie header the WebView captured for the background worker: its
      * process has no WebView, so CookieManager is empty there and it can't read the
      * (HttpOnly) cookie itself. "" if never captured. See AlarmPlugin.setSyncConfig.
      */
@@ -236,7 +236,7 @@ object AlarmStore {
 
     // --- Sound de-dup ---------------------------------------------------------
     // When did each occurrence last actually play its sound (epoch ms). Used to
-    // debounce a near-simultaneous second alert for the SAME occurrence — e.g. the
+    // debounce a near-simultaneous second alert for the SAME occurrence, e.g. the
     // on-device alarm plus a redundant server fire/escalate push (which falls back to
     // the default tone). Durable so it survives the process being killed between the
     // two triggers. Pruned to keep it small.

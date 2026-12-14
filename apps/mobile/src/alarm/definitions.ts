@@ -7,7 +7,7 @@
  */
 
 export interface ScheduledAlarm {
-  /** Occurrence id — the alarm's stable key and what we ack against. */
+  /** Occurrence id: the alarm's stable key and what we ack against. */
   occurrenceId: string
   /** Epoch milliseconds when the alarm should fire. */
   fireAtMs: number

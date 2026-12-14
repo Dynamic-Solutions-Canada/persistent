@@ -1,13 +1,13 @@
 /**
  * A fixed sign-in code for one designated app-store review account.
  *
- * Sign-in here is passwordless — a one-time code emailed to the user, Google, or a
+ * Sign-in here is passwordless: a one-time code emailed to the user, Google, or a
  * passkey. An app-store reviewer has none of those: they cannot read the mailbox,
  * and Google Play's "App access" form expects credentials that simply work. Demo
  * mode is not an option either, because it returns the code for *every* address
  * and `demoMode` is hard-disabled in production for exactly that reason.
  *
- * So one account — and only that account — may sign in with a static code from the
+ * So one account (and only that account) may sign in with a static code from the
  * environment. Both vars must be set for the path to exist at all; unset (the
  * default, including every dev machine) and this module always returns false.
  *

@@ -1,6 +1,6 @@
 /**
  * Public account-deletion instructions. Reachable at /delete-account WITHOUT
- * signing in — Google Play requires a deletion URL that resolves for a
+ * signing in: Google Play requires a deletion URL that resolves for a
  * logged-out visitor (they check it), so App.tsx routes this ahead of the auth
  * gate exactly like /privacy.
  *
