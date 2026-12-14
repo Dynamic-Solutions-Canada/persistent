@@ -1,0 +1,2 @@
+- During a call, or while another app records a voice note, your reminders now stay put in the notification shade instead of disappearing and coming back. Only alarms wait quietly until the call ends.
+- An alarm no longer rings with nothing on screen when Persistent can't show notifications or appear over other apps. It waits until you open Persistent, then rings with its Done and Snooze screen.

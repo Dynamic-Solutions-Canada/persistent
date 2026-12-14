@@ -1,0 +1,2 @@
+- Durante una llamada, o mientras otra app graba una nota de voz, tus recordatorios ahora se quedan en su sitio en el panel de notificaciones en lugar de desaparecer y volver. Solo las alarmas esperan en silencio hasta que termina la llamada.
+- Una alarma ya no suena sin nada en pantalla cuando Persistent no puede mostrar notificaciones ni aparecer sobre otras apps. Espera a que abras Persistent y entonces suena con su pantalla de Hecho y Posponer.

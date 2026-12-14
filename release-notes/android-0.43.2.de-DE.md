@@ -1,0 +1,2 @@
+- Während eines Anrufs oder wenn eine andere App eine Sprachnachricht aufnimmt, bleiben deine Erinnerungen jetzt an ihrem Platz in der Benachrichtigungsleiste, statt zu verschwinden und wiederzukommen. Nur Alarme warten still, bis der Anruf endet.
+- Ein Alarm klingelt nicht mehr ohne Anzeige, wenn Persistent keine Benachrichtigungen zeigen und nicht über anderen Apps erscheinen darf. Er wartet, bis du Persistent öffnest, und klingelt dann mit seinem Bildschirm für Erledigt und Zurückstellen.

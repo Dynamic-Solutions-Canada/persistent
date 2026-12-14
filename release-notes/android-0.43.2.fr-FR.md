@@ -1,0 +1,2 @@
+- Pendant un appel, ou quand une autre app enregistre un message vocal, vos rappels restent désormais à leur place dans le volet des notifications au lieu de disparaître puis de revenir. Seules les alarmes attendent en silence la fin de l’appel.
+- Une alarme ne sonne plus sans rien à l’écran quand Persistent ne peut ni afficher de notifications ni apparaître par-dessus les autres apps. Elle attend que vous ouvriez Persistent, puis sonne avec son écran Terminé et Reporter.

@@ -1,0 +1,2 @@
+- Durante uma chamada, ou enquanto outro app grava uma mensagem de voz, seus lembretes agora ficam no lugar na aba de notificações em vez de sumir e voltar. Só os alarmes esperam em silêncio até a chamada terminar.
+- Um alarme não toca mais sem nada na tela quando o Persistent não pode mostrar notificações nem aparecer sobre outros apps. Ele espera você abrir o Persistent e então toca com sua tela de Concluído e Adiar.
