@@ -13,7 +13,7 @@ import Link from '@mui/joy/Link'
 // Also the contact address on the Play listing — Google verifies it routes.
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
-const LAST_UPDATED = '12 December 2026'
+const LAST_UPDATED = '14 December 2026'
 
 function Section({
   title,
@@ -83,12 +83,13 @@ export function PrivacyPage() {
           <Typography level="body-sm">
             <strong>Devices.</strong> An FCM push token and device identifier
             for each Android device where you enable notifications, so alarms
-            can reach that device. We store the device&apos;s notification
-            language preference with that registration so server-sent
-            notification wording uses the selected language. Interface language
-            and regional formatting preferences are also saved locally on each
-            device for offline use. Choosing a language does not translate the
-            reminder text you enter.
+            can reach that device. Each registration belongs to the sign-in that
+            made it, and signing out of that device deletes it. We store the
+            device&apos;s notification language preference with that
+            registration so server-sent notification wording uses the selected
+            language. Interface language and regional formatting preferences are
+            also saved locally on each device for offline use. Choosing a
+            language does not translate the reminder text you enter.
           </Typography>
           <Typography level="body-sm">
             <strong>Sessions.</strong> A hashed session secret and the browser
@@ -125,8 +126,9 @@ export function PrivacyPage() {
           <Typography level="body-sm">
             <strong>Google Firebase Cloud Messaging</strong> delivers
             notifications to Android devices. The notification payload includes
-            the reminder&apos;s title and text. Browsers do not receive
-            notifications.
+            the reminder&apos;s title and text, and your account&apos;s internal
+            identifier so that a device signed in to a different account ignores
+            it. Browsers do not receive notifications.
           </Typography>
           <Typography level="body-sm">
             <strong>Cloudflare</strong> sends our email: your sign-in codes,
