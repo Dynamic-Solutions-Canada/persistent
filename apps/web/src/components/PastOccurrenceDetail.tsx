@@ -7,7 +7,6 @@ import Button from '@mui/joy/Button'
 import Typography from '@mui/joy/Typography'
 import type { Occurrence } from '@persistent/shared'
 import { useUndoDoneOccurrence } from '../data/occurrences.js'
-import { useAuth } from '../auth/useAuth.js'
 import { useSettings } from '../settings/useSettings.js'
 import { formatWhen } from '../lib/datetime.js'
 import { reminderPreviewBody } from '../lib/reminderPreview.js'
@@ -27,7 +26,6 @@ export function PastOccurrenceDetail({
   useTranslation()
   const undo = useUndoDoneOccurrence()
   const { timeFormat } = useSettings()
-  const { user } = useAuth()
   const body = reminderPreviewBody(occurrence.reminder)
   return (
     // Gap rather than margin spacing, which would reset the heading's outdent.
@@ -37,11 +35,7 @@ export function PastOccurrenceDetail({
       <Box sx={readingHeadingOutdent}>
         <SectionHeading
           title={occurrence.reminder.title}
-          subtitle={formatWhen(
-            occurrence.scheduledFor,
-            timeFormat,
-            user?.timeZone,
-          )}
+          subtitle={formatWhen(occurrence.scheduledFor, timeFormat)}
         />
       </Box>
       <StatusChip status={occurrence.status} />

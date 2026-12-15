@@ -27,7 +27,7 @@ The obvious build (native XAML lists over the REST API) was rejected. Hosting th
 - **No duplicated contract.** No hand-maintained C# mirrors of `@persistent/shared` to drift from the server.
 - **No second implementation of the done/silence/snooze rules.** [`notification-behavior.md`](notification-behavior.md) requires every surface to converge on the same outcome; a surface that _is_ the web client cannot diverge from it.
 - **Sign-in for free, including passkeys.** WebView2 is Chromium and exposes `navigator.credentials`, so Windows Hello works, unlike the Android WebView, which has none and forced a native `PasskeyPlugin` (see [`auth-architecture.md`](auth-architecture.md)).
-- **The right time zone by construction.** The page reports `Intl.DateTimeFormat().resolvedOptions().timeZone`. A native client would have sent `TimeZoneInfo.Local.Id` (a Windows id like `"Eastern Standard Time"`) and `verify-code` accepts any string up to 64 chars, so that would have been stored on the `User` and then silently broken **every** schedule the user owns: `expandSchedule` returns `[]` for an unparseable zone, so nothing would materialize, on any device.
+- **The right time zone by construction.** The page reports `Intl.DateTimeFormat().resolvedOptions().timeZone`. A native client would have sent `TimeZoneInfo.Local.Id` (a Windows id like `"Eastern Standard Time"`), which would have silently broken **every** schedule the user owns: `expandSchedule` returns `[]` for an unparseable zone, so nothing would materialize, on any device. The server now refuses such a zone (`packages/shared/src/time-zone.ts`): sign-in drops it, and a settings change is rejected.
 
 The cost is that the host is coupled to the web bundle's behavior, which is what the bridge below is for.
 

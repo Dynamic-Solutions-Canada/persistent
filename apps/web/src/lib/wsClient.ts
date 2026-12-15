@@ -30,6 +30,11 @@ function handleEvent(event: WsEvent): void {
     case 'announcement.viewed':
       void queryClient.invalidateQueries({ queryKey: queryKeys.announcements })
       break
+    case 'account.changed':
+      // The profile holds the account's time zone, which every schedule on
+      // this device is read in, so a change made elsewhere must arrive here.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.auth })
+      break
     case 'occurrence.fired':
     case 'occurrence.changed':
       void queryClient.invalidateQueries({

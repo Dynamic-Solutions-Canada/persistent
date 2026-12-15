@@ -1,5 +1,4 @@
 /** Explicit account email language, separate from the device's interface language. */
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import FormControl from '@mui/joy/FormControl'
 import FormLabel from '@mui/joy/FormLabel'
@@ -7,39 +6,23 @@ import FormHelperText from '@mui/joy/FormHelperText'
 import Select from '@mui/joy/Select'
 import Option from '@mui/joy/Option'
 import { localeNames, supportedLocales } from '@persistent/shared'
-import { extractErrorMessage } from './errorMessage.js'
 import { useAuth } from '../auth/useAuth.js'
-import { apiFetch } from '../lib/apiClient.js'
-import { notify } from '../lib/toast.js'
+import { useSaveAccountPreferences } from '../data/accountPreferences.js'
 import { tr } from './i18n.js'
 
 export function EmailLanguageSelect() {
   useTranslation()
-  const { user, offline, refreshSession } = useAuth()
-  const [busy, setBusy] = useState(false)
+  const { user, offline } = useAuth()
+  const { busy, save } = useSaveAccountPreferences()
   return (
     <FormControl>
       <FormLabel>{tr('Email language')}</FormLabel>
       <Select
         value={user?.emailLanguage ?? 'en-US'}
         disabled={offline || busy}
-        onChange={async (_event, emailLanguage) => {
+        onChange={(_event, emailLanguage) => {
           if (!emailLanguage) return
-          setBusy(true)
-          try {
-            await apiFetch('/api/auth/preferences', {
-              method: 'PATCH',
-              body: JSON.stringify({ emailLanguage }),
-            })
-            await refreshSession()
-          } catch (error) {
-            notify(
-              extractErrorMessage(error, tr('Could not save email language.')),
-              'danger',
-            )
-          } finally {
-            setBusy(false)
-          }
+          void save({ emailLanguage }, tr('Could not save email language.'))
         }}
       >
         {supportedLocales.map((locale) => (

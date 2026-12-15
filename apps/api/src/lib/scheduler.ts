@@ -28,7 +28,7 @@ import type { PushPayload, Schedule } from '@persistent/shared'
 import { isTimeless } from '@persistent/shared'
 import { prisma } from './prisma.js'
 import { describeError, logger } from './logger.js'
-import { expandSchedule } from './schedule-expand.js'
+import { expandScheduleFirings } from './schedule-expand.js'
 import {
   notificationTitle,
   notificationBody,
@@ -155,11 +155,27 @@ export async function ensureUnscheduledFiring(
   })
 }
 
-/** Expand a single reminder's schedule into occurrence rows for the rolling window. */
+/**
+ * Expand a single reminder's schedule into occurrence rows for the rolling window.
+ *
+ * Each row records its clock slot, unique per reminder beside its instant, so a
+ * date and time that already has a firing never gets another one, even when
+ * the account's zone has moved and the same clock time is now a different
+ * instant (`lib/account-time-zone.ts`).
+ *
+ * `backfillOneShot` (on by default) lets a one-time reminder whose time has just
+ * passed still materialize, so it fires at once. It belongs to the moment the
+ * user saves a reminder; the background cycle and a zone move turn it off, so a
+ * time that has passed is not fired by them (`materializeAll`).
+ *
+ * Stores nothing when the owner's zone is no longer `timeZone`: the zone moved
+ * after the caller read it, and that move expands the owner's reminders itself.
+ */
 export async function materializeReminder(
   reminder: Reminder,
   timeZone: string,
   now = new Date(),
+  { backfillOneShot = true }: { backfillOneShot?: boolean } = {},
 ): Promise<void> {
   if (!reminder.active) return
   const schedule = reminder.schedule as unknown as Schedule
@@ -176,10 +192,10 @@ export async function materializeReminder(
   // Repeating reminders keep `from = now` so today's already-passed times aren't
   // retroactively fired.
   const from =
-    schedule.kind === 'once'
+    schedule.kind === 'once' && backfillOneShot
       ? new Date(now.getTime() - MATERIALIZE_WINDOW_MS)
       : now
-  const instants = expandSchedule({
+  const firings = expandScheduleFirings({
     schedule,
     startDate: reminder.startDate,
     endDate: reminder.endDate,
@@ -187,17 +203,37 @@ export async function materializeReminder(
     from,
     to: new Date(now.getTime() + MATERIALIZE_WINDOW_MS),
   })
-  if (instants.length === 0) return
-  await prisma.reminderOccurrence.createMany({
-    data: instants.map((scheduledFor) => ({
-      reminderId: reminder.id,
-      userId: reminder.userId,
-      scheduledFor,
-    })),
-    skipDuplicates: true,
+  if (firings.length === 0) return
+
+  await prisma.$transaction(async (transaction) => {
+    // Hold the owner's zone while storing, so a zone move either waits and then
+    // replaces these rows, or has already happened and is seen here. Without it,
+    // old-zone rows could land after the move and hold the new zone's slots.
+    const [owner] = await transaction.$queryRaw<Array<{ timeZone: string }>>`
+      SELECT "timeZone" FROM "User" WHERE id = ${reminder.userId} FOR SHARE
+    `
+    if (owner?.timeZone !== timeZone) return
+
+    // Skipping duplicates covers both unique keys: the instant and the slot.
+    await transaction.reminderOccurrence.createMany({
+      data: firings.map((firing) => ({
+        reminderId: reminder.id,
+        userId: reminder.userId,
+        scheduledFor: firing.at,
+        localSlot: firing.slot,
+      })),
+      skipDuplicates: true,
+    })
   })
 }
 
+/**
+ * The background cycle: keep every active reminder's next two days expanded. It
+ * never back-fills a one-time reminder whose time has passed. Saving the
+ * reminder already did that, and doing it here would fire a time that a zone
+ * move deliberately skipped (`lib/account-time-zone.ts`). A one-time reminder
+ * enters this window two days ahead, so only an outage that long could miss it.
+ */
 async function materializeAll(): Promise<void> {
   const reminders = await prisma.reminder.findMany({
     where: { active: true },
@@ -205,7 +241,9 @@ async function materializeAll(): Promise<void> {
   })
   const now = new Date()
   for (const reminder of reminders) {
-    await materializeReminder(reminder, reminder.user.timeZone, now)
+    await materializeReminder(reminder, reminder.user.timeZone, now, {
+      backfillOneShot: false,
+    })
   }
 }
 

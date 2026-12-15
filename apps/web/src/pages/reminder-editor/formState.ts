@@ -120,11 +120,19 @@ export function defaultKindForType(type: ReminderType): ScheduleKind {
  * A blank form. `note` starts it as a note (When "never"), for the note editor;
  * everything else still defaults so the form stays one shape for both.
  * `confirmDone` is the account's default for new reminders (Settings > Account).
+ * `timeZone` is the account's: the default date and time are "now" on its clock,
+ * which is the clock the schedule will be read on.
  */
 export function emptyForm({
   note = false,
   confirmDone = true,
-}: { note?: boolean; confirmDone?: boolean } = {}): FormState {
+  timeZone,
+}: {
+  note?: boolean
+  confirmDone?: boolean
+  timeZone?: string
+} = {}): FormState {
+  const now = new Date()
   return {
     title: '',
     details: '',
@@ -135,7 +143,7 @@ export function emptyForm({
     // not "remind me at a time". Picking Schedule reveals the date/time controls.
     when: note ? 'never' : 'now',
     kind: defaultKindForType('NONE'),
-    timesOfDay: [localTimeOfDay()],
+    timesOfDay: [localTimeOfDay(now, timeZone)],
     daysOfWeek: [1, 2, 3, 4, 5],
     // The 1st is the day people mean by "monthly" far more often than any other.
     daysOfMonth: [1],
@@ -156,7 +164,7 @@ export function emptyForm({
     escalateEmail: '',
     escalateEmailMessage: '',
     escalateEmailAfterMinutes: '60',
-    startDate: localCalendarDate(),
+    startDate: localCalendarDate(now, timeZone),
     endDate: '',
     active: true,
   }
@@ -303,7 +311,11 @@ export function canEscalate(form: FormState): boolean {
   return effectivePersistence(form) !== 'ALARM' && form.when === 'scheduled'
 }
 
-export function toInput(form: FormState): ReminderInput {
+/**
+ * The request body the form saves as. `timeZone` is the account's, used only to
+ * date an unscheduled reminder's record of when it was made.
+ */
+export function toInput(form: FormState, timeZone?: string): ReminderInput {
   // Only the chosen type's own fields are saved; a checklist typed and then
   // switched away from is dropped rather than shipped as dead weight in typeData.
   const typeData: Record<string, unknown> =
@@ -330,7 +342,8 @@ export function toInput(form: FormState): ReminderInput {
   // moment. Resolved here (at submit) rather than at form init so it reflects when
   // the user actually created it, and once for both fields so the date and time
   // can't straddle midnight.
-  const immediate = form.when === 'now' ? immediateSchedule() : null
+  const immediate =
+    form.when === 'now' ? immediateSchedule(new Date(), timeZone) : null
   const isNote = form.when === 'never'
 
   // A note never fires and an undated reminder has no deadline to miss, so neither
@@ -391,7 +404,11 @@ export function toInput(form: FormState): ReminderInput {
   }
 }
 
-export function fromReminder(reminder: Reminder): FormState {
+/**
+ * The form for an existing reminder. `timeZone` is the account's, which a
+ * schedule without times of its own takes its default time from.
+ */
+export function fromReminder(reminder: Reminder, timeZone?: string): FormState {
   const schedule = reminder.schedule
   const data = reminder.typeData as {
     medications?: { name?: string; unit?: string; quantity?: number }[]
@@ -438,7 +455,7 @@ export function fromReminder(reminder: Reminder): FormState {
     kind: editorKind(schedule.kind, reminder.type),
     timesOfDay: schedule.timesOfDay.length
       ? schedule.timesOfDay
-      : [localTimeOfDay()],
+      : [localTimeOfDay(new Date(), timeZone)],
     daysOfWeek: schedule.daysOfWeek ?? [1, 2, 3, 4, 5],
     daysOfMonth: schedule.daysOfMonth?.length ? schedule.daysOfMonth : [1],
     lastDayOfMonth: schedule.lastDayOfMonth ?? false,

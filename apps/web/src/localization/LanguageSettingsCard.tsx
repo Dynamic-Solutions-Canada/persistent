@@ -7,7 +7,6 @@ import Select from '@mui/joy/Select'
 import Option from '@mui/joy/Option'
 import { localeNames, supportedLocales, type Locale } from '@persistent/shared'
 import { useTranslation, Trans } from 'react-i18next'
-import { useAuth } from '../auth/useAuth.js'
 import { formatDateTime } from '../lib/datetime.js'
 import { useSettings } from '../settings/useSettings.js'
 import { LanguageSelect } from './LanguageSelect.js'
@@ -15,7 +14,6 @@ import { tr } from './i18n.js'
 
 export function LanguageSettingsCard() {
   useTranslation()
-  const { user } = useAuth()
   const {
     formattingLocaleOverride,
     formattingLocale,
@@ -65,15 +63,11 @@ export function LanguageSettingsCard() {
         <Trans
           i18nKey={'Example: <v0/>'}
           components={{
-            v0: <>{formatDateTime(new Date(), timeFormat, user?.timeZone)}</>,
+            v0: <>{formatDateTime(new Date(), timeFormat)}</>,
           }}
         />
       </Typography>
-      <Typography level="body-xs">
-        {tr(
-          'These choices apply to this device. Regional formatting, time format, and your account time zone are separate.',
-        )}
-      </Typography>
+      <Typography level="body-xs">{tr('settings.appearance-scope')}</Typography>
     </Card>
   )
 }

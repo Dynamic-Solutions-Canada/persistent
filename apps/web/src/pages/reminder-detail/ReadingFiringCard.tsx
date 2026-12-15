@@ -54,9 +54,7 @@ export function ReadingFiringCard({
   // Same treatment as the list card, from the same helper: only an escalation
   // shouts, and "Due" is used only where it's honest.
   const snoozedUntil = (firing: Occurrence) =>
-    firing.snoozedUntil
-      ? formatWhen(firing.snoozedUntil, timeFormat, access.timeZone)
-      : ''
+    firing.snoozedUntil ? formatWhen(firing.snoozedUntil, timeFormat) : ''
   const { orphaned, color, variant, doneLabel } = firingTone(
     reminder,
     occurrence,
@@ -97,7 +95,6 @@ export function ReadingFiringCard({
               unscheduled: isUnscheduledFiring(reminder),
             },
             timeFormat,
-            access.timeZone,
           )}
           note={
             occurrence.status === 'SNOOZED' &&

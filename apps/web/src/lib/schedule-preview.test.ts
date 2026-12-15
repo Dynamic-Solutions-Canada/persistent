@@ -143,3 +143,49 @@ test('a firing years away previews with its full date', () => {
   )
   assert.match(summary ?? '', /2028/)
 })
+
+// GitHub issue #57: a Lagos account opened on a phone in Toronto. The schedule's
+// clock times are Lagos time whatever zone the device (or this test) runs in.
+test('the next firing is worked out in the account zone, not the device zone', () => {
+  const now = new Date('2026-12-14T07:45:00Z') // 8:45 AM Lagos, 2:45 AM Toronto
+  const at236 = input({
+    kind: 'once',
+    timesOfDay: ['14:36'],
+    startDate: '2026-12-14',
+  })
+  assert.equal(
+    nextFire(at236, now, 'Africa/Lagos')?.toISOString(),
+    '2026-12-14T13:36:00.000Z',
+  )
+  assert.equal(
+    nextFire(at236, now, 'America/Toronto')?.toISOString(),
+    '2026-12-14T19:36:00.000Z',
+  )
+})
+
+test("the account zone's today decides which day comes next", () => {
+  // 6:45 PM Dec 14 in Toronto is already 12:45 AM Dec 15 in Lagos.
+  const now = new Date('2026-12-14T23:45:00Z')
+  const daily = input({
+    kind: 'daily',
+    timesOfDay: ['00:30'],
+    startDate: '2026-12-01',
+  })
+  // Lagos has passed its 12:30 AM on Dec 15, so the next is Dec 16 Lagos time.
+  assert.equal(
+    nextFire(daily, now, 'Africa/Lagos')?.toISOString(),
+    '2026-12-15T23:30:00.000Z',
+  )
+})
+
+test('a one-shot just passed in the account zone fires right away', () => {
+  const now = new Date('2026-12-14T14:00:00Z')
+  const at236 = input({
+    kind: 'once',
+    timesOfDay: ['14:36'],
+    startDate: '2026-12-14',
+  })
+  // 2:36 PM Lagos was 24 minutes ago; 2:36 PM Toronto is still ahead.
+  assert.equal(firesRightAway(at236, now, 'Africa/Lagos'), true)
+  assert.equal(firesRightAway(at236, now, 'America/Toronto'), false)
+})

@@ -1,10 +1,10 @@
 /**
- * The first card on Settings > Account: who is signed in, the account's time
- * zone, Shared with me, sign-out, email language and the new-reminder Done
- * confirmation default. Passkeys, the data download
- * and deletion follow it as their own cards (`pages/settings/AccountPage.tsx`).
+ * The first card on Settings > Account: who is signed in, Shared with me,
+ * sign-out, email language and the new-reminder Done confirmation default. The
+ * time zone, passkeys, the data download and deletion follow it as their own
+ * cards (`pages/settings/AccountPage.tsx`).
  */
-import { useTranslation, Trans } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import { Link as RouterLink } from 'react-router-dom'
 import Card from '@mui/joy/Card'
@@ -25,12 +25,6 @@ export function AccountSettingsCard() {
     <Card variant="outlined">
       <Stack spacing={1.5}>
         <Typography level="title-sm">{user?.email}</Typography>
-        <Typography level="body-xs">
-          <Trans
-            i18nKey={'Time zone: <v0/>'}
-            components={{ v0: <>{user?.timeZone}</> }}
-          />
-        </Typography>
         <Link component={RouterLink} to={SHARED_WITH_ME_PATH}>
           {tr('Shared with me')}
         </Link>

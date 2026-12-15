@@ -72,6 +72,7 @@ import { claimShareInvitations } from '../lib/share-invitations.js'
 import { claimPendingAssignments } from '../lib/assignments.js'
 import { initialAdminGrant } from '../lib/admin-access.js'
 import { broadcast } from '../lib/realtime.js'
+import { changeAccountTimeZone } from '../lib/account-time-zone.js'
 import {
   accountExportFileName,
   buildAccountExport,
@@ -124,10 +125,12 @@ authRouter.post('/verify-code', async (request, response) => {
   const ok = isReviewLogin(email, code) || (await verifyEmailCode(email, code))
   if (!ok) throw badRequest('That code is invalid or expired.')
 
+  // The device's zone only seeds a new account. Signing in elsewhere never moves
+  // an existing account's zone: that would shift every schedule it owns to a
+  // different clock without asking (Settings > Account changes it).
   const user = await prisma.user.upsert({
     where: { email },
     update: {
-      ...(timeZone ? { timeZone } : {}),
       ...(displayName ? { displayName } : {}),
     },
     create: {
@@ -183,8 +186,8 @@ authRouter.post('/google', async (request, response) => {
 
   const user = await prisma.user.upsert({
     where: { email: payload.email },
+    // As with email codes, the device's zone only seeds a new account.
     update: {
-      ...(parsed.data.timeZone ? { timeZone: parsed.data.timeZone } : {}),
       ...(payload.name ? { displayName: payload.name } : {}),
     },
     create: {
@@ -234,9 +237,8 @@ authRouter.post('/apple', async (request, response) => {
     .join(' ')
   const user = await prisma.user.upsert({
     where: { email: identity.email },
-    update: {
-      ...(parsed.data.timeZone ? { timeZone: parsed.data.timeZone } : {}),
-    },
+    // As with email codes, the device's zone only seeds a new account.
+    update: {},
     create: {
       email: identity.email,
       isAdmin: initialAdminGrant(identity.email),
@@ -330,19 +332,25 @@ authRouter.patch('/preferences', async (request, response) => {
   const userId = requireUserId(request)
   const parsed = accountPreferencesInputSchema.safeParse(request.body)
   if (!parsed.success) {
-    // The language is the one field a person can get wrong; anything else is a
-    // malformed request from a broken client, so it gets the generic text.
-    const language = parsed.error.issues.some(
-      (issue) => issue.path[0] === 'emailLanguage',
-    )
-    throw badRequest(
-      language ? 'Choose a supported email language.' : 'Request failed.',
-    )
+    // The language and the zone are the fields a person picks; anything else
+    // is a malformed request from a broken client, so it gets the generic text.
+    const field = (name: string) =>
+      parsed.error.issues.some((issue) => issue.path[0] === name)
+    if (field('emailLanguage'))
+      throw badRequest('Choose a supported email language.')
+    if (field('timeZone')) throw badRequest('Choose a valid time zone.')
+    throw badRequest('Request failed.')
   }
-  const user = await prisma.user.update({
-    where: { id: userId },
-    data: parsed.data,
-  })
+  const { timeZone, ...preferences } = parsed.data
+  // A new zone also moves the account's pending firings, so it goes through the
+  // operation that does both; the other preferences are plain fields.
+  if (timeZone) await changeAccountTimeZone(userId, timeZone)
+  const user =
+    Object.keys(preferences).length > 0
+      ? await prisma.user.update({ where: { id: userId }, data: preferences })
+      : await prisma.user.findUniqueOrThrow({ where: { id: userId } })
+  // The account's other signed-in devices show these preferences too.
+  broadcast(userId, { type: 'account.changed' })
   response.json({ user: toSessionUser(user) })
 })
 

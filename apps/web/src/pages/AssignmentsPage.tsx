@@ -15,7 +15,6 @@ import {
 import type { Assignment } from '@persistent/shared'
 import { formatWhen } from '../lib/datetime.js'
 import { useSettings } from '../settings/useSettings.js'
-import { useAuth } from '../auth/useAuth.js'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
@@ -42,7 +41,6 @@ export function AssignmentsPage() {
   const resend = useResendAssignmentInvitation()
   const withdraw = useWithdrawAssignment()
   const { timeFormat } = useSettings()
-  const { user } = useAuth()
 
   return (
     <PullToRefresh onRefresh={() => sent.refetch()}>
@@ -108,11 +106,7 @@ export function AssignmentsPage() {
                     components={{
                       v0: (
                         <>
-                          {formatWhen(
-                            assignment.lastCompletedAt,
-                            timeFormat,
-                            user?.timeZone,
-                          )}
+                          {formatWhen(assignment.lastCompletedAt, timeFormat)}
                         </>
                       ),
                     }}
@@ -124,15 +118,7 @@ export function AssignmentsPage() {
                   <Trans
                     i18nKey={'Declined <v0/>'}
                     components={{
-                      v0: (
-                        <>
-                          {formatWhen(
-                            assignment.declinedAt,
-                            timeFormat,
-                            user?.timeZone,
-                          )}
-                        </>
-                      ),
+                      v0: <>{formatWhen(assignment.declinedAt, timeFormat)}</>,
                     }}
                   />
                 </Typography>
@@ -182,12 +168,7 @@ export function AssignmentsPage() {
                     </Typography>
                     {assignment.recentFirings.map((firing) => (
                       <Typography key={firing.id} level="body-sm">
-                        {formatWhen(
-                          firing.scheduledFor,
-                          timeFormat,
-                          user?.timeZone,
-                        )}
-                        :{' '}
+                        {formatWhen(firing.scheduledFor, timeFormat)}:{' '}
                         {firing.acknowledgedAt
                           ? // The completion time in parentheses, not after a
                             // preposition: formatWhen's relative days ("Today,
@@ -197,7 +178,6 @@ export function AssignmentsPage() {
                               when: formatWhen(
                                 firing.acknowledgedAt,
                                 timeFormat,
-                                user?.timeZone,
                               ),
                             })
                           : firingLabel(firing)}

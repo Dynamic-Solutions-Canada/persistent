@@ -1,7 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DateTime } from 'luxon'
-import { expandSchedule, NEXT_FIRE_HORIZON_MS } from './schedule-expand.js'
+import {
+  expandSchedule,
+  expandScheduleFirings,
+  NEXT_FIRE_HORIZON_MS,
+} from './schedule-expand.js'
 import type { Schedule } from '@persistent/shared'
 
 const TZ = 'America/Toronto'
@@ -365,5 +369,75 @@ test('every 2 weeks expands in the user zone across a window', () => {
   assert.deepEqual(
     instants.map((d) => DateTime.fromJSDate(d, { zone: TZ }).toISODate()),
     ['2026-01-06', '2026-01-20'],
+  )
+})
+
+/**
+ * Clock times and the instants they become. The web app's preview carries the
+ * same table (`apps/web/src/lib/zonedTime.test.ts`): if the two ever disagree, a
+ * device would show a time its alarm does not ring at.
+ */
+const ZONE_FIXTURES = [
+  // The issue #57 reminder, in each of its two zones.
+  {
+    zone: 'Africa/Lagos',
+    date: '2026-12-14',
+    time: '14:36',
+    utc: '2026-12-14T13:36:00.000Z',
+  },
+  {
+    zone: 'America/Toronto',
+    date: '2026-12-14',
+    time: '14:36',
+    utc: '2026-12-14T19:36:00.000Z',
+  },
+  // Skipped by the spring change: moves forward to 3:30 EDT.
+  {
+    zone: 'America/Toronto',
+    date: '2026-03-08',
+    time: '02:30',
+    utc: '2026-03-08T07:30:00.000Z',
+  },
+  // Repeated by the autumn change: the first (EDT) 1:30.
+  {
+    zone: 'America/Toronto',
+    date: '2026-11-01',
+    time: '01:30',
+    utc: '2026-11-01T05:30:00.000Z',
+  },
+] as const
+
+test('clock times become the same instants the web preview predicts', () => {
+  for (const fixture of ZONE_FIXTURES) {
+    const [instant] = expandSchedule({
+      schedule: { kind: 'once', timesOfDay: [fixture.time] },
+      startDate: fixture.date,
+      endDate: null,
+      timeZone: fixture.zone,
+      from: new Date(`${fixture.date}T00:00:00Z`),
+      to: new Date(Date.parse(`${fixture.date}T00:00:00Z`) + 2 * 86_400_000),
+    })
+    assert.equal(instant?.toISOString(), fixture.utc, JSON.stringify(fixture))
+  }
+})
+
+test('each firing carries the date and clock time it was scheduled for', () => {
+  const firings = expandScheduleFirings({
+    schedule: { kind: 'daily', timesOfDay: ['9:05', '02:30'] },
+    startDate: '2026-03-07',
+    endDate: '2026-03-08',
+    timeZone: 'America/Toronto',
+    from: new Date('2026-03-07T00:00:00Z'),
+    to: new Date('2026-03-10T00:00:00Z'),
+  })
+  assert.deepEqual(
+    firings.map((firing) => `${firing.at.toISOString()} ${firing.slot}`),
+    [
+      '2026-03-07T07:30:00.000Z 2026-03-07T02:30',
+      '2026-03-07T14:05:00.000Z 2026-03-07T09:05',
+      // Skipped by the spring change, placed at 3:30 EDT, still the 2:30 slot.
+      '2026-03-08T07:30:00.000Z 2026-03-08T02:30',
+      '2026-03-08T13:05:00.000Z 2026-03-08T09:05',
+    ],
   )
 })

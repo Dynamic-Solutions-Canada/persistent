@@ -40,12 +40,10 @@ export function HistoryOccurrenceCard({
   occurrence,
   sharing,
   timeFormat,
-  timeZone,
 }: {
   occurrence: Occurrence
   sharing: SharingState
   timeFormat: TimeFormat
-  timeZone?: string
 }) {
   useTranslation()
   const dialogs = useReminderDialogs()
@@ -56,7 +54,7 @@ export function HistoryOccurrenceCard({
       onOpen={() => dialogs.view(occurrence.reminderId, occurrence)}
       status={<StatusChip status={occurrence.status} />}
       checkedItemIds={occurrence.checkedItemIds}
-      when={formatWhen(occurrence.scheduledFor, timeFormat, timeZone)}
+      when={formatWhen(occurrence.scheduledFor, timeFormat)}
       secondary={historyDetails(occurrence)}
     />
   )

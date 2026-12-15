@@ -48,13 +48,11 @@ export function arrangeList<T extends ArrangeableItem>(
   items: readonly T[],
   view: ListView,
   now: Date = new Date(),
-  /** The viewer's account zone, which shared reminders' cards show times in. */
-  accountTimeZone?: string,
 ): ArrangedList<T> {
   const shown = items.filter((item) => passesFilters(item, view))
   const sorted = sortItems(shown, view)
   return {
-    groups: groupItems(list, sorted, view.group, now, accountTimeZone),
+    groups: groupItems(list, sorted, view.group, now),
     hidden: items.length - shown.length,
   }
 }
@@ -107,13 +105,12 @@ function groupItems<T extends ArrangeableItem>(
   items: readonly T[],
   group: GroupKey,
   now: Date,
-  accountTimeZone?: string,
 ): ItemGroup<T>[] {
   if (group === 'none') return [{ key: 'all', label: null, items: [...items] }]
 
   const buckets = new Map<string, ItemGroup<T>>()
   for (const item of items) {
-    const { key, label } = groupOf(list, item, group, now, accountTimeZone)
+    const { key, label } = groupOf(list, item, group, now)
     const bucket = buckets.get(key) ?? { key, label, items: [] }
     bucket.items.push(item)
     buckets.set(key, bucket)
@@ -129,7 +126,6 @@ function groupOf(
   item: ArrangeableItem,
   group: GroupKey,
   now: Date,
-  accountTimeZone?: string,
 ): { key: string; label: string } {
   switch (group) {
     case 'type':
@@ -145,14 +141,9 @@ function groupOf(
         ? { key: 'shared', label: tr('Shared with me') }
         : { key: 'mine', label: tr('Mine') }
     default:
-      // Shared reminders' cards show times in the account's zone, so their
-      // date groups use it too; owned ones use this device's, like their cards.
-      return dateGroup(
-        list,
-        groupDate(list, item),
-        now,
-        item.received ? accountTimeZone : undefined,
-      )
+      // Every card shows its time on this device's clock, so its date group
+      // uses this device's days too.
+      return dateGroup(list, groupDate(list, item), now)
   }
 }
 
@@ -177,7 +168,6 @@ function dateGroup(
   list: ListName,
   date: Date | null,
   now: Date,
-  timeZone?: string,
 ): { key: string; label: string } {
   if (!date) {
     return {
@@ -186,7 +176,7 @@ function dateGroup(
         list === 'current' ? tr('No due date') : tr('No upcoming notification'),
     }
   }
-  const key = dateGroupOf(date, now, undefined, timeZone)
+  const key = dateGroupOf(date, now)
   return { key, label: dateGroupLabel(key) }
 }
 

@@ -29,12 +29,29 @@ export interface ExpandInput {
  */
 export const NEXT_FIRE_HORIZON_MS = 120 * 366 * 24 * 60 * 60 * 1000
 
+/** One firing a schedule asks for: its instant and the clock slot it is for. */
+export interface ScheduledFiring {
+  at: Date
+  /**
+   * The calendar date and clock time the schedule names, "YYYY-MM-DDTHH:mm",
+   * in the zone it was expanded in. It identifies the firing independently of
+   * the zone, so moving the account to another zone cannot fire the same
+   * date and time twice (`ReminderOccurrence.localSlot`).
+   */
+  slot: string
+}
+
 /**
  * The firing instants of a schedule inside [from, to), in ascending order. The
  * shared `scheduleDays` decides which calendar days fire; this places each time
  * of day on those days in the user's zone.
  */
 export function expandSchedule(input: ExpandInput): Date[] {
+  return expandScheduleFirings(input).map((firing) => firing.at)
+}
+
+/** As `expandSchedule`, with each firing's clock slot. */
+export function expandScheduleFirings(input: ExpandInput): ScheduledFiring[] {
   const { schedule, startDate, endDate, timeZone, from, to, maxResults } = input
   const zone = timeZone || 'UTC'
 
@@ -50,7 +67,7 @@ export function expandSchedule(input: ExpandInput): Date[] {
     day: windowStart.day,
   }
 
-  const results: Date[] = []
+  const results: ScheduledFiring[] = []
   for (const day of scheduleDays(schedule, start, firstDay, end)) {
     const midnight = DateTime.fromObject(day, { zone })
     if (!midnight.isValid || midnight > windowEnd) break
@@ -63,7 +80,12 @@ export function expandSchedule(input: ExpandInput): Date[] {
       if (!fireAt.isValid) continue
       const jsDate = fireAt.toJSDate()
       if (jsDate >= from && jsDate < to) {
-        results.push(jsDate)
+        // The slot is the time the schedule names, not where luxon placed it:
+        // a 2:30 skipped by a daylight-saving change still belongs to 2:30.
+        results.push({
+          at: jsDate,
+          slot: `${civilDate(day)}T${clockTime(time)}`,
+        })
       }
     }
 
@@ -72,6 +94,21 @@ export function expandSchedule(input: ExpandInput): Date[] {
     if (maxResults != null && results.length >= maxResults) break
   }
 
-  const sorted = results.sort((a, b) => a.getTime() - b.getTime())
+  const sorted = results.sort((a, b) => a.at.getTime() - b.at.getTime())
   return maxResults == null ? sorted : sorted.slice(0, maxResults)
+}
+
+/** "YYYY-MM-DD" for a calendar day. */
+function civilDate(day: { year: number; month: number; day: number }): string {
+  return `${String(day.year).padStart(4, '0')}-${pad2(day.month)}-${pad2(day.day)}`
+}
+
+/** A stored "H:mm" or "HH:mm" time as "HH:mm", so one clock time has one slot. */
+function clockTime(time: string): string {
+  const [hour = '', minute = ''] = time.split(':')
+  return `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0')
 }

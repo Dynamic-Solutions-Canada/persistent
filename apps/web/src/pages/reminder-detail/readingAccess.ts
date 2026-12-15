@@ -19,11 +19,6 @@ export interface ReadingAccess {
   canEdit: boolean
   /** Checklist items may be ticked (everyone but view-only recipients). */
   canTick: boolean
-  /**
-   * The zone times are shown in. Received schedules belong to the owner's zone,
-   * so they show in the viewer's account zone; owned ones use the device's.
-   */
-  timeZone: string | undefined
 }
 
 /**
@@ -34,7 +29,6 @@ export function readingAccess(
   id: string | undefined,
   owned: readonly Reminder[] | undefined,
   received: readonly SharedReminder[] | undefined,
-  accountTimeZone: string | undefined,
 ): ReadingAccess | null {
   const own = owned?.find((reminder) => reminder.id === id)
   if (own) {
@@ -43,7 +37,6 @@ export function readingAccess(
       received: null,
       canEdit: true,
       canTick: true,
-      timeZone: undefined,
     }
   }
 
@@ -57,6 +50,5 @@ export function readingAccess(
     },
     canEdit: share.permission === 'EDIT',
     canTick: share.permission !== 'VIEW',
-    timeZone: accountTimeZone,
   }
 }

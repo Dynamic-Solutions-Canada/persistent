@@ -31,7 +31,6 @@ import { GroupedList } from '../components/GroupedList.js'
 import { UpcomingReminderCard } from '../components/UpcomingReminderCard.js'
 import { CreateFab } from '../components/CreateFab.js'
 import { useSettings } from '../settings/useSettings.js'
-import { useAuth } from '../auth/useAuth.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { EmptyState } from '@dynamic-solutions-canada/web-app-kit'
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
@@ -39,15 +38,8 @@ import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
 export function UpcomingPage() {
   useTranslation()
   const upcoming = useUpcomingList()
-  const { user } = useAuth()
   const [view, setView] = useListView('upcoming')
-  const arranged = arrangeList(
-    'upcoming',
-    upcoming.items,
-    view,
-    new Date(),
-    user?.timeZone,
-  )
+  const arranged = arrangeList('upcoming', upcoming.items, view, new Date())
   const { timeFormat } = useSettings()
 
   return (
@@ -93,7 +85,6 @@ export function UpcomingPage() {
                   key={item.reminder.id}
                   item={item}
                   timeFormat={timeFormat}
-                  accountTimeZone={user?.timeZone}
                 />
               )}
             />

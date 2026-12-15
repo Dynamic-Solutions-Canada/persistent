@@ -35,7 +35,6 @@ import { useHistorySearch } from '../data/occurrences.js'
 import { useReminders } from '../data/reminders.js'
 import { useReceivedShares } from '../data/shares.js'
 import { useSettings } from '../settings/useSettings.js'
-import { useAuth } from '../auth/useAuth.js'
 import { useDebouncedValue } from '../lib/useDebouncedValue.js'
 import { SectionHeading } from '../components/SectionHeading.js'
 import { AttentionReminderCard } from '../components/AttentionReminderCard.js'
@@ -53,7 +52,6 @@ export function SearchPage() {
   const query = params.get('q') ?? ''
   const terms = searchTerms(query)
   const searching = terms.length > 0
-  const { user } = useAuth()
   const { timeFormat } = useSettings()
 
   // The in-memory lists, filtered by the same rule the server uses for History.
@@ -172,7 +170,6 @@ export function SearchPage() {
                 occurrence={occurrence}
                 received={isReceived}
                 timeFormat={timeFormat}
-                timeZone={isReceived ? user?.timeZone : undefined}
               />
             ),
           )}
@@ -187,7 +184,6 @@ export function SearchPage() {
               key={item.reminder.id}
               item={item}
               timeFormat={timeFormat}
-              accountTimeZone={user?.timeZone}
             />
           ))}
         </Stack>
@@ -213,7 +209,6 @@ export function SearchPage() {
                     )
               }
               timeFormat={timeFormat}
-              timeZone={user?.timeZone}
             />
           ))}
           {history.hasNextPage && (

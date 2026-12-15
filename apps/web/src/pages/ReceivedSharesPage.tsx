@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
-import { useAuth } from '../auth/useAuth.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
 import { ReminderListItem } from '../components/ReminderListItem.js'
 import { SectionHeading } from '../components/SectionHeading.js'
@@ -19,7 +18,6 @@ export function ReceivedSharesPage() {
   useTranslation()
   const dialogs = useReminderDialogs()
   const received = useReceivedShares()
-  const { user } = useAuth()
   const { timeFormat } = useSettings()
 
   return (
@@ -51,7 +49,7 @@ export function ReceivedSharesPage() {
               subtitle={tr('From {{v0}}{{v1}}', {
                 v0: reminder.ownerName,
                 v1: reminder.nextScheduledFor
-                  ? ` · Next: ${formatWhen(reminder.nextScheduledFor, timeFormat, user?.timeZone)}`
+                  ? ` · Next: ${formatWhen(reminder.nextScheduledFor, timeFormat)}`
                   : '',
               })}
             />

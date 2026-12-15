@@ -21,7 +21,6 @@ import { PullToRefresh } from '../components/PullToRefresh.js'
 import { CreateFab } from '../components/CreateFab.js'
 import { HistoryOccurrenceCard } from '../components/HistoryOccurrenceCard.js'
 import { SectionHeading } from '../components/SectionHeading.js'
-import { useAuth } from '../auth/useAuth.js'
 import { useReminders } from '../data/reminders.js'
 import { useReceivedShares } from '../data/shares.js'
 import { sharingState } from '../components/sharingState.js'
@@ -33,7 +32,6 @@ export function HistoryPage() {
   const past = usePastOccurrences()
   const reminders = useReminders()
   const received = useReceivedShares()
-  const { user } = useAuth()
   const { timeFormat } = useSettings()
 
   // `?? []` on `pages`, not just on `data`: this key used to hold a plain
@@ -90,7 +88,6 @@ export function HistoryPage() {
                       )
                 }
                 timeFormat={timeFormat}
-                timeZone={user?.timeZone}
               />
             ))}
             {past.hasNextPage && (

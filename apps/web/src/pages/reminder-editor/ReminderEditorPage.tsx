@@ -145,10 +145,14 @@ export function ReminderEditorPage({
       undefined,
     [reminders.data, shared, id],
   )
+  // A schedule's clock times are its owner's: the sharer's for a reminder shared
+  // with this person, otherwise this account's.
+  const scheduleZone = shared?.ownerTimeZone ?? user?.timeZone
   const [form, setForm] = useState<FormState>(() =>
     existing
-      ? fromReminder(existing)
+      ? fromReminder(existing, scheduleZone)
       : emptyForm({
+          timeZone: scheduleZone,
           note: variant === 'note',
           // Absent on a profile saved by an older server, which keeps the guard.
           confirmDone: user?.confirmDoneDefault ?? true,
@@ -173,7 +177,7 @@ export function ReminderEditorPage({
     existing?.id ?? null,
   )
   if (existing && existing.id !== hydratedId) {
-    const hydrated = fromReminder(existing)
+    const hydrated = fromReminder(existing, scheduleZone)
     setForm(hydrated)
     // Re-baseline too, or the reminder simply arriving would read as an edit.
     setOriginal(hydrated)
@@ -347,7 +351,7 @@ export function ReminderEditorPage({
    */
   async function save(clear: readonly Occurrence[]) {
     setError(null)
-    const input = toInput(form)
+    const input = toInput(form, scheduleZone)
     if (!id && draftMode === 'assign' && !draftAssignee) {
       setError(tr('Choose an assignee in Share before creating this reminder.'))
       return
@@ -497,7 +501,7 @@ export function ReminderEditorPage({
   // through DST. Recipients see the server's saved next instant instead.
   const fireSummaryText = shared
     ? null
-    : fireSummary(previewInput(form), timeFormat)
+    : fireSummary(previewInput(form), timeFormat, new Date(), scheduleZone)
   // Caught here rather than left to the server: saving offline queues the mutation
   // and navigates away, so a rejection would surface much later as a stray toast.
   const missingTodoItems = todoNeedsItems(form)
@@ -588,7 +592,6 @@ export function ReminderEditorPage({
                               time: formatWhen(
                                 shared.nextScheduledFor,
                                 timeFormat,
-                                user?.timeZone,
                               ),
                             },
                           )
@@ -619,7 +622,7 @@ export function ReminderEditorPage({
                   variant="outlined"
                   color="warning"
                   onClick={() => {
-                    const latest = fromReminder(existing)
+                    const latest = fromReminder(existing, scheduleZone)
                     setForm(latest)
                     setOriginal(latest)
                     setExpectedUpdatedAt(existing.updatedAt)
@@ -712,6 +715,11 @@ export function ReminderEditorPage({
                   set={set}
                   onKindChange={setKind}
                   isEditing={Boolean(id)}
+                  // A shared reminder's times are its owner's and an assigned
+                  // one's the assignee's; both say so elsewhere in the editor.
+                  inAccountZone={
+                    !shared && (Boolean(id) || draftMode !== 'assign')
+                  }
                 />
               </TabPanel>
 
@@ -734,7 +742,7 @@ export function ReminderEditorPage({
           {/* A note has no schedule summary below, so no divider is needed
               above the pinned actions' own border. */}
           {!noteMode && <Divider />}
-          {showScheduleEnabled(form, existing) && (
+          {showScheduleEnabled(form, existing, new Date(), scheduleZone) && (
             <FormControl
               orientation="horizontal"
               sx={{ justifyContent: 'space-between' }}
@@ -759,7 +767,12 @@ export function ReminderEditorPage({
                 'The assignee receives this reminder on their own schedule and in their local time zone. You can track its firings in Assigned by me.',
               )}
             </Alert>
-          ) : hasConsumedOneTimeSchedule(form, existing) ? (
+          ) : hasConsumedOneTimeSchedule(
+              form,
+              existing,
+              new Date(),
+              scheduleZone,
+            ) ? (
             <Alert color="neutral" variant="soft" size="sm">
               {tr(
                 'This one-time reminder has already notified you. Use History to undo Done, or change the schedule to notify again.',

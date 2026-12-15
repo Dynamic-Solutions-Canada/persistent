@@ -26,7 +26,8 @@ import { RepeatEveryField } from './RepeatEveryField.js'
 import { ChoiceButton, ChoiceRow } from '../../components/ChoiceRow.js'
 import { buildSchedule, everyCount, type FormState } from './formState.js'
 import { useSettings } from '../../settings/useSettings.js'
-import { formatTimeOfDay } from '../../lib/datetime.js'
+import { formatTimeOfDay, formatTimeZoneName } from '../../lib/datetime.js'
+import { useAccountTimeZone } from '../../lib/accountTimeZone.js'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -50,14 +51,18 @@ export function ScheduleTab({
   set,
   onKindChange,
   isEditing,
+  inAccountZone,
 }: {
   form: FormState
   set: <K extends keyof FormState>(key: K, value: FormState[K]) => void
   onKindChange: (kind: ScheduleKind) => void
   isEditing: boolean
+  /** Whether the times are this account's zone's, not an owner's or assignee's. */
+  inAccountZone: boolean
 }) {
   useTranslation()
   const { timeFormat } = useSettings()
+  const accountZone = useAccountTimeZone()
   const isOnce = form.kind === 'once'
   const needsDays = form.kind === 'weekly' || form.kind === 'custom'
   const needsMonthDays = form.kind === 'monthly'
@@ -100,6 +105,18 @@ export function ScheduleTab({
                 )
               : tr('Notifies you as soon as you create it.')}
         </FormHelperText>
+        {/* The times below are the account zone's, which this device does not
+            share, so say whose clock they are on. */}
+        {form.when === 'scheduled' &&
+          inAccountZone &&
+          accountZone.differsFromDevice &&
+          accountZone.zone && (
+            <FormHelperText>
+              {tr('time-zone.editor-note', {
+                zone: formatTimeZoneName(accountZone.zone),
+              })}
+            </FormHelperText>
+          )}
       </FormControl>
 
       {form.when === 'scheduled' && (

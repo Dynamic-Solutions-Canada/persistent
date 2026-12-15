@@ -51,6 +51,7 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
     'error.apple-account-email-is-not-verified',
   'Choose a supported email language.':
     'error.choose-a-supported-email-language',
+  'Choose a valid time zone.': 'error.choose-a-valid-time-zone',
   'Confirm your email address to delete your account.':
     'error.confirm-your-email-address-to-delete-your-account',
   'Account not found.': 'error.account-not-found',
@@ -189,6 +190,7 @@ export const applicationErrorMessages: Readonly<Record<string, string>> = {
     'Apple account email is not verified.',
   'error.choose-a-supported-email-language':
     'Choose a supported email language.',
+  'error.choose-a-valid-time-zone': 'Choose a valid time zone.',
   'error.confirm-your-email-address-to-delete-your-account':
     'Confirm your email address to delete your account.',
   'error.account-not-found': 'Account not found.',

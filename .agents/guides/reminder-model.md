@@ -21,7 +21,7 @@ A note is the exception because it has no occurrences. Its checked item IDs live
 
 The editor's Repeat row offers No repeat, Daily, Weekly, Monthly and Yearly, and each repeating kind takes an "every N" count (`Schedule.every`, absent meaning 1, capped per kind by `EVERY_MAX`) instead of more buttons (GitHub issue #43). Every cycle counts from `startDate`: every N days from that day and every N years on its month and day. Every N weeks and months count from the week or month holding the first chosen day on or after it, so a reminder made after this week's or month's chosen day has passed does not wait a whole extra cycle. Weeks begin on `weekStart`, the editor's locale week start saved with the reminder, because the server has no locale. A day a month or year lacks (the 31st, Feb 29) is skipped, never clamped, and the editor says so. The legacy `interval` and `custom` kinds stay readable and fire as before, but the editor opens them as Daily and Weekly and saves them in that form.
 
-Which calendar days fire is decided once, by `scheduleDays` in `packages/shared/src/schedule-days.ts`. The server's `expandSchedule` and the editor's next-fire preview both use it and only place the times of day in their own zone, so the two cannot disagree about a day. Change the rules there, never in either caller.
+Which calendar days fire is decided once, by `scheduleDays` in `packages/shared/src/schedule-days.ts`. The server's `expandSchedule` and the editor's next-fire preview both use it and place the times of day in the account's time zone (the preview through `apps/web/src/lib/zonedTime.ts`), so the two cannot disagree about a day or an instant. Change the rules there, never in either caller.
 
 ## Occurrences and schedules
 
@@ -32,7 +32,7 @@ Shared reminders keep creator-owned firings and give every participant edit and 
 Reminders and notes are made in separate editors and never convert into each other in the app. The reminder editor's When choice maps to two schedule states, and the note editor (New note on the Notes tab: title plus text or a checklist, no schedule, notification, escalation or assigning) saves the third:
 
 - `none`: Remind me now. Create exactly one immediate firing when the user asks for this state. `materializeReminder` must never expand it, or the scheduler would recreate a completed reminder every five minutes. Once that firing is acknowledged, the reminder leaves Upcoming and its firing stays in History. It nags as a notification only: `reminderInputSchema` refuses ALARM persistence and every escalation on it (no deadline to miss), the editor hides those controls, and the desktop hosts never notify it (`notification-behavior.md` §5d).
-- A dated schedule: materialize occurrences through the scheduler.
+- A dated schedule: materialize occurrences through the scheduler. A one-time (`once`) or repeating schedule fires each date and clock time once: every firing records its slot (`localSlot`), so moving the account to another zone, which shifts the instant, cannot fire the same date and time again.
 - `never`: a note, from the note editor only. It has no occurrences, cannot nag or escalate, and belongs on the Notes surface rather than Current or Upcoming. The server still accepts schedule changes into and out of `never` (`scheduleTransition`) for older clients, but the app no longer offers them.
 
 `none` and `never` are the two timeless kinds recognized by `isTimeless`. `startDate` on `none` only records when that state was saved; it is not a window.

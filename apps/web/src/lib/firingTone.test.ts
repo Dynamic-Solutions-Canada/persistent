@@ -5,23 +5,22 @@ import {
   isRingingAlarm,
   readingFiringCard,
 } from './firingTone.js'
+import { formatWhen } from './datetime.js'
 
 const firedAt = '2026-10-27T17:48:00.000Z'
 
-test('a scheduled firing shows only its due time', () => {
+test('a scheduled firing shows only its due time, on this device clock', () => {
   const label = firingWhenLabel(
     { scheduledFor: firedAt, unscheduled: false },
     '12h',
-    'America/Toronto',
   )
-  assert.match(label ?? '', /^Oct 27, 2026, 1:48/)
+  assert.equal(label, formatWhen(firedAt, '12h'))
 })
 
 test('an unscheduled firing says it has no due date rather than a time', () => {
   const label = firingWhenLabel(
     { scheduledFor: firedAt, unscheduled: true },
     '12h',
-    'America/Toronto',
   )
   assert.equal(label, 'No due date')
 })

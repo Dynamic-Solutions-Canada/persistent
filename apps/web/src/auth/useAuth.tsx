@@ -37,6 +37,7 @@ import {
   clearNativeAlerts,
   dropSignedOutData,
 } from './sessionData.js'
+import { deviceTimeZone } from '../lib/zonedTime.js'
 
 interface AuthContextValue {
   user: SessionUser | null
@@ -56,13 +57,8 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function guessTimeZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-  } catch {
-    return 'UTC'
-  }
-}
+/** The zone a new account starts in: this device's. */
+const guessTimeZone = deviceTimeZone
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   useTranslation()

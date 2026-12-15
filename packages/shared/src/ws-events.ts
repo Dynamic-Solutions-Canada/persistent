@@ -36,6 +36,9 @@ export const wsEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('connectedApp.changed') }),
   // An announcement was dismissed on another device belonging to this account.
   z.object({ type: z.literal('announcement.viewed') }),
+  // The account's own profile changed on another device (its time zone or a
+  // preference): refetch GET /api/auth/me.
+  z.object({ type: z.literal('account.changed') }),
   // Clear a shown notification across all of this user's open clients.
   z.object({ type: z.literal('dismiss'), occurrenceId: z.string() }),
   // Silence an escalation alarm across all clients: stop the alarm but keep the

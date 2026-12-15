@@ -51,6 +51,11 @@ export const LIST_VIEW_KEY = 'persistent.lists.view'
 export const MOVE_NOTICE_SEEN_KEY = 'persistent.move.installed-notice-seen'
 /** Recent moves to the public address this origin started, to stop a loop (`auth/sessionMove.ts`). */
 export const MOVE_ATTEMPTS_KEY = 'persistent.move.attempts'
+/**
+ * The device zone in which the "different time zone" notice was dismissed
+ * (`components/TimeZoneNotice.tsx`); it shows again only in another zone.
+ */
+export const TIME_ZONE_NOTICE_SEEN_KEY = 'persistent.time-zone.notice-seen'
 
 /** Every key, with its kind. A key missing here is a bug: reset could not see it. */
 export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
@@ -84,6 +89,11 @@ export const DEVICE_STORAGE_KEYS: readonly DeviceStorageKey[] = [
     key: MOVE_NOTICE_SEEN_KEY,
     kind: 'preference',
     holds: 'new-address notice seen',
+  },
+  {
+    key: TIME_ZONE_NOTICE_SEEN_KEY,
+    kind: 'preference',
+    holds: 'time zone notice seen',
   },
   { key: OFFLINE_SESSION_KEY, kind: 'session', holds: 'offline identity' },
   { key: MOVE_ATTEMPTS_KEY, kind: 'session', holds: 'recent address moves' },

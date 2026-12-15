@@ -11,28 +11,30 @@ import { repeatRule } from '../lib/scheduleSummary.js'
 import { tr } from '../localization/i18n.js'
 import { useReminderDialogs } from './reminderDialogContext.js'
 import { ReminderPreviewCard } from './ReminderPreviewCard.js'
+import { useAccountTimeZone } from '../lib/accountTimeZone.js'
 import { sharingState } from './sharingState.js'
 
 export function AttentionReminderCard({
   reminder,
   occurrence,
   timeFormat,
-  timeZone,
   received,
 }: {
   reminder: Reminder
   occurrence: Occurrence
   timeFormat: TimeFormat
-  timeZone?: string
   received?: boolean
 }) {
   useTranslation()
   const dialogs = useReminderDialogs()
   const { color, variant } = firingTone(reminder, occurrence)
   // A repeating reminder is marked so it reads apart from a one-off (issue #39). A
-  // shared one's rule is in its owner's time zone, so it gets the plain label.
+  // rule whose clock times are in another zone than this device's (a shared
+  // one's owner, or an account kept in another zone) gets the plain label.
+  const accountZone = useAccountTimeZone()
   const rule = repeatRule(reminder.schedule, timeFormat, reminder.startDate)
-  const repeats = rule ? (received ? tr('Repeat') : rule) : undefined
+  const plainRule = received || accountZone.differsFromDevice
+  const repeats = rule ? (plainRule ? tr('Repeat') : rule) : undefined
   return (
     <ReminderPreviewCard
       reminder={reminder}
@@ -49,7 +51,6 @@ export function AttentionReminderCard({
             unscheduled: isUnscheduledFiring(reminder),
           },
           timeFormat,
-          timeZone,
         ) ?? undefined
       }
       repeats={repeats}
@@ -63,11 +64,7 @@ export function AttentionReminderCard({
             <Trans
               i18nKey={'Snoozed until <v0/>'}
               components={{
-                v0: (
-                  <>
-                    {formatWhen(occurrence.snoozedUntil, timeFormat, timeZone)}
-                  </>
-                ),
+                v0: <>{formatWhen(occurrence.snoozedUntil, timeFormat)}</>,
               }}
             />
           </Typography>

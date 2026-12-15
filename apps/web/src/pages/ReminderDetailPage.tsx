@@ -43,7 +43,6 @@ import {
 } from '../data/occurrences.js'
 import { useReceivedShares } from '../data/shares.js'
 import { useSettings } from '../settings/useSettings.js'
-import { useAuth } from '../auth/useAuth.js'
 import { compareFirings } from '../lib/firingOrder.js'
 import { ReminderChecklist } from '../components/ReminderChecklist.js'
 import { SnoozeDialog } from '../components/SnoozeDialog.js'
@@ -74,17 +73,11 @@ export function ReminderDetailPage({
   const snooze = useSnoozeOccurrence()
   const updateContent = useUpdateReminderContent()
   const { timeFormat } = useSettings()
-  const { user } = useAuth()
   const [snoozeFor, setSnoozeFor] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
   const inDialog = Boolean(onClose)
 
-  const access = readingAccess(
-    id,
-    reminders.data,
-    received.data,
-    user?.timeZone,
-  )
+  const access = readingAccess(id, reminders.data, received.data)
 
   // The reminder may still be loading (deep link from a notification), deleted,
   // or no longer shared with this person.

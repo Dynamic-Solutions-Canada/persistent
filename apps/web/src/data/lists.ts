@@ -5,6 +5,7 @@
  * merged here; each item says whether it was shared with this person.
  */
 import type { Occurrence, Reminder } from '@persistent/shared'
+import { useAuth } from '../auth/useAuth.js'
 import { useReminders } from './reminders.js'
 import { useActiveOccurrences } from './occurrences.js'
 import { useReceivedShares } from './shares.js'
@@ -89,6 +90,9 @@ export function useUpcomingList(): ListState<UpcomingItem> {
   const reminders = useReminders()
   const active = useActiveOccurrences()
   const received = useReceivedShares()
+  // The viewer's own schedules are written in the account's zone, which this
+  // device may not share.
+  const accountTimeZone = useAuth().user?.timeZone
 
   const shares = received.data ?? []
   const receivedIds = receivedReminderIds(shares)
@@ -106,6 +110,7 @@ export function useUpcomingList(): ListState<UpcomingItem> {
     active.data ?? [],
     new Date(),
     nextById,
+    accountTimeZone,
   ).map(({ reminder, next }) => ({
     reminder,
     next,

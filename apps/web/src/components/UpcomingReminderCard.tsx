@@ -13,6 +13,7 @@ import { tr } from '../localization/i18n.js'
 import Chip from '@mui/joy/Chip'
 import type { UpcomingItem } from '../data/lists.js'
 import { formatWhen, type TimeFormat } from '../lib/datetime.js'
+import { useAccountTimeZone } from '../lib/accountTimeZone.js'
 import { repeatRule } from '../lib/scheduleSummary.js'
 import { ReminderPreviewCard } from './ReminderPreviewCard.js'
 import { useReminderDialogs } from './reminderDialogContext.js'
@@ -21,25 +22,26 @@ import { sharingState } from './sharingState.js'
 export function UpcomingReminderCard({
   item,
   timeFormat,
-  accountTimeZone,
 }: {
   item: UpcomingItem
   timeFormat: TimeFormat
-  /** The viewer's account zone, used for a received reminder's times. */
-  accountTimeZone?: string
 }) {
   useTranslation()
   const dialogs = useReminderDialogs()
   const { reminder, next, received } = item
+  const accountZone = useAccountTimeZone()
   const nextTime = next
-    ? formatWhen(next, timeFormat, received ? accountTimeZone : undefined)
+    ? formatWhen(next, timeFormat)
     : reminder.active
       ? tr('No upcoming notification')
       : undefined
-  // A received recurrence is in the owner's zone, so only owned ones show it.
-  const repeats = received
-    ? null
-    : repeatRule(reminder.schedule, timeFormat, reminder.startDate)
+  // A rule's clock times belong to its owner's zone: a received one's to the
+  // owner, an owned one's to the account. Show it only where that zone keeps
+  // this device's clock; the reading view names the zone otherwise.
+  const repeats =
+    received || accountZone.differsFromDevice
+      ? null
+      : repeatRule(reminder.schedule, timeFormat, reminder.startDate)
   const when = nextTime && repeats ? `${nextTime} · ${repeats}` : nextTime
 
   return (

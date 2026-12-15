@@ -5,13 +5,13 @@ Passwordless, single-user ownership. Adapted (much thinner) from printstream's a
 ## Sign-up = sign-in (email one-time code)
 
 1. `POST /api/auth/request-code` with an email. We create a hashed, single-use, 10-minute `EmailCode` and email it via Cloudflare (`lib/email-code.ts`). In `DEMO_MODE` (or when email is unconfigured) the cleartext code is returned in the response as `previewCode` so local dev needs no mail infra.
-2. `POST /api/auth/verify-code` with email + code (+ the browser's IANA time zone). On success we `upsert` the `User` (so first-time = sign-up, with email inherently verified) and start a session. No passwords, so no password reset.
+2. `POST /api/auth/verify-code` with email + code (+ the browser's IANA time zone). On success we `upsert` the `User` (so first-time = sign-up, with email inherently verified) and start a session. No passwords, so no password reset. The time zone (on this route, Google and Apple alike) only seeds a new account; an unknown zone is dropped rather than failing the sign-in, and signing in to an existing account never changes its zone, because that would move every schedule it owns to another clock. `PATCH /api/auth/preferences` changes it.
 
 Rate limiting: per-email (`lib/email-code.ts`) and per-IP (`lib/rate-limit.ts`) on code requests; capped verify attempts per code.
 
 ## Language preferences
 
-`POST /api/auth/request-code` optionally accepts a supported device `locale` for that verification email without changing the account preference. `PATCH /api/auth/preferences` validates the shared account-preferences schema and updates only the authenticated user's own `emailLanguage` and `confirmDoneDefault` (whether a new reminder starts with the Done confirmation on), whichever the request names; existing accounts default to English and to confirming. Invitation and escalation delivery reads only the exact recipient address's language preference, with English fallback for unknown recipients. It never returns an existence signal or borrows the sender's language. Interface/region choices are per device and available before sign-in. See [localization](localization.md) for the separate contracts.
+`POST /api/auth/request-code` optionally accepts a supported device `locale` for that verification email without changing the account preference. `PATCH /api/auth/preferences` validates the shared account-preferences schema and updates only the authenticated user's own `timeZone`, `emailLanguage` and `confirmDoneDefault` (whether a new reminder starts with the Done confirmation on), whichever the request names; existing accounts default to English and to confirming. Invitation and escalation delivery reads only the exact recipient address's language preference, with English fallback for unknown recipients. It never returns an existence signal or borrows the sender's language. Interface/region choices are per device and available before sign-in. See [localization](localization.md) for the separate contracts.
 
 ## Passkeys (WebAuthn)
 

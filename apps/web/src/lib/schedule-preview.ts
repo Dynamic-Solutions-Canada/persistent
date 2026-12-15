@@ -2,9 +2,13 @@ import { tr } from '../localization/i18n.js'
 /**
  * Computes a human "fires next" preview for the reminder editor so the firing
  * time is visible at the point of saving. Which days fire comes from the shared
- * `scheduleDays`, the same rules the server expands with; this only places the
- * times of day in the browser's zone. The server scheduler remains the source of
- * truth for the instant itself.
+ * `scheduleDays`, the same rules the server expands with; this places the times
+ * of day in the account's time zone, as the server does (`lib/zonedTime.ts`), so
+ * a device in another zone still predicts the instant its alarm will ring. The
+ * server scheduler remains the source of truth for the instant itself.
+ *
+ * Every function takes that zone as an optional `timeZone`; without one they use
+ * this device's zone, which is the same thing whenever the two agree.
  */
 import {
   parseCivilDate,
@@ -14,6 +18,7 @@ import {
   type ScheduleKind,
 } from '@persistent/shared'
 import { formatTimeOfDay, formatDate, type TimeFormat } from './datetime.js'
+import { civilDayIn, instantAt } from './zonedTime.js'
 
 export interface SchedulePreviewInput {
   kind: ScheduleKind
@@ -44,21 +49,6 @@ const DAY_MS = 86_400_000
 
 const ONCE_BACKFILL_MS = 48 * 60 * 60 * 1000
 
-/** Parse a YYYY-MM-DD string to local midnight, or null if malformed. */
-function parseLocalDate(value: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!m) return null
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-}
-
-function combine(dayMidnight: Date, hhmm: string): Date | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm)
-  if (!m) return null
-  const d = new Date(dayMidnight)
-  d.setHours(Number(m[1]), Number(m[2]), 0, 0)
-  return d
-}
-
 /** The schedule a preview input describes, in the shape the day matcher reads. */
 function toSchedule(input: SchedulePreviewInput): Schedule {
   return {
@@ -74,10 +64,14 @@ function toSchedule(input: SchedulePreviewInput): Schedule {
   }
 }
 
-/** The next instant this schedule fires at or after now, or null if none. */
+/**
+ * The next instant this schedule fires at or after now, or null if none.
+ * `timeZone` is the account's, which the schedule's dates and times are in.
+ */
 export function nextFire(
   input: SchedulePreviewInput,
   now: Date = new Date(),
+  timeZone?: string,
 ): Date | null {
   const start = parseCivilDate(input.startDate)
   if (!start) return null
@@ -85,19 +79,16 @@ export function nextFire(
   const times = input.timesOfDay.filter((t) => /^\d{1,2}:\d{2}$/.test(t)).sort()
   if (times.length === 0) return null
 
-  const today = {
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
-    day: now.getDate(),
-  }
+  // "Today" is the account zone's today: near midnight it can differ from the
+  // device's by a day.
+  const today = civilDayIn(now, timeZone)
 
   // The day sequence ends on its own (end date, a one-off's single day, a
   // schedule that can never match), and every day it yields that is after today
   // has a time still ahead, so this returns within a step or two of the first day.
   for (const day of scheduleDays(toSchedule(input), start, today, end)) {
-    const midnight = new Date(day.year, day.month - 1, day.day)
     for (const t of times) {
-      const fire = combine(midnight, t)
+      const fire = instantAt(day, t, timeZone)
       if (fire && fire.getTime() >= now.getTime()) return fire
     }
   }
@@ -113,14 +104,14 @@ export function nextFire(
 export function firesRightAway(
   input: SchedulePreviewInput,
   now: Date = new Date(),
+  timeZone?: string,
 ): boolean {
   if (input.kind !== 'once') return false
-  const start = parseLocalDate(input.startDate)
+  const start = parseCivilDate(input.startDate)
   if (!start) return false
   const earliest = now.getTime() - ONCE_BACKFILL_MS
   for (const t of input.timesOfDay) {
-    if (!/^\d{1,2}:\d{2}$/.test(t)) continue
-    const fire = combine(start, t)
+    const fire = instantAt(start, t, timeZone)
     if (!fire) continue
     const ms = fire.getTime()
     // Past (nextFire wouldn't return it) but recent enough that the server fires it.
@@ -133,6 +124,7 @@ export function firesRightAway(
 export function reminderNextFire(
   reminder: Reminder,
   now: Date = new Date(),
+  timeZone?: string,
 ): Date | null {
   if (!reminder.active) return null
   const s = reminder.schedule
@@ -151,6 +143,7 @@ export function reminderNextFire(
       endDate: reminder.endDate ?? '',
     },
     now,
+    timeZone,
   )
 }
 
@@ -161,7 +154,9 @@ function hhmm(d: Date): string {
 /**
  * A short sentence like "Notifies you today at 2:50 PM, in 3 minutes", or null
  * when the schedule has no upcoming fire (e.g. a one-time date/time already
- * passed).
+ * passed). The schedule is read in `timeZone` (the account's); the sentence
+ * gives the resulting instant on this device's clock, so on a device in another
+ * zone it says when the alarm will really ring here.
  *
  * The user-facing wording is deliberately "notifies you" rather than the model's
  * word, "fires"; see the vocabulary note in docs/notification-behavior.md. The
@@ -171,11 +166,14 @@ export function fireSummary(
   input: SchedulePreviewInput,
   timeFormat: TimeFormat,
   now: Date = new Date(),
+  timeZone?: string,
 ): string | null {
-  const fire = nextFire(input, now)
+  const fire = nextFire(input, now, timeZone)
   // No future fire, but a just-passed one-shot the server back-fills fires now.
   if (!fire)
-    return firesRightAway(input, now) ? tr('Notifies you right away') : null
+    return firesRightAway(input, now, timeZone)
+      ? tr('Notifies you right away')
+      : null
 
   const time = formatTimeOfDay(hhmm(fire), timeFormat)
   const today = new Date(now)

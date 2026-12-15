@@ -367,6 +367,12 @@ model ReminderOccurrence {
   reminderId   String
   userId       String
   scheduledFor DateTime
+  /// The date and clock time the schedule named for this firing,
+  /// "YYYY-MM-DDTHH:mm" in the owner's zone when it was materialized; null for
+  /// an unscheduled reminder's firing. Unique per reminder, so a date and time
+  /// fires once even when the account moves to another time zone and the same
+  /// clock time lands on a different instant (lib/account-time-zone.ts).
+  localSlot    String?
   status       OccurrenceStatus @default(PENDING)
   firedAt      DateTime?
   /// When the server last put this occurrence in front of the user: the fire, a
@@ -400,8 +406,10 @@ model ReminderOccurrence {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   recipientAlerts RecipientAlertState[]
 
-  // Idempotent materialization: one occurrence per (reminder, instant).
+  // Idempotent materialization: one occurrence per (reminder, instant), and
+  // one per (reminder, clock slot) whatever zone the slot was placed in.
   @@unique([reminderId, scheduledFor])
+  @@unique([reminderId, localSlot])
   @@index([userId, status])
   @@index([status, scheduledFor])
 }

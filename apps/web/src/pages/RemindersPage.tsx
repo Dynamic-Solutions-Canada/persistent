@@ -34,7 +34,6 @@ import { besideCreateFab } from '../lib/fixedControlSizes.js'
 import { useSettings } from '../settings/useSettings.js'
 import { AttentionReminderCard } from '../components/AttentionReminderCard.js'
 import { PullToRefresh } from '../components/PullToRefresh.js'
-import { useAuth } from '../auth/useAuth.js'
 import { useSentAssignments } from '../data/assignments.js'
 import Button from '@mui/joy/Button'
 import { Link as RouterLink } from 'react-router-dom'
@@ -44,15 +43,8 @@ import DoneAllRoundedIcon from '@mui/icons-material/DoneAllRounded'
 export function RemindersPage() {
   useTranslation()
   const attention = useAttentionList()
-  const { user } = useAuth()
   const [view, setView] = useListView('current')
-  const arranged = arrangeList(
-    'current',
-    attention.items,
-    view,
-    new Date(),
-    user?.timeZone,
-  )
+  const arranged = arrangeList('current', attention.items, view, new Date())
   const sentAssignments = useSentAssignments()
   const { timeFormat } = useSettings()
 
@@ -102,7 +94,6 @@ export function RemindersPage() {
                 occurrence={occurrence}
                 received={received}
                 timeFormat={timeFormat}
-                timeZone={received ? user?.timeZone : undefined}
               />
             )}
           />

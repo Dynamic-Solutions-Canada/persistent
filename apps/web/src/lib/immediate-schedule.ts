@@ -10,15 +10,29 @@
  * behind, nagging as "Due" against a schedule that no longer contained it.
  */
 import type { Schedule } from '@persistent/shared'
+import { calendarDateIn, timeOfDayIn } from './zonedTime.js'
 
-/** Local calendar date as "YYYY-MM-DD" (the shared `calendarDateSchema` shape). */
-export function localCalendarDate(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+/**
+ * Today's calendar date as "YYYY-MM-DD" (the shared `calendarDateSchema` shape),
+ * in `timeZone` (the account's, which schedules are written in) or, without one,
+ * this device's.
+ */
+export function localCalendarDate(
+  now: Date = new Date(),
+  timeZone?: string,
+): string {
+  return calendarDateIn(now, timeZone)
 }
 
-/** Local wall-clock time as "HH:mm" (the shared `timeOfDaySchema` shape). */
-export function localTimeOfDay(now: Date = new Date()): string {
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+/**
+ * The current clock time as "HH:mm" (the shared `timeOfDaySchema` shape), in
+ * `timeZone` or, without one, this device's.
+ */
+export function localTimeOfDay(
+  now: Date = new Date(),
+  timeZone?: string,
+): string {
+  return timeOfDayIn(now, timeZone)
 }
 
 /**
@@ -26,12 +40,15 @@ export function localTimeOfDay(now: Date = new Date()): string {
  * is only a record of when it was created: an unscheduled reminder fires from its
  * creation instant, not from a calendar date.
  */
-export function immediateSchedule(now: Date = new Date()): {
+export function immediateSchedule(
+  now: Date = new Date(),
+  timeZone?: string,
+): {
   schedule: Schedule
   startDate: string
 } {
   return {
     schedule: { kind: 'none', timesOfDay: [] },
-    startDate: localCalendarDate(now),
+    startDate: localCalendarDate(now, timeZone),
   }
 }

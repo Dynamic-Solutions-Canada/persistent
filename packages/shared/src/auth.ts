@@ -7,6 +7,7 @@
  */
 import { z } from 'zod'
 import { localeSchema } from './locales.js'
+import { signInTimeZoneSchema, timeZoneSchema } from './time-zone.js'
 
 export const emailSchema = z
   .string()
@@ -37,8 +38,9 @@ export const verifyCodeSchema = z.object({
   // review account signs in with a long fixed code (see review-access.ts), which a
   // 12-char cap would reject before the server ever looked at it.
   code: z.string().trim().min(4).max(64),
-  // Captured at verify time so schedules render in the user's local zone.
-  timeZone: z.string().max(64).optional(),
+  // The device's zone, which a new account starts in. Signing in to an existing
+  // account never changes its zone (Settings > Account does).
+  timeZone: signInTimeZoneSchema,
   displayName: z.string().trim().max(120).optional(),
 })
 export type VerifyCodeInput = z.infer<typeof verifyCodeSchema>
@@ -68,6 +70,8 @@ export const accountPreferencesInputSchema = z
   .object({
     emailLanguage: localeSchema,
     confirmDoneDefault: z.boolean(),
+    /** The zone every schedule the account owns is read in. */
+    timeZone: timeZoneSchema,
   })
   .partial()
   .refine((value) => Object.keys(value).length > 0, {
@@ -105,7 +109,7 @@ export type AuthConfig = z.infer<typeof authConfigSchema>
 /** Body for POST /api/auth/google: a Google ID token (JWT credential). */
 export const googleLoginSchema = z.object({
   credential: z.string().min(1),
-  timeZone: z.string().max(64).optional(),
+  timeZone: signInTimeZoneSchema,
 })
 export type GoogleLoginInput = z.infer<typeof googleLoginSchema>
 
@@ -119,7 +123,7 @@ export const appleLoginSchema = z.object({
   code: z.string().min(1).max(1024).optional(),
   givenName: z.string().trim().max(100).optional(),
   familyName: z.string().trim().max(100).optional(),
-  timeZone: z.string().max(64).optional(),
+  timeZone: signInTimeZoneSchema,
 })
 export type AppleLoginInput = z.infer<typeof appleLoginSchema>
 

@@ -98,10 +98,9 @@ export interface FiringTime {
 export function firingWhenLabel(
   firing: FiringTime,
   timeFormat: TimeFormat,
-  timeZone?: string,
 ): string {
   if (firing.unscheduled) return tr('No due date')
-  return formatWhen(firing.scheduledFor, timeFormat, timeZone)
+  return formatWhen(firing.scheduledFor, timeFormat)
 }
 
 /** Joy Card props for a firing inside a reading view. */

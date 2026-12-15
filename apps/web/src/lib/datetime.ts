@@ -129,3 +129,32 @@ export function formatDate(value: string | Date, timeZone?: string): string {
     timeZone,
   }).format(date)
 }
+
+/**
+ * A time zone's name for people, with its city so zones that share a name stay
+ * apart: "West Africa Time (Lagos)", "Mountain Time (Phoenix)". The name is in
+ * the formatting locale; the city comes from the IANA id, which has no
+ * translations. Where the locale has no name, only an offset such as "GMT+1",
+ * the offset still goes first so the reader can see the difference.
+ * `locale` defaults to the formatting locale.
+ */
+export function formatTimeZoneName(
+  timeZone: string,
+  locale: string = getFormattingLocale(),
+): string {
+  const city = timeZone.includes('/')
+    ? (timeZone.split('/').pop() ?? '').replace(/_/g, ' ')
+    : ''
+  let name = timeZone
+  try {
+    const parts = new Intl.DateTimeFormat(locale, {
+      timeZone,
+      timeZoneName: 'longGeneric',
+    }).formatToParts(new Date())
+    name = parts.find((part) => part.type === 'timeZoneName')?.value ?? name
+  } catch {
+    // An id this runtime does not know: show it as stored.
+    return timeZone
+  }
+  return city ? `${name} (${city})` : name
+}

@@ -27,12 +27,14 @@ function isFinished(reminder: Reminder): boolean {
  * that fire at the same moment or not at all. An active occurrence owns its reminder while it is
  * on Current, so the reminder cannot appear on both surfaces at once.
  * `nextById` supplies server-calculated instants for received owner-zone schedules.
+ * `timeZone` is the account's, which the viewer's own schedules are written in.
  */
 export function selectUpcomingReminders(
   reminders: readonly Reminder[],
   activeOccurrences: readonly Pick<Occurrence, 'reminderId'>[],
   now: Date = new Date(),
   nextById?: ReadonlyMap<string, Date | null>,
+  timeZone?: string,
 ): UpcomingReminder[] {
   const pendingReminderIds = new Set(
     activeOccurrences.map((occurrence) => occurrence.reminderId),
@@ -49,7 +51,7 @@ export function selectUpcomingReminders(
         // instant comes from the server instead of this device's schedule preview.
         next: nextById?.has(reminder.id)
           ? (nextById.get(reminder.id) ?? null)
-          : reminderNextFire(reminder, now),
+          : reminderNextFire(reminder, now, timeZone),
       }))
       // A confirmed single firing is finished, unless the reminder was moved to a time
       // still ahead: confirming the old firing after rescheduling a one-off must not

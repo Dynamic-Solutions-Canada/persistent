@@ -1,5 +1,5 @@
 /**
- * Settings > Account (`/settings/account`): the signed-in account, then passkeys,
+ * Settings > Account (`/settings/account`): the signed-in account, its time zone, then passkeys,
  * the AI assistants connected to the account, the data download and, last and apart, account deletion.
  *
  * Native hosts open `/settings#export`; the Settings index forwards that here
@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import Card from '@mui/joy/Card'
 import { tr } from '../../localization/i18n.js'
 import { AccountSettingsCard } from '../../components/AccountSettingsCard.js'
+import { TimeZoneSection } from '../../components/TimeZoneSection.js'
 import { PasskeysSection } from '../../components/PasskeysSection.js'
 import { ConnectedAppsSection } from '../../components/ConnectedAppsSection.js'
 import { AccountExportSection } from '../../components/AccountExportSection.js'
@@ -21,9 +22,12 @@ export function AccountPage() {
   return (
     <SettingsSubpage
       title={tr('Account')}
-      subtitle={tr('Sign-in, passkeys, AI assistants and your data')}
+      subtitle={tr('settings.account-subtitle')}
     >
       <AccountSettingsCard />
+      <Card variant="outlined">
+        <TimeZoneSection />
+      </Card>
       <Card variant="outlined">
         <PasskeysSection />
       </Card>

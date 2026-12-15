@@ -6,6 +6,7 @@
 import { tr } from '../localization/i18n.js'
 import { useEffect } from 'react'
 import { reminderBodyText, type ReminderType } from '@persistent/shared'
+import { useAuth } from '../auth/useAuth.js'
 import { useReminders } from '../data/reminders.js'
 import { useActiveOccurrences } from '../data/occurrences.js'
 import { formatWhen } from '../lib/datetime.js'
@@ -32,8 +33,15 @@ function makeSnapshot(
   reminders: NonNullable<ReturnType<typeof useReminders>['data']>,
   active: NonNullable<ReturnType<typeof useActiveOccurrences>['data']>,
   timeFormat: ReturnType<typeof useSettings>['timeFormat'],
+  accountTimeZone: string | undefined,
 ): WidgetSnapshot {
-  const items = selectUpcomingReminders(reminders, active)
+  const items = selectUpcomingReminders(
+    reminders,
+    active,
+    new Date(),
+    undefined,
+    accountTimeZone,
+  )
     .slice(0, WidgetItemLimit)
     .map(({ reminder, next }) => ({
       type: tr(TypeLabels[reminder.type]),
@@ -57,6 +65,7 @@ export function DesktopWidgetSync() {
   const reminders = useReminders()
   const active = useActiveOccurrences()
   const { timeFormat, locale, formattingLocale } = useSettings()
+  const accountTimeZone = useAuth().user?.timeZone
   const reminderData = reminders.data
   const activeData = active.data
   const refetchReminders = reminders.refetch
@@ -70,11 +79,14 @@ export function DesktopWidgetSync() {
       !activeData
     )
       return
-    publishWidgetSnapshot(makeSnapshot(reminderData, activeData, timeFormat))
+    publishWidgetSnapshot(
+      makeSnapshot(reminderData, activeData, timeFormat, accountTimeZone),
+    )
   }, [
     activeData,
     reminderData,
     timeFormat,
+    accountTimeZone,
     dataReady,
     locale,
     formattingLocale,
@@ -91,11 +103,23 @@ export function DesktopWidgetSync() {
         ])
         if (!freshReminders.data || !freshActive.data) return
         publishWidgetSnapshot(
-          makeSnapshot(freshReminders.data, freshActive.data, timeFormat),
+          makeSnapshot(
+            freshReminders.data,
+            freshActive.data,
+            timeFormat,
+            accountTimeZone,
+          ),
         )
       })()
     })
-  }, [refetchActive, refetchReminders, timeFormat, locale, formattingLocale])
+  }, [
+    refetchActive,
+    refetchReminders,
+    timeFormat,
+    accountTimeZone,
+    locale,
+    formattingLocale,
+  ])
 
   return null
 }

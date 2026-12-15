@@ -18,8 +18,13 @@ import ScheduleIcon from '@mui/icons-material/Schedule'
 import { isTimeless } from '@persistent/shared'
 import { useUpdateReminderContent } from '../../data/reminders.js'
 import { reminderScheduleLine } from '../../lib/scheduleSummary.js'
-import { formatWhen, type TimeFormat } from '../../lib/datetime.js'
+import {
+  formatTimeZoneName,
+  formatWhen,
+  type TimeFormat,
+} from '../../lib/datetime.js'
 import { reminderNextFire } from '../../lib/schedule-preview.js'
+import { useAccountTimeZone } from '../../lib/accountTimeZone.js'
 import { readingHeadingOutdent } from '../../lib/readingDialogInset.js'
 import {
   TITLE_TYPE_ICON_SIZE,
@@ -92,9 +97,11 @@ export function ReadingHeading({
 
 /**
  * The schedule as quiet metadata, marked with a clock. An owned reminder shows
- * its recurrence and next time on this device. A received one shows only the
- * server's next time in the viewer's zone, because the recurrence's times are in
- * the owner's zone and would read wrongly for someone elsewhere.
+ * its recurrence, whose times are the account zone's (named when this device
+ * keeps a different clock), and its next time on this device's clock. A
+ * received one shows only the server's next time on this device's clock,
+ * because the recurrence's times are in the owner's zone and would read wrongly
+ * for someone elsewhere.
  */
 function ScheduleLine({
   access,
@@ -104,6 +111,7 @@ function ScheduleLine({
   timeFormat: TimeFormat
 }) {
   const { reminder, received } = access
+  const accountZone = useAccountTimeZone()
   if (isTimeless(reminder.schedule.kind)) return null
 
   let text: ReactNode
@@ -113,24 +121,25 @@ function ScheduleLine({
       <Trans
         i18nKey={'Next notification for you: <v0/> (your time zone)'}
         components={{
-          v0: (
-            <>
-              {formatWhen(
-                received.nextScheduledFor,
-                timeFormat,
-                access.timeZone,
-              )}
-            </>
-          ),
+          v0: <>{formatWhen(received.nextScheduledFor, timeFormat)}</>,
         }}
       />
     )
   } else {
-    const next = reminderNextFire(reminder)
+    // The rule's clock times are the account zone's; its next time is worked
+    // out there and shown on this device's clock.
+    const next = reminderNextFire(reminder, new Date(), accountZone.zone)
+    // A one-time rule already names its only date and time, so repeating it as
+    // the next one says nothing new, unless this device's clock reads differently.
+    const showNext =
+      reminder.schedule.kind !== 'once' || accountZone.differsFromDevice
     text = (
       <>
         {reminderScheduleLine(reminder, timeFormat)}
-        {next && reminder.schedule.kind !== 'once'
+        {accountZone.differsFromDevice && accountZone.zone
+          ? ` · ${formatTimeZoneName(accountZone.zone)}`
+          : ''}
+        {next && showNext
           ? tr(' · Next: {{v0}}', { v0: formatWhen(next, timeFormat) })
           : ''}
       </>

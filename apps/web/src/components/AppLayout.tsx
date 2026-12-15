@@ -28,6 +28,7 @@ import { BottomNav } from './BottomNav.js'
 import { BrandMark } from './BrandMark.js'
 import { GetTheAppButton, NativeAppsPromoBanner } from './GetTheApp.js'
 import { AlarmPermissionsBanner } from './AlarmPermissionsBanner.js'
+import { TimeZoneNotice } from './TimeZoneNotice.js'
 import { useSettings } from '../settings/useSettings.js'
 import { useAppTheme } from '../settings/useAppTheme.js'
 import { themeSx } from '../settings/themes.js'
@@ -118,6 +119,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
         }}
       >
         <AlarmPermissionsBanner />
+        <TimeZoneNotice />
         {/* Settings has its own Apps page with the same downloads; there the
             banner would only push the short Settings index below the fold. */}
         {!isSettingsPath(pathname) && <NativeAppsPromoBanner />}
