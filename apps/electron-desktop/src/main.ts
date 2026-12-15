@@ -135,6 +135,7 @@ async function start(platform: HostPlatform): Promise<void> {
     store,
     root,
     platform.compositorPlaced,
+    platform.hidesPreviousWindowLast,
     log,
     () => settings.send(),
     (action) => {
