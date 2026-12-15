@@ -101,3 +101,27 @@ Root validation passed 610 tests (608 passed, two skipped), standalone Linux bui
 ## Moving to the public address (0.3.0)
 
 Checked on December 9, 2026, headless: the unpacked 0.3.0 candidate (Electron 45.5.0) ran under Xvfb in a disposable container with an isolated profile whose settings named `https://persistent.dynamic-solutions.ca`. After an email-code sign-in there, with the production server's session move switched on, the page asked the host to move: the host copied its session, saved `https://persistent-reminders.app` as the server and reopened there signed in, with a carried device preference intact. Notifications, the tray and a real desktop session were not exercised.
+
+## Apple sign-in, quieter notifications and the platform seam (0.4.0)
+
+Checked on December 15, 2026, headless: the packaged x64 0.4.0 AppImage (Electron 45.7.0) and the released 0.3.0 AppImage ran in a private container with its own Xvfb, nested KWin 6.3.6, Plasma panel and notification service, with the Chromium sandbox on. Reminders came from a disposable local server with a synthetic account. Notification buttons, the tray and Continue with Apple were clicked with real pointer input; controls inside the page were driven through the debugging port, which was open throughout. Notification calls were recorded on the session bus. From the notification checks on, the app ran with Chromium's software GL flags, because the container had no GPU. No real desktop session, speaker, GNOME or ARM64 hardware was used.
+
+- **Apple sign-in, against the public sign-in page:** 0.3.0 shows Continue with Apple, blocks its popup and reports "Couldn't sign in with Apple."; nothing opens in the browser. 0.4.0 opens Apple's sign-in page in the managed popup, and closing it returns to sign-in without an error. No credentials were entered, so completing a sign-in is untested.
+- **Notifications:** a reminder with no due date raised nothing in 0.4.0 and did in 0.3.0. With the confirmation off, one Done click completed the reminder (two steps in 0.3.0); with it on, or with checklist items left, Done still asked. A dismissed notification returned after about eight seconds, and completing a reminder elsewhere withdrew it.
+- **Alarm and sign-out:** the alarm renderer played in a loop, kept playing while Done waited for its confirmation, and stopped on Confirm done and on sign-out. The container had no sound device, so audibility is untested. Sign-out also withdrew every notification.
+- **Profile, settings and install:** a profile signed in with 0.3.0 opened signed in with 0.4.0. The tray menu, Settings window (version 0.4.0, Linux wording, update check), Start at sign-in entry and `--install` worked.
+- **Update:** the 0.3.0 tag's own updater code found a 0.4.0 manifest, then downloaded, verified and installed the real x64 AppImage from a fake release server. The in-app prompts and a live GitHub update were not exercised.
+- **Blank page after signing in or starting, found and fixed:** the page could stay blank, loaded and "visible" but drawing no more frames, until the toolbar's Reload. Cause: the host hid the old window before showing the new one, so the page went hidden and visible again while its view moved. Two moves within milliseconds then left Electron's renderer without frames. Every sign-out makes three moves in about 100 ms, because the page still answers as signed in. A plain Electron window pair showing a real page did the same without this app's code (45.7.0: 9 of 20 hiding first, 0 of 20 showing the new window first); Electron 44.7.0 also blanked when running this host. The host now shows the new window first on Linux (`view-move.ts`).
+
+The counts below are blanks on the compositor's screen, with the debugging port closed. "Before" and "after" are the same host code with Electron 45.7.0, differing only in this change.
+
+| Case                                                    | Wayland, GPU  | X11, GPU    | Wayland, software |
+| ------------------------------------------------------- | ------------- | ----------- | ----------------- |
+| Two quick moves (the page answers back), before / after | 11/40, 0/40   | 4/40, 0/40  | 6/40, 0/40        |
+| One clean move each way, before / after                 | 0/40, 0/40    | 0/40, 0/40  | 0/40, 0/40        |
+| Hide and reopen, before / after                         | 20/60\*, 0/60 | 0/60, 0/60  | 0/60, 0/60        |
+| Start while signed in, before / after                   | 0/10, 0/10    | 10/10, 0/10 | 0/10, 0/10        |
+
+\* All in one run whose last move had already blanked the page: hiding and reopening does not cause the fault, and does not always clear it.
+
+The rebuilt AppImage then drew after 5 real email sign-ins, 5 sign-outs and 10 reopens on Wayland, and 2, 2 and 3 on X11, all with the GPU. A draft survived hiding, light dismiss and pin worked, the flyout opened in its corner, and Apple's popup opened. macOS keeps its previous order and was not tested.

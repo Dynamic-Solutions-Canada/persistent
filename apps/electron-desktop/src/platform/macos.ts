@@ -41,6 +41,7 @@ export function createMacPlatform(root: string, log: HostLog): HostPlatform {
     profileFolder: 'Persistent',
     // The host places its own windows; the tray reports real menu-bar bounds.
     compositorPlaced: false,
+    hidesPreviousWindowLast: false,
     icon,
     // Points, not pixels: the menu bar is 24 points tall and Retina scales the image.
     traySize: 18,

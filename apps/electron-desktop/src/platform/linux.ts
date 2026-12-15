@@ -67,6 +67,7 @@ export function createLinuxPlatform(root: string, log: HostLog): HostPlatform {
     get compositorPlaced() {
       return waylandSession()
     },
+    hidesPreviousWindowLast: true,
     icon,
     traySize: 32,
     trayMenuOnSecondaryClick: false,

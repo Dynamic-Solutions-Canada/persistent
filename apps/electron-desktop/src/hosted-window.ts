@@ -21,6 +21,7 @@ import {
   panelCornerAnchor,
 } from './window-placement.js'
 import { shouldHonourClose } from './close-settle.js'
+import { moveView } from './view-move.js'
 import { isAppUrl, isExternalUrl, isProviderSignIn } from './security.js'
 import type { SettingsStore } from './settings.js'
 
@@ -52,6 +53,8 @@ export class HostedWindow {
     private root: string,
     /** The compositor decides where windows open (Wayland); see HostPlatform. */
     readonly compositorPlaced: boolean,
+    /** Show the new window before hiding the old one when the view moves; see HostPlatform. */
+    private hidesPreviousWindowLast: boolean,
     private log: (message: string, error?: unknown) => void,
     private settingsChanged: () => void,
     private hostAction: (action: 'pin' | 'connection') => void,
@@ -263,14 +266,23 @@ export class HostedWindow {
     if (this.signedIn === signedIn) return
     const previous = this.window
     const visible = previous.isVisible() || previous.isMinimized()
-    previous.contentView.removeChildView(this.view)
-    previous.hide()
-    this.signedIn = signedIn
-    this.window.contentView.addChildView(this.view)
-    this.view.setBorderRadius(signedIn ? 7 : 0)
-    this.layout()
-    if (visible) this.show()
-    else this.view.setVisible(this.status === 'ready')
+    moveView(
+      {
+        detach: () => previous.contentView.removeChildView(this.view),
+        hidePrevious: () => previous.hide(),
+        attach: () => {
+          this.signedIn = signedIn
+          this.window.contentView.addChildView(this.view)
+          this.view.setBorderRadius(signedIn ? 7 : 0)
+          this.layout()
+        },
+        present: () => {
+          if (visible) this.show()
+          else this.view.setVisible(this.status === 'ready')
+        },
+      },
+      this.hidesPreviousWindowLast,
+    )
     this.log(
       signedIn
         ? 'Hosted presentation changed to flyout'

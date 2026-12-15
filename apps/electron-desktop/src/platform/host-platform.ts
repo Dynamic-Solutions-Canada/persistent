@@ -103,6 +103,12 @@ export interface HostPlatform {
    * placement controls are hidden and windows use the toolbar type.
    */
   readonly compositorPlaced: boolean
+  /**
+   * When the hosted view moves between the sign-in window and the flyout, hide the old
+   * window only after the new one is shown. Linux needs it, or the page can stay blank
+   * (view-move.ts); macOS keeps the order it was tested with.
+   */
+  readonly hidesPreviousWindowLast: boolean
   /** A physical (non-ASAR) PNG for the tray and notifications. */
   readonly icon: string
   /** The tray icon's edge in pixels: Linux trays scale it down, the macOS menu bar does not. */
