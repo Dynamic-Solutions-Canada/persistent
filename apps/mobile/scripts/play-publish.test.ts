@@ -3,7 +3,7 @@
  * notes, version-code checks and atomic production publication plus testing-track
  * retirement. Live Play availability still needs separate verification.
  */
-import { describe, it } from 'node:test'
+import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 
 import {
@@ -25,11 +25,8 @@ import {
   withReleaseNotes,
   // @ts-expect-error - plain .mjs script, no type declarations
 } from './play-publish.mjs'
-import {
-  mkdirSync,
-  mkdtempSync as makeTempDir,
-  writeFileSync as writeFile,
-} from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync as writeFile } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir as osTempDir } from 'node:os'
 import { join as joinPath } from 'node:path'
 // @ts-expect-error - plain .mjs script, no type declarations
@@ -37,12 +34,33 @@ import { playJson } from '../../../scripts/release/notes.mjs'
 // @ts-expect-error - dependency-free Node script has no generated declarations
 import { PlayMetadata } from './play-metadata.mjs'
 
+/** Folders made by makeTempDir in the running test, removed once it finishes. */
+const tempDirs: string[] = []
+
+afterEach(async () => {
+  await Promise.all(
+    tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  )
+})
+
+/**
+ * Creates a fresh folder under the OS temp dir that is deleted after the current test,
+ * whether it passes or fails. The publish fixtures copy the store artwork (tens of MB),
+ * so a leaked folder per run fills /tmp quickly. Call it only inside a test: a folder
+ * made while the file loads would be removed after the first test.
+ *
+ * @param prefix Folder name prefix, e.g. 'play-publish-'.
+ * @returns The absolute path of the new folder.
+ */
+function makeTempDir(prefix: string): string {
+  const dir = mkdtempSync(joinPath(osTempDir(), prefix))
+  tempDirs.push(dir)
+  return dir
+}
+
 /** The 0.29.0 notes as release.yml hands them to the publisher, built from release-notes/. */
 function localizedNotesFile(): string {
-  const path = joinPath(
-    makeTempDir(joinPath(osTempDir(), 'play-notes-')),
-    '0.29.0.json',
-  )
+  const path = joinPath(makeTempDir('play-notes-'), '0.29.0.json')
   writeFile(path, JSON.stringify(playJson('product', '0.29.0')))
   return path
 }
@@ -504,9 +522,8 @@ describe('publish request sequence', () => {
     // spawn, not spawnSync: the mock server shares this process's event loop, so
     // a synchronous child would deadlock waiting for a reply that can't be sent.
     const { spawn } = await import('node:child_process')
-    const { writeFileSync, mkdtempSync } = await import('node:fs')
+    const { writeFileSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const { tmpdir } = await import('node:os')
 
     const calls: Call[] = []
     let commitAttempts = 0
@@ -615,7 +632,7 @@ describe('publish request sequence', () => {
       privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
       publicKeyEncoding: { type: 'spki', format: 'pem' },
     })
-    const dir = mkdtempSync(join(tmpdir(), 'play-publish-'))
+    const dir = makeTempDir('play-publish-')
     const aabPath = join(dir, 'app.aab')
     writeFileSync(aabPath, Buffer.alloc(1024, 7))
     const notesPath = join(dir, 'RELEASE_NOTES.md')
@@ -1195,10 +1212,9 @@ describe('publish request sequence', () => {
   })
 
   it('--listing replaces the whole screenshot set inside one edit', async () => {
-    const { writeFileSync, mkdtempSync } = await import('node:fs')
+    const { writeFileSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const { tmpdir } = await import('node:os')
-    const dir = mkdtempSync(join(tmpdir(), 'play-shots-'))
+    const dir = makeTempDir('play-shots-')
     // Named out of order on disk to prove the upload is sorted, not readdir order:
     // Play shows screenshots in upload order and the numbering is the intent.
     for (const name of ['02-b.png', '00-a.png', '01-c.png']) {
@@ -1252,13 +1268,9 @@ describe('publish request sequence', () => {
   })
 
   it('--listing refuses an over-limit description before opening an edit', async () => {
-    const { writeFileSync, mkdtempSync } = await import('node:fs')
+    const { writeFileSync } = await import('node:fs')
     const { join } = await import('node:path')
-    const { tmpdir } = await import('node:os')
-    const bad = join(
-      mkdtempSync(join(tmpdir(), 'play-listing-')),
-      'listings.json',
-    )
+    const bad = join(makeTempDir('play-listing-'), 'listings.json')
     writeFileSync(
       bad,
       JSON.stringify({
@@ -1315,7 +1327,7 @@ describe('publish request sequence', () => {
   function localizedImageFixture(
     locales = ['en-US', 'es-ES', 'fr-FR', 'de-DE', 'zh-CN', 'pt-BR', 'ja-JP'],
   ): string {
-    const root = makeTempDir(joinPath(osTempDir(), 'play-images-'))
+    const root = makeTempDir('play-images-')
     const play = Array.from({ length: 8 }, (_, index) => ({
       file: `play/{locale}/0${index}-shot.png`,
     }))
