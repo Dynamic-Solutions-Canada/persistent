@@ -7,17 +7,9 @@ Read [the capture workflow](../../../store-assets/README.md). The manifest owns 
 
 Prepare the dedicated demo fixture in the isolated development database. Verify the signed-in account before capturing; never seed or capture a personal account. Reuse the existing seeded scenarios, including the synthetic vitamin dose and sample recipient. Do not complete reminders or send invitations for a screenshot.
 
-For the approved disposable-device path, read
-[the Test Lab workflow](../../../docs/test-lab-store-captures.md). Use virtual
-Android 16 by default, a fresh synthetic-only server and verified disabled billing.
-Check its remaining runtime gates before adopting screenshots; never tunnel the
-ordinary development stack or accept lab icons as clean store sources.
+For the approved disposable-device path, read [the Test Lab workflow](../../../docs/test-lab-store-captures.md). Use virtual Android 16 by default, a fresh synthetic-only server and verified disabled billing. Check its remaining runtime gates before adopting screenshots; never tunnel the ordinary development stack or accept lab icons as clean store sources.
 
-Use full-display captures from the isolated Android demo app for every Play source
-screen, including the real status area and gesture bar. Verify readable system
-icons in both themes and no unrelated app notification icons. Render the mockups with
-`npm run shots:render` then `npm run shots:export`, which runs a pinned headless Chromium in a
-disposable, memory-capped Docker container; no agent or desktop browser is involved.
+Use full-display captures from the isolated Android demo app for every Play source screen, including the real status area and gesture bar. Verify readable system icons in both themes and no unrelated app notification icons. Render the mockups with `npm run shots:render` then `npm run shots:export`, which runs a pinned headless Chromium in a disposable, memory-capped Docker container; no agent or desktop browser is involved.
 
 Microsoft images must contain the actual Windows tray flyout and its native chrome, captured on the `win11` test VM, never a personal desktop. Build the dev package with the desktop skill, then run `scripts/dev/capture-desktop-store.sh`, which captures every listing locale in one throwaway session through windows-build-tools' `capture-locales.sh` and rolls the VM back afterwards. Use the default 420 x 960 DIP tray placement and capture the real wallpaper and taskbar around the flyout at native resolution. Do not substitute a plain canvas or retouch icons without approval.
 

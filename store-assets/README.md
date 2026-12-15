@@ -20,22 +20,11 @@ Sign in to that account on the local development origin. The development email-c
 
 ## Google Play
 
-The [Firebase Test Lab workflow](../docs/test-lab-store-captures.md) provides a
-separate capture path on disposable devices, with a synthetic-only temporary
-server and a free-only submission guard. Check its runtime verification status
-before using its results as store sources.
+The [Firebase Test Lab workflow](../docs/test-lab-store-captures.md) provides a separate capture path on disposable devices, with a synthetic-only temporary server and a free-only submission guard. Check its runtime verification status before using its results as store sources.
 
-Capture on the Pixel 5 test phone with the isolated demo Android app, following the native
-capture setup below. Before each capture, dismiss every stray notification, including Android's ADB debugging notice, which can be swiped away while connected and comes back after each language switch, so swipe it again. The Wi-Fi name in the shade may stay or be cropped. Never use demo mode or change the phone's settings. The November 27, 2026 set came from the `android-vm` emulator with SystemUI demo mode as a one-off, because that run had already started (`raw/android/native/README.md`); the emulator remains the fallback when the phone is unavailable.
+Capture on the Pixel 5 test phone with the isolated demo Android app, following the native capture setup below. Before each capture, dismiss every stray notification, including Android's ADB debugging notice, which can be swiped away while connected and comes back after each language switch, so swipe it again. The Wi-Fi name in the shade may stay or be cropped. Never use demo mode or change the phone's settings. The November 27, 2026 set came from the `android-vm` emulator with SystemUI demo mode as a one-off, because that run had already started (`raw/android/native/README.md`); the emulator remains the fallback when the phone is unavailable.
 
-`scripts/dev/capture-phone-store.sh [locale ...]` is the capture path. It runs the whole
-set for every Play listing locale: it seeds each locale, switches the phone's system
-language (with Android 17's `cmd locale set-device-locale`, no helper app), restarts the demo app, prompts for each scenario with that
-locale's sample names, saves each screen, and restores the original language on exit. Capture the full display for all eight images, including the
-real status area and gesture bar. Both bars must be readable against the selected
-theme, and unrelated notification icons must be absent. Do not add simulated
-system chrome. Capture
-these six app scenarios; the manifest determines final carousel order:
+`scripts/dev/capture-phone-store.sh [locale ...]` is the capture path. It runs the whole set for every Play listing locale: it seeds each locale, switches the phone's system language (with Android 17's `cmd locale set-device-locale`, no helper app), restarts the demo app, prompts for each scenario with that locale's sample names, saves each screen, and restores the original language on exit. Capture the full display for all eight images, including the real status area and gesture bar. Both bars must be readable against the selected theme, and unrelated notification icons must be absent. Do not add simulated system chrome. Capture these six app scenarios; the manifest determines final carousel order:
 
 1. Current, Enjoy Dark. The plants, puppy, and part-completed morning checklist are visible.
 2. Open “Get out the door” in its reading dialog, Enjoy Dark. Do not toggle items or Done.
@@ -44,12 +33,7 @@ these six app scenarios; the manifest determines final carousel order:
 5. Notes, Enjoy Dark, showing “Trip packing”.
 6. Assigned by me, Enjoy Dark, showing the completed synthetic parcel pickup.
 
-The final carousel also includes the real notification shade and alarm described
-below, immediately after Current, for eight images total. Eight is the Play
-carousel limit. Keep marketing copy focused on the feature; do not put theme
-names in the exported images. The notification image leads with the defining
-behavior: swiping a reminder away does not complete it, and it returns until the
-user explicitly confirms completion.
+The final carousel also includes the real notification shade and alarm described below, immediately after Current, for eight images total. Eight is the Play carousel limit. Keep marketing copy focused on the feature; do not put theme names in the exported images. The notification image leads with the defining behavior: swiping a reminder away does not complete it, and it returns until the user explicitly confirms completion.
 
 Save each full native capture to the manifest's `source` path for its locale (`raw/android/native/<locale>/`) after the RGB conversion below. Keep raw captures alongside the final exports so future caption/frame edits do not require recapturing the UI.
 
@@ -61,57 +45,19 @@ After inspection, run `npm run shots:check`, which validates every export, fails
 
 ### Real Android capture setup and native scenarios
 
-Use an explicitly authorized physical-device session and the `test-android-device`
-skill. Read the shared home-devices guide before connecting to `phone.home`;
-wireless debugging ports rotate. Keep the phone unlocked with the shared helper's
-temporary input keepalive, never by changing display or lock settings.
+Use an explicitly authorized physical-device session and the `test-android-device` skill. Read the shared home-devices guide before connecting to `phone.home`; wireless debugging ports rotate. Keep the phone unlocked with the shared helper's temporary input keepalive, never by changing display or lock settings.
 
-Keep the Store app and its personal account intact. Use the separate direct-debug
-package, `ca.persistent.app`, with the protected demo account. In the existing Node
-development container, build with `PERSISTENT_ANDROID_DEV_URL=http://localhost:5173
-npm run build:android`, then install only the direct-debug APK. Forward the device's
-port 5173 to the local web port with `adb -s <serial> reverse tcp:5173 tcp:<web-port>`.
-Confirm the synthetic account in the app before proceeding. Enable notifications
-and display-over-other-apps only for this demo package through the ordinary Android
-permission screens. Both packages are named Persistent, so verify `ca.persistent.app`
-and the demo version on App Info before changing a Settings toggle.
+Keep the Store app and its personal account intact. Use the separate direct-debug package, `ca.persistent.app`, with the protected demo account. In the existing Node development container, build with `PERSISTENT_ANDROID_DEV_URL=http://localhost:5173 npm run build:android`, then install only the direct-debug APK. Forward the device's port 5173 to the local web port with `adb -s <serial> reverse tcp:5173 tcp:<web-port>`. Confirm the synthetic account in the app before proceeding. Enable notifications and display-over-other-apps only for this demo package through the ordinary Android permission screens. Both packages are named Persistent, so verify `ca.persistent.app` and the demo version on App Info before changing a Settings toggle.
 
-For the shade, expand the real Persistent notification group and the plant
-reminder until Done and Snooze are visible. Do not press either. Dismiss stray
-notifications first. The Wi-Fi name may stay or be cropped; any other crop or
-retouch needs an explicit framing decision. Do not change network or other phone settings
-to clean up the shot.
+For the shade, expand the real Persistent notification group and the plant reminder until Done and Snooze are visible. Do not press either. Dismiss stray notifications first. The Wi-Fi name may stay or be cropped; any other crop or retouch needs an explicit framing decision. Do not change network or other phone settings to clean up the shot.
 
-For the escalation alarm, select Enjoy Dark and let its native appearance synchronize. Create
-one temporary synthetic reminder named "Check the oven", with body "Take the tray
-out, then turn the oven off.", scheduled once for today at the current minute
-(a reminder with no due date cannot escalate), persistence set to Persistent, and
-escalation set to one minute. Use the ordinary app/API flow and leave the
-reminder unconfirmed until it actually escalates. Capture after the native launch
-animation settles, with Done, Snooze, and De-escalate visible. Verify there are no
-other app notification icons in the status bar. Then force-stop only the demo package
-to stop the sound promptly. Delete only the newly created reminder from the
-verified local demo account. Never press Done for a screenshot.
+For the escalation alarm, select Enjoy Dark and let its native appearance synchronize. Create one temporary synthetic reminder named "Check the oven", with body "Take the tray out, then turn the oven off.", scheduled once for today at the current minute (a reminder with no due date cannot escalate), persistence set to Persistent, and escalation set to one minute. Use the ordinary app/API flow and leave the reminder unconfirmed until it actually escalates. Capture after the native launch animation settles, with Done, Snooze, and De-escalate visible. Verify there are no other app notification icons in the status bar. Then force-stop only the demo package to stop the sound promptly. Delete only the newly created reminder from the verified local demo account. Never press Done for a screenshot.
 
-Capture the actual screen with `adb -s <serial> exec-out screencap -p > <path>.png`.
-The Pixel 5 captures at 1080 x 2340 and the emulator at 1080 x 2400 (the November 27, 2026 set); check each capture's actual size. Android captures are RGBA; run
-`scripts/dev/convert-store-capture.ps1` with `-InputPath` and `-OutputPath` to save
-the same dimensions and pixels as Store-compatible RGB. It uses the existing
-Windows image runtime. If RemoteSigned rejects a WSL UNC script, execute a
-reviewed copy from an owned Windows TEMP path, then remove that copy. Do not
-change execution policy or install an image tool.
+Capture the actual screen with `adb -s <serial> exec-out screencap -p > <path>.png`. The Pixel 5 captures at 1080 x 2340 and the emulator at 1080 x 2400 (the November 27, 2026 set); check each capture's actual size. Android captures are RGBA; run `scripts/dev/convert-store-capture.ps1` with `-InputPath` and `-OutputPath` to save the same dimensions and pixels as Store-compatible RGB. It uses the existing Windows image runtime. If RemoteSigned rejects a WSL UNC script, execute a reviewed copy from an owned Windows TEMP path, then remove that copy. Do not change execution policy or install an image tool.
 
-Use the saved native PNG in the manifest and render it with `shots:render` and `shots:export` in the same
-phone composition as the app screens. After capturing, force-stop the demo app,
-remove this session's ADB reverse/forward mappings and on-device inspection files,
-and stop its owned keepalive. Leave the Store app, personal data, pairing keys,
-and original display timeout unchanged.
+Use the saved native PNG in the manifest and render it with `shots:render` and `shots:export` in the same phone composition as the app screens. After capturing, force-stop the demo app, remove this session's ADB reverse/forward mappings and on-device inspection files, and stop its owned keepalive. Leave the Store app, personal data, pairing keys, and original display timeout unchanged.
 
-Inspect immediately before each capture: live Android notifications can arrive
-while waiting. Keep only Persistent's notification icon and the ordinary Android
-status indicators in exported native screenshots: dismiss stray notifications, including
-the ADB debugging notice, before each capture. Obtain approval for any retouch other than
-cropping the Wi-Fi name.
+Inspect immediately before each capture: live Android notifications can arrive while waiting. Keep only Persistent's notification icon and the ordinary Android status indicators in exported native screenshots: dismiss stray notifications, including the ADB debugging notice, before each capture. Obtain approval for any retouch other than cropping the Wi-Fi name.
 
 ## Microsoft Store
 
@@ -153,26 +99,9 @@ The en-US Microsoft set was captured November 19, 2026, between 4:02 p.m. and 4:
 
 ## Publishing an approved refresh
 
-After deploying the matching hosted UI, run the existing `play-listing` workflow
-in check mode and inspect its diff. The workflow publishes localized text by default. For an explicitly approved carousel refresh, run it with `images` enabled: it sets every language's phone screenshots from its own locale's `play` files, in manifest order (en-CA and fr-CA get en-US's and fr-FR's, since an empty Play set would fall back to English), inside the text edit. This replaces fleet decision D-098, under which the other languages inherited the English set. Run `check` first, which validates every locale's files and reports the plan, then `publish`. Approval: Ryan reviews English and one sample locale; the rest must pass the automated checks. The icon and feature graphic are not touched.
-API success confirms a committed edit, not review submission. Open Publishing
-overview in Play Console, inspect all pending changes, send the approved items
-for review if needed, and confirm the phone screenshots appear under Changes
-in review. Public availability remains a separate check after approval.
-No Android version bump is needed for listing assets or hosted UI alone.
+After deploying the matching hosted UI, run the existing `play-listing` workflow in check mode and inspect its diff. The workflow publishes localized text by default. For an explicitly approved carousel refresh, run it with `images` enabled: it sets every language's phone screenshots from its own locale's `play` files, in manifest order (en-CA and fr-CA get en-US's and fr-FR's, since an empty Play set would fall back to English), inside the text edit. This replaces fleet decision D-098, under which the other languages inherited the English set. Run `check` first, which validates every locale's files and reports the plan, then `publish`. Approval: Ryan reviews English and one sample locale; the rest must pass the automated checks. The icon and feature graphic are not touched. API success confirms a committed edit, not review submission. Open Publishing overview in Play Console, inspect all pending changes, send the approved items for review if needed, and confirm the phone screenshots appear under Changes in review. Public availability remains a separate check after approval. No Android version bump is needed for listing assets or hosted UI alone.
 
-The `store-publish` workflow validates the Microsoft manifest and release notes (`node scripts/deploy/publish-windows-store-assets.mjs --check` plans every listing locale with no Store call),
-uploads the new native package as a draft, then replaces every listing locale's
-screenshots: that locale's hero first, then its own four captures in manifest order,
-each captioned in that locale, with the current screenshots removed after the new
-set and the logos kept. The images travel in one archive with the package, under
-the same `.msixupload` filename registered by the CLI, and the draft is read back to
-confirm each listing's display order before anything is committed.
-and commits the combined submission only in publish mode. It preserves other
-listing fields, logos, languages, pricing, and package policy. The approved notes
-are `release-notes/desktop-<version>[.<identity>].md`, sent to every listing locale. Draft mode leaves the complete package and
-listing for review. A successful submission is still subject to Store processing
-and certification; inspect its status before claiming the update is live.
+The `store-publish` workflow validates the Microsoft manifest and release notes (`node scripts/deploy/publish-windows-store-assets.mjs --check` plans every listing locale with no Store call), uploads the new native package as a draft, then replaces every listing locale's screenshots: that locale's hero first, then its own four captures in manifest order, each captioned in that locale, with the current screenshots removed after the new set and the logos kept. The images travel in one archive with the package, under the same `.msixupload` filename registered by the CLI, and the draft is read back to confirm each listing's display order before anything is committed. and commits the combined submission only in publish mode. It preserves other listing fields, logos, languages, pricing, and package policy. The approved notes are `release-notes/desktop-<version>[.<identity>].md`, sent to every listing locale. Draft mode leaves the complete package and listing for review. A successful submission is still subject to Store processing and certification; inspect its status before claiming the update is live.
 
 Windows GitHub releases use the same en-US file, with the disclosure line added by CI. Write and approve a version's notes in every wording before tagging it; see `release-notes/README.md`.
 

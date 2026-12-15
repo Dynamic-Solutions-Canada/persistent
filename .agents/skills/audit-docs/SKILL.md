@@ -20,8 +20,7 @@ Audit scope:
 - `README.md`
 - Every tracked `AGENTS.md` (enumerate with `git ls-files '*AGENTS.md'`)
 - `.agents/guides/` and `.agents/skills/`
-- `docs/auth-architecture.md`, `docs/data-event-contract.md`, `docs/alarm-architecture.md`,
-  `docs/notification-behavior.md`, `docs/desktop-architecture.md`, `docs/development.md`
+- `docs/auth-architecture.md`, `docs/data-event-contract.md`, `docs/alarm-architecture.md`, `docs/notification-behavior.md`, `docs/desktop-architecture.md`, `docs/development.md`
 - Shared contract guidance implied by `packages/shared`, `apps/api`, and `apps/web`
 - `apps/mobile/README.md` when the native client or alarm plugin changed
 
@@ -37,9 +36,7 @@ Recommended steps:
 
 Notes:
 
-- The persistence/alarm model is the project's defining contract. Keep
-  `docs/alarm-architecture.md`, `docs/notification-behavior.md`, and
-  `.agents/guides/reminder-model.md` aligned.
+- The persistence/alarm model is the project's defining contract. Keep `docs/alarm-architecture.md`, `docs/notification-behavior.md`, and `.agents/guides/reminder-model.md` aligned.
 - Do not rewrite accurate sections just for style consistency.
 - When the code and docs disagree, verify the code before choosing the final wording.
 - If a listed file does not exist, skip it and note its absence. If it should exist based on the codebase, recommend creating it.
