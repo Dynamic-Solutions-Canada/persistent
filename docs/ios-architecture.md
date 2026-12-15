@@ -64,7 +64,7 @@ The server wakes the app through APNs (`apps/api/src/lib/delivery/apns-push.ts`)
 - Native words come from the shared catalogs: `setup-ios.mjs` copies the keys `NativeText.swift` uses, and the permission text, in all seven languages. It also writes the shell's third-party notices, and stops if a package's licence is not MIT.
 - `Appearance.swift` keeps the page's theme, so the status bar, the space behind the page and an alarm's colour match it.
 - The app icon is drawn from `assets/brand/icon-maskable.svg` by the same script.
-- `npm run test:ios` runs the unit tests on an iPhone Simulator (`PERSISTENT_IOS_SIMULATOR` picks another).
+- `npm run test:ios` runs the unit tests on an iPhone Simulator (`PERSISTENT_IOS_SIMULATOR` picks another). CI runs them only when it is started by hand, so run them on a Mac after changing the iOS code.
 - `PERSISTENT_IOS_DEV_URL=http://localhost:<web port>` before `sync:ios` points the app at a local server.
 - `AlarmRehearsal.swift` (debug builds only) arms a synthetic reminder: `simctl launch <device> ca.dynamicsolutions.persistent -rehearse alarm|done|nag -seconds 30`.
 

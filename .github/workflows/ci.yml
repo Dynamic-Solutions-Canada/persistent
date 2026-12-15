@@ -9,6 +9,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by hand, CI also runs the iOS tests (see ios-tests).
+  workflow_dispatch:
   workflow_call:
     inputs:
       ref:
@@ -149,6 +151,11 @@ jobs:
 
   ios-tests:
     name: iOS unit tests
+    # Only when CI itself is started by hand, for now: the iOS app is not released, and GitHub often
+    # has no Mac runner free, which fails the whole gate, and with it every other app's release.
+    # Remove this condition when the iOS app is submitted. Callers carry their own event and
+    # workflow name, so a release started by hand skips it too.
+    if: github.event_name == 'workflow_dispatch' && github.workflow == 'CI'
     runs-on: macos-26 # AlarmKit needs the iOS 26 SDK
     timeout-minutes: 45 # booting the first Simulator and a cold Swift build take most of it
     env:

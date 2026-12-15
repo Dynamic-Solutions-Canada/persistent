@@ -2,7 +2,7 @@
 
 Capacitor (Android) wrapper of the built web app plus the custom native alarm plugin: where the hard alarm guarantee actually lives. Architecture is in [`docs/alarm-architecture.md`](../../docs/alarm-architecture.md); build, wireless adb and signing are in `README.md`.
 
-The iOS app is in development in `ios-plugin/` and `ios-tests/`: read [`docs/ios-architecture.md`](../../docs/ios-architecture.md) and check changes with `npm run test:ios` on a Mac (the CI job `iOS unit tests` runs it too). Everything below is about Android.
+The iOS app is in development in `ios-plugin/` and `ios-tests/`: read [`docs/ios-architecture.md`](../../docs/ios-architecture.md) and check changes with `npm run test:ios` on a Mac (the CI job `iOS unit tests` runs only when CI is started by hand, until the app is submitted). Everything below is about Android.
 
 ## Standards
 

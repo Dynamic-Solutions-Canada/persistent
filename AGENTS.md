@@ -54,11 +54,11 @@ The devkit-managed Compose stack is the complete development environment. Use th
 | `npm run db:migrate`                                                              | Creates and applies Prisma migrations                                                      |                                            |
 | `npm run db:seed`                                                                 | Fills a dev account with reminders in every type and state (`-- --keep`, `-- --email=...`) |                                            |
 | `npm run build:linux`                                                             | The Linux host builds under the pinned Node runtime                                        | Linux desktop runtime behaviour            |
-| `npm run test:desktop`, `test:android`, `test:integration`, `test:ios` (Mac only) | Toolchain suites (.NET, Android SDK, a `_test` database, Xcode), each a CI job             |                                            |
+| `npm run test:desktop`, `test:android`, `test:integration`, `test:ios` (Mac only) | Toolchain suites (.NET, Android SDK, a `_test` database, Xcode), each a CI job (not iOS)   |                                            |
 | `npm run verify:desktop`                                                          | Full Windows Debug compile, including XAML                                                 | That the app starts                        |
 | `npm run install:desktop`                                                         | Installs a dev-signed build on Windows: the only check that sees packaging and startup     | Store certification                        |
 
-`npm test` is `devkit-test`: every `*.test.ts(x)` except `*.integration.test.ts` and `external/`. Kotlin and Java changes have their own compile check (`apps/mobile/AGENTS.md`), and the Windows app has its own plus a CI job (`apps/desktop/AGENTS.md`); neither is optional before finishing. Windows builds go through the shared build bridge from WSL: use the `desktop` skill. CI (`ci.yml`) runs `validate` and the toolchain suites, and every publishing workflow calls it as its gate.
+`npm test` is `devkit-test`: every `*.test.ts(x)` except `*.integration.test.ts` and `external/`. Kotlin and Java changes have their own compile check (`apps/mobile/AGENTS.md`), and the Windows app has its own plus a CI job (`apps/desktop/AGENTS.md`); neither is optional before finishing. Windows builds go through the shared build bridge from WSL: use the `desktop` skill. CI (`ci.yml`) runs `validate` and the toolchain suites, iOS only when CI is started by hand, and every publishing workflow calls it as its gate.
 
 ## Release
 
