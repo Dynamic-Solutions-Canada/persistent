@@ -6,9 +6,7 @@ Developer setup, running, testing and releases for Persistent. How the parts fit
 
 Initialise the shared promo submodule after cloning with `git submodule update --init --recursive`: the web build imports its public catalog contract, bundled manifest and icons, and the desktop build imports its WinUI page. Commit and publish promo changes first, then update Persistent's submodule pointer before publishing a consuming release.
 
-The editor stays on the host. Devkit runs Node 24, PostgreSQL, and the Android
-SDK/JDK in a checkout-specific Compose stack and injects `DATABASE_URL` and
-`API_PORT` into the development processes.
+The editor stays on the host. Devkit runs Node 24, PostgreSQL, and the Android SDK/JDK in a checkout-specific Compose stack and injects `DATABASE_URL` and `API_PORT` into the development processes.
 
 ```bash
 nvm install        # installs the exact Node release from .nvmrc
@@ -19,10 +17,7 @@ npm run db:migrate # apply Prisma migrations
 npm run validate   # lint + test + typecheck + prisma validate
 ```
 
-`npm run dev` waits for PostgreSQL and applies all checked-in Prisma migrations
-before it starts the watchers. Schema changes still need a real migration from
-`npm run db:migrate -- <name>`; startup never substitutes `db push` for migration
-history.
+`npm run dev` waits for PostgreSQL and applies all checked-in Prisma migrations before it starts the watchers. Schema changes still need a real migration from `npm run db:migrate -- <name>`; startup never substitutes `db push` for migration history.
 
 Prisma 7 generates its TypeScript client into `apps/api/src/generated/prisma` (gitignored; `npm run db:generate`, which the API's `typecheck` and `build` also run), and the client reaches Postgres through the pg adapter. `apps/api/prisma.config.ts` gives the CLI its schema, migrations and `DATABASE_URL`, with a placeholder so `generate` and `validate` run without a database. Feature code imports `prisma` from `lib/prisma.ts`; scripts build a client with `createPrismaClient` from `lib/prisma-client.ts`, which owns the pool limits and keeps argument values out of Prisma's log lines. Prisma 7 refuses destructive commands such as `prisma migrate reset` and `prisma db push --force-reset` when an AI agent runs them, until a person consents: run those yourself, and never set the consent variable for an agent.
 
@@ -34,47 +29,19 @@ Prisma 7 generates its TypeScript client into `apps/api/src/generated/prisma` (g
 
 The unit run points `DATABASE_URL` at an unreachable placeholder and blanks the third-party keys, so no unit test can reach a real database or service through `.env`. After editing `apps/mobile/android-plugin/`, compile-check it with `npm run verify:android`, then run `npm run test:android`; see `apps/mobile/README.md`.
 
-For a paired physical phone, the root `android:*` npm commands cover wireless
-pairing, rotating-port discovery, direct-debug assembly, installation, launch,
-and focused logcat output. `npm run android:test-device -- <phone-ip>` runs the
-normal device smoke-test sequence. Pairing codes are transient and must not be
-stored in repository configuration. Android builds use no persistent Gradle
-daemon and at most two workers by default to keep WSL responsive; set
-`ANDROID_GRADLE_WORKERS` only when the host has known spare capacity.
+For a paired physical phone, the root `android:*` npm commands cover wireless pairing, rotating-port discovery, direct-debug assembly, installation, launch, and focused logcat output. `npm run android:test-device -- <phone-ip>` runs the normal device smoke-test sequence. Pairing codes are transient and must not be stored in repository configuration. Android builds use no persistent Gradle daemon and at most two workers by default to keep WSL responsive; set `ANDROID_GRADLE_WORKERS` only when the host has known spare capacity.
 
-For repeatable Store screenshots without the personal phone, the experimental
-[Firebase Test Lab workflow](test-lab-store-captures.md) defaults to a virtual
-Android 16 phone, rejects billed projects, and uses a fresh synthetic-only server
-with a temporary HTTPS tunnel. Its complete carousel is still gated on real alarm
-escalation and removal of unrelated lab icons. Ordinary development databases,
-production credentials and cached personal data must never be exposed by this path.
+For repeatable Store screenshots without the personal phone, the experimental [Firebase Test Lab workflow](test-lab-store-captures.md) defaults to a virtual Android 16 phone, rejects billed projects, and uses a fresh synthetic-only server with a temporary HTTPS tunnel. Its complete carousel is still gated on real alarm escalation and removal of unrelated lab icons. Ordinary development databases, production credentials and cached personal data must never be exposed by this path.
 
-The `test-android-device` skill follows that same physical-device
-workflow. A Claude Code hook ([scripts/hooks](../scripts/hooks/README.md)) rejects edits to generated files
-and to `apps/mobile/android/`; change the tracked native overlay or setup script
-and regenerate instead.
+The `test-android-device` skill follows that same physical-device workflow. A Claude Code hook ([scripts/hooks](../scripts/hooks/README.md)) rejects edits to generated files and to `apps/mobile/android/`; change the tracked native overlay or setup script and regenerate instead.
 
-`validate` does not cover the Windows desktop app either. From WSL,
-`npm run verify:desktop` uses the shared build bridge for a full Windows Debug
-compile, including XAML. `npm run package:desktop:dev` builds a signed dev MSIX and
-`npm run install:desktop` updates it in place and launches it in the signed-in
-Windows session. Builds use a disposable C: TEMP copy of the working tree;
-tracked release versions stay unchanged. Read
-[the shared Windows build guide](https://github.com/Dynamic-Solutions-Canada/windows-build-tools#readme) for prerequisites,
-container delegation and package reuse. CI still compiles both architectures.
+`validate` does not cover the Windows desktop app either. From WSL, `npm run verify:desktop` uses the shared build bridge for a full Windows Debug compile, including XAML. `npm run package:desktop:dev` builds a signed dev MSIX and `npm run install:desktop` updates it in place and launches it in the signed-in Windows session. Builds use a disposable C: TEMP copy of the working tree; tracked release versions stay unchanged. Read [the shared Windows build guide](https://github.com/Dynamic-Solutions-Canada/windows-build-tools#readme) for prerequisites, container delegation and package reuse. CI still compiles both architectures.
 
 To build for Windows from inside the development container, set two values in your `.env`: `WINDOWS_BUILD_TOOLS` (the host path of your windows-build-tools checkout, which Compose mounts read-only) and `PERSISTENT_WINDOWS_HOST` (the SSH alias of the Windows host). Neither has a default, so no machine path lives in a tracked file; with them unset, Windows builds are unavailable inside the container and still work from WSL.
 
-Compilation does not establish startup, packaging or UI behavior. Before committing
-packaging or desktop runtime changes, install the working tree and check the changed
-behavior. `npm run verify:desktop:csharp` retains the additional Linux non-XAML
-compile check; it excludes generated XAML code and packaging.
+Compilation does not establish startup, packaging or UI behavior. Before committing packaging or desktop runtime changes, install the working tree and check the changed behavior. `npm run verify:desktop:csharp` retains the additional Linux non-XAML compile check; it excludes generated XAML code and packaging.
 
-`npm run dev` and `npm run dev:background` always enable `DEMO_MODE=true`,
-including the container runtime. Local auth shows the sign-in code on screen
-instead of emailing it, even when `.env` has mail credentials or disables demo
-mode. Choose **Use email instead**, enter an address, then enter the displayed
-code. Production Compose forces demo mode off.
+`npm run dev` and `npm run dev:background` always enable `DEMO_MODE=true`, including the container runtime. Local auth shows the sign-in code on screen instead of emailing it, even when `.env` has mail credentials or disables demo mode. Choose **Use email instead**, enter an address, then enter the displayed code. Production Compose forces demo mode off.
 
 Sign-in codes stay rate limited in development: five per address and twelve per IP address in fifteen minutes. Browser and device checks therefore sign in once per session rather than once per run. Keep the Android app installed through a check (it keeps its session), and give Playwright a saved session: `npm run dev:session -- --origin=http://localhost:<web port>` signs `demo@example.test` in, or reuses its saved session while it still works, and writes a Playwright storageState file to `tmp/dev-session/demo.json` (git-ignored) for `browser.newContext({ storageState })`. It accepts only a local origin and the demo account. The app-store review account (`REVIEW_ACCOUNT_*`) stays unset in development; it is a production credential that is live only during a store review.
 
@@ -82,10 +49,7 @@ For the Android app (build, wireless adb, signing), see `apps/mobile/README.md`.
 
 ### Multi-checkout development
 
-[`@dynamic-solutions-canada/devkit`](https://github.com/Dynamic-Solutions-Canada/devkit#readme) 0.18.1 lets several repositories or linked worktrees run together
-while the editor remains on the host. Each checkout gets a hostname and a private
-Compose stack containing Node and PostgreSQL. Container ports stay fixed; the
-published web port is derived from the checkout path.
+[`@dynamic-solutions-canada/devkit`](https://github.com/Dynamic-Solutions-Canada/devkit#readme) 0.18.1 lets several repositories or linked worktrees run together while the editor remains on the host. Each checkout gets a hostname and a private Compose stack containing Node and PostgreSQL. Container ports stay fixed; the published web port is derived from the checkout path.
 
 Copy `.env.dev.example` to `.env` first; every value in it is optional. Production settings are in `.env.server.example` (see [deployment](deployment.md)).
 
@@ -96,44 +60,17 @@ npm run dev:host -- snapshot   # once in the primary checkout, capture its datab
 npm run dev
 ```
 
-On first start, a worktree copies the primary checkout's `.env` only when it has none, replaces a
-missing or shared dependency tree with a checkout-local `npm ci`, restores the portable database
-baseline, applies migrations added by its branch, and prints both its proxied `*.localhost` URL and
-direct Vite URL. A standalone clone still needs an initial `npm install` to install Devkit itself.
-Persistent has no filesystem baseline paths, so snapshots contain database state only.
+On first start, a worktree copies the primary checkout's `.env` only when it has none, replaces a missing or shared dependency tree with a checkout-local `npm ci`, restores the portable database baseline, applies migrations added by its branch, and prints both its proxied `*.localhost` URL and direct Vite URL. A standalone clone still needs an initial `npm install` to install Devkit itself. Persistent has no filesystem baseline paths, so snapshots contain database state only.
 
-`npm run dev:prepare-worktree` copies missing allowlisted local configuration and
-ensures checkout-local dependencies (`devkit prepare`), then runs this repo's
-`dev:postprepare`, which generates the Prisma client and builds the shared contracts. It is safe to repeat and does not start Docker, PostgreSQL,
-the proxy, or the app. Preparation and development automatically select the Node
-version in `.nvmrc` from an existing nvm installation and check the pinned npm
-version, even when the shell uses a newer Node by default. They do not install
-a runtime or change the machine's default. Install the pinned runtime once with
-`nvm install` if it is absent, or use the development container.
-Before a fresh checkout has dependencies, it uses the
-`devkit` PATH link installed by the machine bootstrap. A standalone clone without
-that link needs an initial `npm install`.
+`npm run dev:prepare-worktree` copies missing allowlisted local configuration and ensures checkout-local dependencies (`devkit prepare`), then runs this repo's `dev:postprepare`, which generates the Prisma client and builds the shared contracts. It is safe to repeat and does not start Docker, PostgreSQL, the proxy, or the app. Preparation and development automatically select the Node version in `.nvmrc` from an existing nvm installation and check the pinned npm version, even when the shell uses a newer Node by default. They do not install a runtime or change the machine's default. Install the pinned runtime once with `nvm install` if it is absent, or use the development container. Before a fresh checkout has dependencies, it uses the `devkit` PATH link installed by the machine bootstrap. A standalone clone without that link needs an initial `npm install`.
 
-Starting development leaves the browser closed by default. Use
-`npm run dev -- --open`, `--open=native`, or `--open=vscode` to opt in. Devkit
-checks API readiness before an explicitly requested browser opening.
+Starting development leaves the browser closed by default. Use `npm run dev -- --open`, `--open=native`, or `--open=vscode` to opt in. Devkit checks API readiness before an explicitly requested browser opening.
 
-Only one dev runner can own a checkout. To detach it from the terminal, use
-`npm run dev:background`; Devkit reports the runner PID and its log path.
-That confirms preflight, not application readiness. `npm run dev:down` stops
-the runner and tears down its checkout stack. Other checkouts run independently.
+Only one dev runner can own a checkout. To detach it from the terminal, use `npm run dev:background`; Devkit reports the runner PID and its log path. That confirms preflight, not application readiness. `npm run dev:down` stops the runner and tears down its checkout stack. Other checkouts run independently.
 
-The snapshot, rather than `db:seed`, supplies a new worktree's initial users and
-reminders. `npm run db:seed` remains an explicit operation against the current
-checkout's database. Seed changes do not refresh the baseline automatically;
-run `npm run dev:host -- snapshot` in the primary checkout when those changes
-should reach future worktrees.
+The snapshot, rather than `db:seed`, supplies a new worktree's initial users and reminders. `npm run db:seed` remains an explicit operation against the current checkout's database. Seed changes do not refresh the baseline automatically; run `npm run dev:host -- snapshot` in the primary checkout when those changes should reach future worktrees.
 
-Passkeys are deliberately hostname-specific. A credential registered for
-`localhost` cannot authenticate at `persistent.localhost`, and a credential for
-one worktree hostname cannot authenticate at another. Cloning its database row
-does not change that browser/WebAuthn binding, so use email-code sign-in and
-register a passkey separately on each hostname where one is useful.
+Passkeys are deliberately hostname-specific. A credential registered for `localhost` cannot authenticate at `persistent.localhost`, and a credential for one worktree hostname cannot authenticate at another. Cloning its database row does not change that browser/WebAuthn binding, so use email-code sign-in and register a passkey separately on each hostname where one is useful.
 
 | Command                        | Purpose                                                                                          |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ |
@@ -146,19 +83,15 @@ register a passkey separately on each hostname where one is useful.
 | `npm run dev:host -- prune`    | Find volumes for deleted worktrees; add `--yes` to remove them                                   |
 | `npm run dev:host -- infra`    | Restart the machine proxy and this checkout's PostgreSQL container                               |
 
-`npm run dev:down` removes this checkout's containers and network while preserving its
-database volume.
+`npm run dev:down` removes this checkout's containers and network while preserving its database volume.
 
-Reset refuses to operate on the primary checkout because it owns the source
-database for snapshots.
+Reset refuses to operate on the primary checkout because it owns the source database for snapshots.
 
 ### Generated development files
 
 `devkit-init` writes the dev runner (`scripts/dev/run-dev.mjs`), the `dev` and lifecycle npm scripts and the edit guard, and `npm run check:devkit` (part of `validate`) fails when one is stale or hand-edited; run `npm exec devkit-init` after every devkit bump. Inside the container the runner hands over to this repo's `dev:container` script: wait for the database, generate the Prisma client, apply migrations, build the shared package, then start the shared, API and web dev servers. Change those steps there, never in the runner.
 
-The runner prints the proxied and direct URLs. `build` compiles the application; `validate` checks it. Neither deploys it.
-Resetting databases, refreshing snapshots, pruning volumes, bootstrapping the
-machine, and deploying remain explicit operations outside automatic hooks.
+The runner prints the proxied and direct URLs. `build` compiles the application; `validate` checks it. Neither deploys it. Resetting databases, refreshing snapshots, pruning volumes, bootstrapping the machine, and deploying remain explicit operations outside automatic hooks.
 
 ## Releases & updates
 
@@ -186,43 +119,20 @@ How the Android version is derived today (D-059 keeps this scheme on devices alr
 
 The two channels:
 
-- **Play AAB to Google Play production.** Requires `PLAY_SERVICE_ACCOUNT_JSON`.
-  Active phone testing releases are cleared in the same edit. Pre-flight rejects
-  reused versionCodes before building; see `store-assets/play/play-readiness.md`.
-- **Google-signed Play APK to GitHub Release.** After Play generates a universal
-  APK, CI downloads it and verifies its package, version and registered Play
-  signing certificate before publishing `persistent-X.Y.Z-play.apk`. There is
-  no direct-APK fallback. Users can update through Google Play or manually install
-  newer GitHub APKs; using the Store is optional.
-- **Legacy direct installs:** a one-time opening notice and Settings guidance
-  explain why the new APK installs separately and the loss of Android Auto.
-  Both GitHub downloads and Google Play are offered as equal options. The old updater
-  endpoint returns `null` to prevent incompatible install offers. Existing saved
-  reminders are available after signing into the same account.
-- **Existing uploads:** the manual `play-promote` workflow moves an uploaded
-  versionCode to production without rebuilding and retires phone testing releases.
-  It can also adjust a production rollout and refuses a downgrade.
+- **Play AAB to Google Play production.** Requires `PLAY_SERVICE_ACCOUNT_JSON`. Active phone testing releases are cleared in the same edit. Pre-flight rejects reused versionCodes before building; see `store-assets/play/play-readiness.md`.
+- **Google-signed Play APK to GitHub Release.** After Play generates a universal APK, CI downloads it and verifies its package, version and registered Play signing certificate before publishing `persistent-X.Y.Z-play.apk`. There is no direct-APK fallback. Users can update through Google Play or manually install newer GitHub APKs; using the Store is optional.
+- **Legacy direct installs:** a one-time opening notice and Settings guidance explain why the new APK installs separately and the loss of Android Auto. Both GitHub downloads and Google Play are offered as equal options. The old updater endpoint returns `null` to prevent incompatible install offers. Existing saved reminders are available after signing into the same account.
+- **Existing uploads:** the manual `play-promote` workflow moves an uploaded versionCode to production without rebuilding and retires phone testing releases. It can also adjust a production rollout and refuses a downgrade.
 
-Because the app loads the UI from production, web-only changes ship via a deploy
-with no new build; cut a release only for native changes (alarm/update/passkey/
-Google plugins, manifest, icon).
+Because the app loads the UI from production, web-only changes ship via a deploy with no new build; cut a release only for native changes (alarm/update/passkey/Google plugins, manifest, icon).
 
 ### Linux desktop releases
 
-Linux uses a separate standalone package and `linux-vX.Y.Z` tags. It does not bump
-or publish the Android or Windows binary. Read
-[Linux build/install/update instructions](../apps/electron-desktop/README.md).
-`release-linux.yml` validates the main-branch tag/version, builds x64 and ARM64
-AppImages, then publishes a complete draft with the shared checksum
-manifest before making it public. The Linux desktop check packages both architectures
-on their native CI runners before release tagging. Android remains GitHub Latest.
+Linux uses a separate standalone package and `linux-vX.Y.Z` tags. It does not bump or publish the Android or Windows binary. Read [Linux build/install/update instructions](../apps/electron-desktop/README.md). `release-linux.yml` validates the main-branch tag/version, builds x64 and ARM64 AppImages, then publishes a complete draft with the shared checksum manifest before making it public. The Linux desktop check packages both architectures on their native CI runners before release tagging. Android remains GitHub Latest.
 
 Keep the Linux asset names: installed copies find their update by the exact name `Persistent-Linux-<version>-<cpu>.AppImage` (`apps/electron-desktop/src/release-check.ts`, written by `scripts/release-manifest.ts`). They predate the shared `<Product>-<version>-<platform>-<arch>` pattern (LAYOUT-12), and a rename must attach both names for at least one release.
 
-Deploy the hosted Linux bridge before publishing the Linux release. Root validation
-uses root transport test dependencies; Linux tooling requires
-its standalone install under the same pinned Node runtime. Native tests use isolated profiles and
-synthetic data. Build evidence does not replace desktop runtime evidence.
+Deploy the hosted Linux bridge before publishing the Linux release. Root validation uses root transport test dependencies; Linux tooling requires its standalone install under the same pinned Node runtime. Native tests use isolated profiles and synthetic data. Build evidence does not replace desktop runtime evidence.
 
 ### Mac releases
 
@@ -234,14 +144,11 @@ Claude Code reads them through the `.claude/skills` symlink.
 
 - `commit`: review (docs, data isolation, and logging), validate, and commit.
 - `deploy`: `commit`, then push and deploy through SSH and Docker.
-- `release`: derive the next version from changes since the last release, tag,
-  and let CI publish the AAB to Google Play production and the verified
-  Google-signed universal APK to GitHub.
+- `release`: derive the next version from changes since the last release, tag, and let CI publish the AAB to Google Play production and the verified Google-signed universal APK to GitHub.
 - `audit-docs`: resync all docs and project guidance with the code.
 - `verify`: observe web behavior or run the appropriate Android/desktop check.
 - `desktop`: build, verify or install the working tree through the shared Windows bridge.
-- `store-screenshots`: prepare synthetic data and refresh both stores' images from real
-  device captures, headless-rendered phone mockups and the actual Windows flyout. See [the repeatable workflow](../store-assets/README.md).
+- `store-screenshots`: prepare synthetic data and refresh both stores' images from real device captures, headless-rendered phone mockups and the actual Windows flyout. See [the repeatable workflow](../store-assets/README.md).
 
 ## Docs
 
