@@ -75,7 +75,7 @@ Agents arrive with no prior relationship, so both open mechanisms are supported:
 
 Abuse limits:
 
-- **CIMD fetching is an outbound request chosen by a stranger.** Fetch only `https` URLs on port 443 whose host resolves to public addresses (reject loopback, private, link-local and metadata ranges after DNS resolution, and connect to the checked address), follow no redirects, time out after 5 s, read at most 10 KB, and cache by `Cache-Control` for at most 24 h. Rate-limit fetches per client host.
+- **CIMD fetching is an outbound request chosen by a stranger.** Fetch only `https` URLs on port 443 whose host resolves to public addresses (reject loopback, private, link-local and metadata ranges after DNS resolution, and connect to the checked address), follow no redirects, time out after 5 s idle or 10 s in total, read at most 10 KB, and cache by `Cache-Control` for at most 24 h. Rate-limit fetches per client host.
 - **DCR:** rate-limited per IP (500 an hour, and token requests 1,000 per 15 minutes, far above the SDK's defaults, because an assistant's backend calls from a few shared addresses); redirect URIs must be `https` or loopback `http`; a registration never used to complete a grant is deleted after 7 days.
 - Every redirect URI is matched exactly against the registered or published list, apart from the loopback port rule.
 

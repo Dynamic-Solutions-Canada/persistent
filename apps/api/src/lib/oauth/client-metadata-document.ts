@@ -6,15 +6,18 @@
  * The URL is chosen by whoever calls /oauth/authorize, so this is an outbound
  * request a stranger picks. It is fenced accordingly: https on port 443 only, a
  * host that resolves to public addresses (checked at connect time, so a DNS
- * answer cannot change between the check and the connection), no redirects, a
- * short timeout and a small size cap.
+ * answer cannot change between the check and the connection), no redirects,
+ * short time limits and a small size cap.
  */
 import https from 'node:https'
 import dns from 'node:dns'
 import net from 'node:net'
 import { z } from 'zod'
 
+/** Longest the connection may sit idle. */
 const FETCH_TIMEOUT_MS = 5_000
+/** Longest a fetch may take in total, from the DNS lookup to the last byte. */
+const FETCH_DEADLINE_MS = 10_000
 const MAX_DOCUMENT_BYTES = 10 * 1024
 /** Cache a document at most this long, whatever its Cache-Control says. */
 const MAX_CACHE_MS = 24 * 60 * 60 * 1000
@@ -145,7 +148,7 @@ const publicOnlyLookup: net.LookupFunction = (hostname, options, callback) => {
   })
 }
 
-/** GET the document body, enforcing the timeout, size cap and no redirects. */
+/** GET the document body, enforcing the time limits, size cap and no redirects. */
 function fetchDocument(
   url: string,
 ): Promise<{ body: string; cacheControl: string | undefined }> {
@@ -194,6 +197,16 @@ function fetchDocument(
       ),
     )
     request.on('error', reject)
+
+    // Runs until the request closes, whatever the answer was.
+    const deadline = setTimeout(
+      () =>
+        request.destroy(
+          new ClientMetadataError('Client metadata document took too long.'),
+        ),
+      FETCH_DEADLINE_MS,
+    )
+    request.on('close', () => clearTimeout(deadline))
   })
 }
 
