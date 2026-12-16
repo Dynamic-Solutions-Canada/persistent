@@ -1,13 +1,20 @@
 /**
  * The checks that fence Client ID Metadata Document fetches: which client ids
  * are document URLs, which addresses a fetch may connect to, which redirect URIs
- * an assistant may register, and how long a document is cached.
+ * an assistant may register, how long a document is cached, and how long a fetch
+ * may take.
  */
-import { test } from 'node:test'
+import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import http from 'node:http'
+import https from 'node:https'
+import type { AddressInfo } from 'node:net'
 import {
   cacheLifetimeMs,
   canAuthenticateAsPublicClient,
+  ClientMetadataError,
+  fetchClientMetadataDocument,
   isAcceptableRedirectUri,
   isClientMetadataUrl,
   isPublicAddress,
@@ -112,3 +119,71 @@ test('a client that prefers another token method but supports none is accepted a
     false,
   )
 })
+
+/**
+ * Start a local server that answers with `status`, and send the module's https requests to it.
+ * `received` resolves once the module has the first response, and `closed` when the server sees
+ * that connection end.
+ */
+async function serveLocalDocument(
+  context: TestContext,
+  status: number,
+): Promise<{ received: Promise<void>; closed: Promise<void> }> {
+  const server = http.createServer()
+  const closed = new Promise<void>((resolve) => {
+    server.on('request', (_request, response) => {
+      response.writeHead(status, { 'content-type': 'application/json' })
+      const writing = setInterval(() => response.write(' '), 20)
+      response.on('close', () => {
+        clearInterval(writing)
+        resolve()
+      })
+    })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  context.after(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+
+  const { port } = server.address() as AddressInfo
+  const received = new Promise<void>((resolve) => {
+    // The real lookup refuses loopback addresses, so leave it out here.
+    const localGet = (
+      _url: string,
+      options: https.RequestOptions,
+      callback: (response: http.IncomingMessage) => void,
+    ) =>
+      http.get(
+        { host: '127.0.0.1', port, timeout: options.timeout, agent: false },
+        (response) => {
+          callback(response)
+          resolve()
+        },
+      )
+    context.mock.method(https, 'get', localGet as typeof https.get)
+  })
+  return { received, closed }
+}
+
+for (const status of [200, 404]) {
+  test(
+    `a metadata fetch answered with ${status} ends within its total time limit`,
+    { timeout: 5_000 },
+    async (context) => {
+      const { received, closed } = await serveLocalDocument(context, status)
+      context.mock.timers.enable({ apis: ['setTimeout'] })
+
+      const fetched = assert.rejects(
+        fetchClientMetadataDocument('https://example.com/client.json'),
+        ClientMetadataError,
+      )
+      await received
+      context.mock.timers.tick(10_000)
+
+      await fetched
+      await closed
+    },
+  )
+}
