@@ -56,7 +56,7 @@ Nonempty checklist additions in the reading view commit through the normal add-i
 
 ## Live updates (WebSocket `/ws`)
 
-One reconnecting socket per signed-in client (`apps/web/src/lib/wsClient.ts`), authenticated by the session cookie at upgrade and bound to the user on the server (`apps/api/src/lib/ws-hub.ts`). The server fans events to all of that user's sockets with `broadcast(userId, event)`.
+One reconnecting socket per signed-in client (`apps/web/src/lib/wsClient.ts`), authenticated by the session cookie at upgrade and bound to the user on the server (`apps/api/src/lib/ws-hub.ts`). The server fans events to all of that user's sockets with `broadcast(userId, event)`. Clients only listen: none sends messages on this socket, and the server accepts only very small ones, so anything a client has to say goes over HTTP.
 
 **Events are invalidation hints, not data and not auth proof.** The client maps each event to TanStack Query cache invalidations; sensitive data is then re-fetched over guarded HTTP. Never trust an event payload as authorization, and never poll in components.
 
