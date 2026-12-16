@@ -139,13 +139,23 @@ jobs:
 
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
-      # Gradle's dependency and wrapper caches, so a run downloads only what changed. Without it
-      # every run pulled the whole tree from Maven Central and hit its per-IP rate limit (429).
-      # `basic` is the open-source provider on the GitHub Actions cache. Runs off the default
-      # branch (tags, PRs) only read the cache.
+      # The Gradle cache that ci.yml saves on main: keep this step and its key the same there. A
+      # release only reads it. GitHub keeps a pull request's caches to that pull request, so a tag
+      # can restore only its own or the default branch's.
+      - name: Restore Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/mobile/package-lock.json', 'apps/mobile/scripts/setup-android.mjs', 'apps/mobile/android-plugin/*.gradle') }}
+          restore-keys: |
+            android-gradle-${{ runner.os }}-${{ runner.arch }}-
+
+      # `external`: the cache step above owns Gradle's caches.
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
-          cache-provider: basic
+          cache-provider: external
 
       - name: Decode release keystore
         run: echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.keystore"
