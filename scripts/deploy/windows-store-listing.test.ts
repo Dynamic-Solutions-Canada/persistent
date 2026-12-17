@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 // @ts-expect-error - the dependency-free release runner module is plain JavaScript.
 import {
   mergeStoreListing,
+  assertPublishesWhenCertified,
   assertReleasePackage,
 } from './windows-store-listing.mjs'
 // @ts-expect-error - the dependency-free release runner module is plain JavaScript.
@@ -51,13 +52,13 @@ test('Store package guard matches the CLI upload wrapper rather than its nested 
   )
 })
 
-test('Store screenshot refresh preserves packages, logos, policy, copy and the source draft', () => {
+test('Store refresh clears an inherited hold and preserves packages, logos, pricing, copy and the source draft', () => {
   const draft = {
     ApplicationPackages: [
       { FileName: 'release.msixbundle', FileStatus: 'PendingUpload' },
     ],
     Pricing: { PriceId: 'Free' },
-    TargetPublishMode: 'Immediate',
+    TargetPublishMode: 'Manual',
     Listings: {
       'en-us': {
         BaseListing: {
@@ -91,6 +92,9 @@ test('Store screenshot refresh preserves packages, logos, policy, copy and the s
   assert.deepEqual(result.ApplicationPackages, draft.ApplicationPackages)
   assert.deepEqual(result.Pricing, draft.Pricing)
   assert.equal(result.TargetPublishMode, 'Immediate')
+  assert.equal(draft.TargetPublishMode, 'Manual')
+  assertPublishesWhenCertified(result)
+  assert.throws(() => assertPublishesWhenCertified(draft), /mode Manual/)
 
   const english = result.Listings['en-us'].BaseListing
   assert.equal(english.Title, 'Persistent')
