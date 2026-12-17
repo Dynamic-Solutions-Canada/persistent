@@ -17,6 +17,13 @@ export function assertReleasePackage(draft, fileName) {
   }
 }
 
+/** Fail when the Store would hold a certified update until someone presses Publish. */
+export function assertPublishesWhenCertified(draft) {
+  const mode = member(draft, 'targetPublishMode')
+  if (mode !== 'Immediate')
+    throw new Error(`The Store draft kept publishing mode ${mode}.`)
+}
+
 /**
  * Set every listing's release notes, in place.
  * @param notes listing locale (any case) to that locale's approved text, from release-notes/
@@ -40,8 +47,9 @@ function setReleaseNotes(submission, notes) {
 }
 
 /**
- * Replace every listing's screenshots with its planned set and set its release notes; preserve
- * logos, other copy, packages and policy. The draft itself is not changed.
+ * Replace every listing's screenshots with its planned set, set its release notes, and have the
+ * Store publish the update as soon as it is certified; preserve logos, other copy, packages and
+ * pricing. The draft itself is not changed.
  * @param plan from resolveStoreScreenshots, covering every listing in the draft
  * @param notes see setReleaseNotes
  * @returns the updated submission to PUT
@@ -52,5 +60,7 @@ export function mergeStoreListing(draft, plan, notes) {
   if (!Object.keys(listings).some((key) => key.toLowerCase() === 'en-us'))
     throw new Error('The pending Store submission has no English listing.')
   setReleaseNotes(updated, notes)
+  // Partner Center copies this from the previous submission, so one held release would hold the rest.
+  setMember(updated, 'targetPublishMode', 'Immediate')
   return mergeStoreScreenshots(updated, plan)
 }

@@ -13,6 +13,7 @@ import { pngSize } from '../../apps/mobile/scripts/play-publish.mjs'
 import {
   member,
   mergeStoreListing,
+  assertPublishesWhenCertified,
   assertReleasePackage,
 } from './windows-store-listing.mjs'
 import {
@@ -262,10 +263,11 @@ async function publish(packagePath, commit) {
       throw new Error(`Store artwork upload failed (${upload.status}).`)
 
     // Read the draft back: every listing must expect its planned screenshots in display order,
-    // and the release package must still be there.
+    // the release package must still be there, and nothing may hold the update once certified.
     const verified = await request(route)
     confirmStoreScreenshots(verified, plan)
     assertReleasePackage(verified, path.basename(packagePath))
+    assertPublishesWhenCertified(verified)
     const fallback = plan.fallback.length
       ? `; en-US screenshots for ${plan.fallback.join(', ')}`
       : ''
