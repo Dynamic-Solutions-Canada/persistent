@@ -37,6 +37,14 @@ updates:
     groups:
       npm:
         patterns: ['*']
+      # The groups above cover only the weekly updates, so security updates need their own (HYG-8).
+      # Majors stay out of it, and get a pull request each. So do Capacitor and Electron, the
+      # runtimes the apps ship: each is checked on its own.
+      npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+        exclude-patterns: ['@capacitor/*', 'electron']
+        update-types: ['minor', 'patch']
 
   - package-ecosystem: nuget
     directories:
@@ -59,6 +67,10 @@ updates:
     groups:
       nuget:
         patterns: ['*']
+      nuget-security:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: ['minor', 'patch']
 
   - package-ecosystem: github-actions
     directory: /
@@ -67,6 +79,10 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ['*']
+        update-types: ['minor', 'patch']
 
   - package-ecosystem: docker
     directories: ['/', '/docker/dev']
