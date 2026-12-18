@@ -5,8 +5,16 @@
  */
 import { useTranslation, Trans } from 'react-i18next'
 import { tr } from '../../localization/i18n.js'
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import Stack from '@mui/joy/Stack'
 import Typography from '@mui/joy/Typography'
 import FormControl from '@mui/joy/FormControl'
@@ -54,6 +62,8 @@ import {
 } from './scheduleControls.js'
 import { fireSummary } from '../../lib/schedule-preview.js'
 import { formatWhen } from '../../lib/datetime.js'
+import { withFormErrors } from '../../lib/formErrors.js'
+import { sendOrQueue } from '../../lib/sendOrQueue.js'
 import { useSettings } from '../../settings/useSettings.js'
 import { useAuth } from '../../auth/useAuth.js'
 import { useToast } from '../../components/ToastProvider.js'
@@ -108,6 +118,7 @@ export function ReminderEditorPage({
   const { id: routeId } = useParams()
   const id = reminderId ?? routeId
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const reminders = useReminders()
   const received = useReceivedShares()
   const receivedAssignments = useReceivedAssignments()
@@ -126,7 +137,7 @@ export function ReminderEditorPage({
   const [draftAssignee, setDraftAssignee] = useState('')
   const toast = useToast()
   const { timeFormat } = useSettings()
-  const { user } = useAuth()
+  const { user, offline } = useAuth()
 
   const active = useActiveOccurrences()
   const ack = useAckOccurrence()
@@ -172,6 +183,21 @@ export function ReminderEditorPage({
   // doesn't challenge a departure the user already agreed to.
   const [leaving, setLeaving] = useState(false)
 
+  // Whether the form is still there to show a failure; it can be closed mid-save.
+  const showing = useRef(false)
+  useEffect(() => {
+    showing.current = true
+    return () => {
+      showing.current = false
+    }
+  }, [])
+
+  /** Close the dialog. The form counts as gone at once, not after its exit animation. */
+  const closeForm = useCallback(() => {
+    showing.current = false
+    onClose?.()
+  }, [onClose])
+
   // If the reminder loads after first render (deep link), hydrate once.
   const [hydratedId, setHydratedId] = useState<string | null>(
     existing?.id ?? null,
@@ -194,9 +220,9 @@ export function ReminderEditorPage({
     if (!registerClose) return
     registerClose(() => {
       if (dirty) setDiscardTo('__close__')
-      else onClose?.()
+      else closeForm()
     })
-  }, [dirty, onClose, registerClose])
+  }, [dirty, closeForm, registerClose])
 
   // Android Back: ask before dropping edits instead of discarding silently.
   useEffect(() => {
@@ -210,7 +236,7 @@ export function ReminderEditorPage({
   /** Leave for `to`, pausing on the discard prompt when there are unsaved edits. */
   function leaveFor(to: string) {
     if (dirty) setDiscardTo(onClose ? '__close__' : to)
-    else if (onClose) onClose()
+    else if (onClose) closeForm()
     else navigate(to)
   }
 
@@ -360,6 +386,11 @@ export function ReminderEditorPage({
       setError(tr('Connect to the internet to assign this reminder.'))
       return
     }
+    // Assignments are never queued, so one must not wait on a server that is down.
+    if (!id && draftMode === 'assign' && offline) {
+      setError(tr('connection.server-unreachable'))
+      return
+    }
     const destination =
       !id && draftMode === 'assign'
         ? '/assigned'
@@ -370,33 +401,37 @@ export function ReminderEditorPage({
     setLeaving(true)
     // Preserve both the opening version and submission time through offline queueing.
     const editedAt = new Date().toISOString()
-    // Offline, the mutation is queued (optimistically applied to the cache) and
-    // replayed on reconnect, so navigate immediately instead of awaiting it.
-    if (!navigator.onLine) {
-      if (id) update.mutate({ id, input, editedAt, expectedUpdatedAt })
-      else create.mutate({ ...input, shares: draftShares })
-      clearFirings(clear)
-      toast(savedMessage)
-      finish(destination)
-      return
-    }
+    // Without a confirmed server, an edit or a new reminder is queued (optimistically
+    // applied to the cache) and replayed on reconnect; sendOrQueue then returns at once,
+    // so the editor closes as it does after a save.
     try {
       let failedInvitations: string[] = []
       let awaitingResponse = false
       if (id) {
-        await update.mutateAsync({ id, input, editedAt, expectedUpdatedAt })
+        const edit = { id, input, editedAt, expectedUpdatedAt }
+        // A queued edit to someone else's reminder is not kept if the app closes
+        // (lib/serializeOwnedCache.ts), so it waits for the server's answer instead.
+        const ownsReminder = reminders.data?.some((r) => r.id === id) ?? false
+        if (ownsReminder)
+          await sendOrQueue(queryClient, edit, update.mutateAsync)
+        else await withFormErrors(edit, () => update.mutateAsync(edit))
         clearFirings(clear)
       } else if (draftMode === 'assign') {
-        const result = await createAssignment.mutateAsync({
-          recipientEmail: draftAssignee,
-          reminder: input,
-        })
+        const assignment = { recipientEmail: draftAssignee, reminder: input }
+        const result = await withFormErrors(assignment, () =>
+          createAssignment.mutateAsync(assignment),
+        )
         if (result.invitationFailed) failedInvitations = [draftAssignee]
         awaitingResponse = result.awaitingResponse === true
-      } else
-        failedInvitations = (
-          await create.mutateAsync({ ...input, shares: draftShares })
-        ).failedInvitations
+      } else {
+        const outcome = await sendOrQueue(
+          queryClient,
+          { ...input, shares: draftShares },
+          create.mutateAsync,
+        )
+        if (!outcome.queued)
+          failedInvitations = outcome.result.failedInvitations
+      }
       toast(
         failedInvitations.length > 0
           ? draftMode === 'assign'
@@ -415,28 +450,28 @@ export function ReminderEditorPage({
       )
       finish(destination)
     } catch (err) {
-      // Still here, edits intact; re-arm the guard that the departure disabled.
-      setLeaving(false)
-      setError(extractErrorMessage(err))
+      showFailure(err)
     }
+  }
+
+  /** Show a failed save or delete in the form, or as a toast once the form is closed. */
+  function showFailure(failure: unknown) {
+    const message = extractErrorMessage(failure)
+    if (!showing.current) toast(message, 'danger')
+    // If it is still here its edits are intact; re-arm the guard the departure disabled.
+    setLeaving(false)
+    setError(message)
   }
 
   async function onDelete() {
     if (!id) return
     setLeaving(true)
-    if (!navigator.onLine) {
-      remove.mutate(id)
-      toast(tr(assignedToMe ? 'Assignment declined' : 'Deleted'), 'neutral')
-      finish('/')
-      return
-    }
     try {
-      await remove.mutateAsync(id)
+      await sendOrQueue(queryClient, id, remove.mutateAsync)
       toast(tr(assignedToMe ? 'Assignment declined' : 'Deleted'), 'neutral')
       finish('/')
     } catch (err) {
-      setLeaving(false)
-      setError(extractErrorMessage(err))
+      showFailure(err)
     }
   }
 
@@ -922,7 +957,7 @@ export function ReminderEditorPage({
           const to = discardTo ?? '/'
           setDiscardTo(null)
           setLeaving(true)
-          if (to === '__close__') onClose?.()
+          if (to === '__close__') closeForm()
           else navigate(to)
         }}
       />

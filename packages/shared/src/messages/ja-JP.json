@@ -672,6 +672,7 @@
   "Keep open when it loses focus": "フォーカスが外れても開いたままにする",
   "Open in browser": "ブラウザーで開く",
   "Can't reach Persistent": "Persistent に接続できません",
+  "connection.server-unreachable": "Persistent に接続できません。接続を確認してから再試行してください。",
   "Try again": "再試行",
   "App window controls": "ウィンドウの操作",
   "Loading Persistent": "Persistent を読み込み中",

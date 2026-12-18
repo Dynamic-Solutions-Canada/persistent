@@ -672,6 +672,7 @@
   "Keep open when it loses focus": "Garder ouverte lorsqu’elle perd le focus",
   "Open in browser": "Ouvrir dans le navigateur",
   "Can't reach Persistent": "Impossible de joindre Persistent",
+  "connection.server-unreachable": "Impossible de joindre Persistent. Vérifiez votre connexion et réessayez.",
   "Try again": "Réessayer",
   "App window controls": "Commandes de la fenêtre",
   "Loading Persistent": "Chargement de Persistent",

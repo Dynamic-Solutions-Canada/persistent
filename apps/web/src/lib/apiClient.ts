@@ -6,6 +6,7 @@
  */
 import { LOCALE_HEADER } from '@persistent/shared'
 import { extractErrorMessage } from '../localization/errorMessage.js'
+import { tr } from '../localization/i18n.js'
 import { getLocale } from '../localization/localeState.js'
 
 export class ApiError extends Error {
@@ -44,7 +45,12 @@ export async function apiDownload(
   return { blob: await response.blob(), fileName }
 }
 
-/** Send one request with the shared headers, throwing `ApiError` on a non-2xx status. */
+/**
+ * Send one request with the shared headers.
+ *
+ * @throws ApiError on a non-2xx status, or a TypeError with a readable message when our
+ *   server cannot be reached at all (see `connectionError`).
+ */
 async function send(path: string, options: RequestInit): Promise<Response> {
   // Public promo requests can be cross-origin and must carry no device metadata.
   const headers = new Headers(options.headers)
@@ -58,11 +64,17 @@ async function send(path: string, options: RequestInit): Promise<Response> {
     credentials: 'include',
     ...options,
     headers,
+  }).catch((error: unknown) => {
+    throw sameOrigin ? connectionError(error) : error
   })
   if (response.ok) return response
 
   const text = await response.text()
   const body = text ? safeParse(text) : null
+  // Our API always answers with a JSON object. A 5xx without one is the proxy or Cloudflare
+  // reporting that the API is down, and its HTML page is not a message for a person.
+  if (sameOrigin && response.status >= 500 && !isJsonObject(body))
+    throw new ApiError(response.status, unreachableMessage())
   throw new ApiError(
     response.status,
     extractErrorMessage(
@@ -70,6 +82,29 @@ async function send(path: string, options: RequestInit): Promise<Response> {
       `Request failed (${response.status}).`,
     ),
   )
+}
+
+/**
+ * Replace the browser's untranslated network failure ("Failed to fetch", worded differently
+ * by each engine) with a message a person can act on. This happens whenever the server does
+ * not answer, including while `navigator.onLine` is still true.
+ *
+ * It stays a TypeError because that is how `loadSession` recognises a connection failure and
+ * allows offline access. Anything else, such as a cancelled or timed-out request, passes
+ * through unchanged.
+ */
+function connectionError(error: unknown): unknown {
+  if (!(error instanceof TypeError)) return error
+  return new TypeError(unreachableMessage(), { cause: error })
+}
+
+/** What a person sees when our server does not answer, in their language. */
+function unreachableMessage(): string {
+  return tr('connection.server-unreachable')
+}
+
+function isJsonObject(value: unknown): boolean {
+  return typeof value === 'object' && value !== null
 }
 
 function safeParse(text: string): unknown {

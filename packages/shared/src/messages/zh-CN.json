@@ -672,6 +672,7 @@
   "Keep open when it loses focus": "失去焦点时保持打开",
   "Open in browser": "在浏览器中打开",
   "Can't reach Persistent": "无法连接 Persistent",
+  "connection.server-unreachable": "无法连接 Persistent。请检查网络连接后重试。",
   "Try again": "重试",
   "App window controls": "应用窗口控件",
   "Loading Persistent": "正在加载 Persistent",

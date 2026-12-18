@@ -672,6 +672,7 @@
   "Keep open when it loses focus": "Keep open when it loses focus",
   "Open in browser": "Open in browser",
   "Can't reach Persistent": "Can't reach Persistent",
+  "connection.server-unreachable": "Can't reach Persistent. Check your connection and try again.",
   "Try again": "Try again",
   "App window controls": "App window controls",
   "Loading Persistent": "Loading Persistent",

@@ -72,3 +72,67 @@ test('only authenticated same-origin requests carry device locale and old error 
     /Rappel introuvable\./,
   )
 })
+
+test('an unreachable server gives a translated message that still reads as a connection failure', async (context) => {
+  const networkFailure = new TypeError('Failed to fetch')
+  const fetch = context.mock.method(globalThis, 'fetch', async () => {
+    throw networkFailure
+  })
+  context.after(() => configureLocale('en-US', 'en-US'))
+
+  configureLocale('en-US', 'en-US')
+  await assert.rejects(
+    apiFetch('/api/reminders', { method: 'POST', body: '{}' }),
+    (error: unknown) =>
+      // loadSession allows offline access only for a TypeError.
+      error instanceof TypeError &&
+      error.cause === networkFailure &&
+      error.message ===
+        "Can't reach Persistent. Check your connection and try again.",
+  )
+
+  configureLocale('fr-CA', 'fr-CA')
+  await assert.rejects(
+    apiFetch('/api/reminders'),
+    /Impossible de joindre Persistent\. Vérifiez votre connexion et réessayez\./,
+  )
+
+  // Another site being down says nothing about Persistent's own server.
+  await assert.rejects(
+    apiFetch('https://promo.test/catalog', { credentials: 'omit' }),
+    (error: unknown) => error === networkFailure,
+  )
+
+  const cancelled = new DOMException('Cancelled', 'AbortError')
+  fetch.mock.mockImplementation(async () => {
+    throw cancelled
+  })
+  await assert.rejects(
+    apiFetch('/api/reminders'),
+    (error: unknown) => error === cancelled,
+  )
+})
+
+test('a gateway error page reads as an unreachable server, while the API keeps its own errors', async (context) => {
+  configureLocale('en-US', 'en-US')
+  let answer = () =>
+    new Response('<html><h1>502 Bad Gateway</h1></html>', { status: 502 })
+  context.mock.method(globalThis, 'fetch', async () => answer())
+
+  // Still an ApiError with its status: an HTTP failure must never grant offline access.
+  const unreachable = (status: number) => (error: unknown) =>
+    error instanceof ApiError &&
+    error.status === status &&
+    error.message ===
+      "Can't reach Persistent. Check your connection and try again."
+  await assert.rejects(apiFetch('/api/reminders'), unreachable(502))
+  answer = () => new Response('', { status: 503 })
+  await assert.rejects(apiFetch('/api/reminders'), unreachable(503))
+
+  answer = () =>
+    new Response('{"error":"Email delivery failed."}', { status: 502 })
+  await assert.rejects(
+    apiFetch('/api/auth/request-code'),
+    /Email delivery failed\./,
+  )
+})

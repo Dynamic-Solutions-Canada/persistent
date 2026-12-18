@@ -33,6 +33,7 @@ import {
 } from '@persistent/shared'
 import { extractErrorMessage } from '../localization/errorMessage.js'
 import { apiFetch } from './apiClient.js'
+import { isShownByForm } from './formErrors.js'
 import { notify } from './toast.js'
 import {
   checkedItems,
@@ -74,8 +75,11 @@ export const queryClient = new QueryClient({
     },
   }),
   mutationCache: new MutationCache({
-    onError: (error) =>
-      notify(extractErrorMessage(error, tr('Something went wrong.')), 'danger'),
+    onError: (error, variables) => {
+      // A form waiting for this write shows the failure itself.
+      if (isShownByForm(variables)) return
+      notify(extractErrorMessage(error, tr('Something went wrong.')), 'danger')
+    },
   }),
 })
 
