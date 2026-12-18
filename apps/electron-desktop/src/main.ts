@@ -27,6 +27,7 @@ import { BackgroundClient } from './background-client.js'
 import { NotificationEngine } from './notification-engine.js'
 import { SettingsStore } from './settings.js'
 import { HostedWindow } from './hosted-window.js'
+import { BrowserSignInFlow } from './browser-sign-in.js'
 import {
   LEGACY_SERVER,
   copySessionCookie,
@@ -348,7 +349,20 @@ async function start(platform: HostPlatform): Promise<void> {
     window,
     enableNotifications,
     log,
+    platform.browserSignIn,
   )
+
+  const browserSignIn = new BrowserSignInFlow({
+    server: () => store.current.server,
+    openBrowser: (url) => shell.openExternal(url),
+    showApp: () => window.show(),
+    tellPage: (message) => window.send(message),
+    log,
+  })
+  window.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) browserSignIn.cancel()
+  })
+
   let bridgeQueue = Promise.resolve()
   ipcMain.on('persistent:host', (event, message: unknown) => {
     if (
@@ -371,7 +385,13 @@ async function start(platform: HostPlatform): Promise<void> {
       window.clearPending()
       return
     }
+    if (raw.type === 'startBrowserSignIn') {
+      // Not queued: it waits for the user, and settings must keep working meanwhile.
+      if (platform.browserSignIn) void browserSignIn.start()
+      return
+    }
     if (raw.type === 'signedIn') {
+      browserSignIn.cancel()
       window.setSignedIn(true)
       client.sessionConfirmed()
       return
@@ -479,6 +499,7 @@ async function start(platform: HostPlatform): Promise<void> {
   Menu.setApplicationMenu(platform.applicationMenu())
   shutdown = async () => {
     updater.stop()
+    browserSignIn.cancel()
     client.stop()
     await engine.reset()
     notifications.dispose()

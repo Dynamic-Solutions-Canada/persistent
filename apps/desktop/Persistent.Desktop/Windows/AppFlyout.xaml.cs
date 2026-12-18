@@ -45,6 +45,7 @@ public sealed partial class AppFlyout : Window
 
     private readonly IntPtr _hwnd;
     private readonly AppWindow _appWindow;
+    private readonly WindowIcon _icon;
     private bool _webViewReady;
     private bool _visible;
     private bool _signedIn;
@@ -177,10 +178,7 @@ public sealed partial class AppFlyout : Window
 
         if (_instance._visible && !_instance._signedIn)
         {
-            if (_instance._appWindow.Presenter is OverlappedPresenter regular &&
-                regular.State == OverlappedPresenterState.Minimized) regular.Restore();
-            _instance.Activate();
-            _instance.TakeForeground();
+            _instance.ShowSignInWindow();
             return;
         }
 
@@ -388,6 +386,9 @@ public sealed partial class AppFlyout : Window
         // The settle window behind light dismiss and the early-close guard starts when
         // the user can first see the flyout, not when it was shown cloaked.
         _openingCloak = new CloakUntilPainted(_hwnd, DispatcherQueue, () => _shownAtTicks = Environment.TickCount64);
+        // The sign-in window has a taskbar button and caption, so it needs the app's icon.
+        _icon = new WindowIcon(_hwnd);
+        _icon.Load(App.IconPath);
         ApplyWindowMode();
         _appWindow.Closing += (_, args) =>
         {
@@ -437,19 +438,41 @@ public sealed partial class AppFlyout : Window
     /// <summary>Keep sign-in in an ordinary window without replacing the warm WebView.</summary>
     private void SetSignedIn(bool signedIn)
     {
+        _sessionTimer?.Stop();
         if (_signedIn == signedIn) return;
         _signedIn = signedIn;
         _dismissTimer?.Stop();
         StopOpeningAnimation();
+        var previousState = WindowState;
         ApplyWindowMode();
+        PlaceAfterModeChange(previousState);
         // Changing presenters can happen after focus has already left the sign-in
         // window. Windows need not deliver another Deactivated for that change.
-        if (_signedIn && _visible) ScheduleDismissCheck(SettleMs);
+        // Returning from the browser is different: the user is meant to see the result, even if
+        // Windows kept the browser in front.
+        if (_signedIn && _visible && !_returningFromBrowser) ScheduleDismissCheck(SettleMs);
+        _returningFromBrowser = false;
+        CancelBrowserSignIn();
         Logger.Info("Window presentation changed to {0}", signedIn ? "flyout" : "sign-in window");
     }
 
     private void ApplyWindowMode()
     {
+        // A presenter swap keeps a minimized or maximized window that way, which the other
+        // presentation must not inherit. Minimized first: it may restore to maximized.
+        bool restored = false;
+        if (WindowState == OverlappedPresenterState.Minimized)
+        {
+            ((OverlappedPresenter)_appWindow.Presenter).Restore(activateWindow: false);
+            restored = true;
+        }
+        if (WindowState == OverlappedPresenterState.Maximized)
+        {
+            ((OverlappedPresenter)_appWindow.Presenter).Restore(activateWindow: false);
+            restored = true;
+        }
+        // Restoring shows the window, so put a hidden one back.
+        if (restored && !_visible) _appWindow.Hide();
         _appWindow.IsShownInSwitchers = !_signedIn;
         var presenter = _signedIn
             ? OverlappedPresenter.CreateForContextMenu()
@@ -527,7 +550,8 @@ public sealed partial class AppFlyout : Window
     private void NavigateToApp(string? url = null)
     {
         if (!_webViewReady) return;
-        SetSignedIn(false);
+        AwaitSessionConfirmation();
+        CancelBrowserSignIn();
         HideError();
         // The page about to be replaced is the one that was listening; the next one
         // has not subscribed yet and says so itself when it has.
@@ -625,6 +649,11 @@ public sealed partial class AppFlyout : Window
 
                 case "signedIn":
                     DispatcherQueue.TryEnqueue(() => SetSignedIn(true));
+                    break;
+
+                // The signed-out page asking to sign in through the system browser.
+                case "startBrowserSignIn":
+                    DispatcherQueue.TryEnqueue(() => _ = SignInWithBrowserAsync());
                     break;
 
                 case "signedOut":
@@ -747,6 +776,8 @@ public sealed partial class AppFlyout : Window
 
     private void ShowError(string title, string detail)
     {
+        // The flyout's frame has no route to the server address; the regular window does.
+        SetSignedIn(false);
         Classes.Localize.SetText(ErrorTitle, title);
         ErrorDetail.Text = detail;
         ErrorPanel.Visibility = Visibility.Visible;
@@ -763,6 +794,11 @@ public sealed partial class AppFlyout : Window
     // ── Show / hide ─────────────────────────────────────────────────
     private void ShowNearTray()
     {
+        if (!_signedIn)
+        {
+            ShowSignInWindow();
+            return;
+        }
         // Ask the shell for the real icon position. A cursor fallback still puts a
         // direct tray click on the correct monitor if Explorer cannot return the
         // rectangle, such as while it is rebuilding the notification area.
@@ -773,7 +809,7 @@ public sealed partial class AppFlyout : Window
         // so keep the window cloaked until the page has drawn over it. The first open
         // after launch has no such image and shows straight away.
         if (_webViewReady && _sleptWhileHidden) _openingCloak.Begin();
-        bool animate = _signedIn && new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
+        bool animate = new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
         int offset = _anchorBottom ? 20 : -20;
         _appWindow.MoveAndResize(new global::Windows.Graphics.RectInt32(
             destination.X, destination.Y + (animate ? offset : 0),
@@ -795,10 +831,10 @@ public sealed partial class AppFlyout : Window
     {
         var trayRect = TrayRect(anchor);
         var settings = SettingsManager.Current;
-        if (_signedIn && (settings.FlyoutPlacement == "tray" ||
-            (settings.FlyoutPlacement == "last" && !settings.HasFlyoutPosition))) return trayRect;
+        if (settings.FlyoutPlacement == "tray" ||
+            (settings.FlyoutPlacement == "last" && !settings.HasFlyoutPosition)) return trayRect;
 
-        var desired = _signedIn && settings.FlyoutPlacement == "last"
+        var desired = settings.FlyoutPlacement == "last"
             ? new POINT { X = settings.FlyoutX, Y = settings.FlyoutY }
             : anchor;
         var mi = new MONITORINFOEX { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFOEX>() };
@@ -807,10 +843,10 @@ public sealed partial class AppFlyout : Window
         // Size for the monitor the window is going to, which for "last" and "center"
         // need not be the tray icon's monitor or the one it was last shown on.
         var (width, height, _) = FittedSize(DpiAt(desired, _hwnd), mi);
-        int x = !_signedIn || settings.FlyoutPlacement == "center"
+        int x = settings.FlyoutPlacement == "center"
             ? mi.rcWork.Left + (mi.rcWork.Right - mi.rcWork.Left - width) / 2
             : settings.FlyoutX;
-        int y = !_signedIn || settings.FlyoutPlacement == "center"
+        int y = settings.FlyoutPlacement == "center"
             ? mi.rcWork.Top + (mi.rcWork.Bottom - mi.rcWork.Top - height) / 2
             : settings.FlyoutY;
         return new global::Windows.Graphics.RectInt32(
@@ -947,7 +983,7 @@ public sealed partial class AppFlyout : Window
     /// </summary>
     private void ApplyFlyoutSize()
     {
-        if (!_visible) return;
+        if (!_visible || !_signedIn) return;
         var here = new POINT
         {
             X = _appWindow.Position.X + _appWindow.Size.Width / 2,
@@ -1000,7 +1036,7 @@ public sealed partial class AppFlyout : Window
             var applied = await HostSettings.ApplyAsync(patch);
             if (applied.PinChanged) SyncPinState();
             if (applied.FlyoutSizeChanged) ApplyFlyoutSize();
-            if (applied.FlyoutPlacementChanged && _visible)
+            if (applied.FlyoutPlacementChanged && _visible && _signedIn)
             {
                 if (!MainWindow.TryGetTrayIconCenter(out var anchor)) GetCursorPos(out anchor);
                 _appWindow.MoveAndResize(OpeningRect(anchor));
@@ -1367,6 +1403,7 @@ public sealed partial class AppFlyout : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        _icon.Dispose();
         if (_instance == this) _instance = null;
     }
 

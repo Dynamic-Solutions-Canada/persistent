@@ -123,6 +123,11 @@ export interface HostPlatform {
    * alarm a user hears can be told apart from the notifications stacked with it.
    */
   readonly namesRingingInTray: boolean
+  /**
+   * The host can sign in through the system browser, which needs a listener on this
+   * computer. The Mac App Store sandbox does not grant one, so macOS signs in in the app.
+   */
+  readonly browserSignIn: boolean
   readonly startup: StartupRegistration
   readonly notifications: NotificationService
   /** Null where the store or package manager owns updates. */

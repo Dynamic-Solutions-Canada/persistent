@@ -78,6 +78,20 @@ The button is offered in the iOS app and where Apple's popup can complete: the b
 
 Apple developer account setup: a **Services ID** (the web identifier) with Sign in with Apple enabled, its primary App ID `ca.dynamicsolutions.persistent`, the public domain and the Return URL `<first CLIENT_ORIGIN>/`; and a **Sign in with Apple key** (.p8) for team `G2YFY823CJ`.
 
+## Desktop apps: signing in through the browser
+
+The Windows and Linux apps sign in through the system browser, where the user's saved passwords, passkeys and provider sessions already are. Inside the app, the sign-in page offers **Sign in with your browser** and the emailed code; the code is the way in when the browser cannot be opened or cannot return. The page offers this only when the host reports `browserSignIn` in its settings, so an older app, and macOS, keep every in-app method.
+
+1. The page asks the host to start (`startBrowserSignIn`). The host opens a listener on a random port of `127.0.0.1`, creates a random state and a random verifier, and opens `<server>/desktop-sign-in?port=&state=&challenge=` in the default browser. The challenge is the verifier's SHA-256 hash; the verifier never leaves the app.
+2. The browser shows the normal sign-in if it has no session, then names the account and asks to continue (`DesktopSignInPage.tsx`).
+3. `POST /api/auth/desktop/approve` (signed in, and refused unless `Origin` is one of `CLIENT_ORIGIN`) creates a code (32 random bytes, kept in memory as its hash, single use, two minutes) bound to the user and the challenge, and returns `http://127.0.0.1:<port>/signed-in?code=&state=`. Only the port comes from the request.
+4. The listener accepts one request carrying its own state, sends the browser to `/desktop-sign-in?result=done`, and closes. Anything else gets a 404 and changes nothing. It also closes after ten minutes, or when the page reloads or signs in another way. Asking for the browser again opens the same attempt, so a tab that is already open keeps working.
+5. The host gives the code and verifier to the page (`browserSignIn`), which posts them to `POST /api/auth/desktop/complete`. The server starts a new session for the app, separate from the browser's, so signing out of one leaves the other.
+
+**Why the code returns to this computer.** If the app only waited for an approval, someone could start an attempt on their own computer, send the link to a victim, and receive the victim's session when they approved. Here the code goes to the computer the browser is on, where the attacker has no listener, and the verifier it needs is on the attacker's. The state stops another page from feeding the app a code for someone else's account. The host handles the code and verifier but never a session, and none of them is logged.
+
+The code store is shared with the session move below (`lib/handoff-codes.ts`), one instance per flow, so a code never works in the other. macOS is not included: the App Store sandbox grants the app no listening socket, so it would need another way back, such as a custom URL scheme.
+
 ## Sessions
 
 Cookie-backed (`lib/auth-session.ts`). A random secret lives only in the `persistent_auth` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS); the database stores its SHA-256 hash. Sessions idle-refresh on a **sliding 7-day** window: every authenticated request (in-app action, or a notification ack/snooze/sync) extends expiry to now + 7 days (throttled to ~5 min); a week idle signs out. The `/ws` upgrade authenticates with the same cookie. The native background `SyncWorker` (see `docs/alarm-architecture.md`) also authenticates with this cookie, but its process has no WebView, so it can't read the HttpOnly cookie from `CookieManager`; the WebView captures it and mirrors it into native storage for the worker. Its ~15-min syncs then keep the session alive as long as the app is installed and periodically online.

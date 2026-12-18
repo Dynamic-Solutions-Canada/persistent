@@ -4,13 +4,12 @@ import { test } from 'node:test'
 process.env.DATABASE_URL ??= 'postgresql://localhost:5432/test'
 const {
   MOVE_CODE_TTL_MS,
-  consumeMoveCode,
-  hashToken,
   isRequestFor,
-  issueMoveCode,
+  moveCodes,
   safeReturnPath,
   sessionMoveConfig,
 } = await import('./session-move.js')
+const { hashToken } = await import('./handoff-codes.js')
 
 const target = 'https://persistent-reminders.app'
 const source = 'https://persistent.dynamic-solutions.ca'
@@ -69,20 +68,20 @@ test('only safe root-relative paths survive a move', () => {
 
 test('a code works once, only with the state it was bound to', () => {
   const state = 'state-of-this-browser'
-  const code = issueMoveCode('user-1', hashToken(state))
+  const code = moveCodes.issue('user-1', hashToken(state))
 
-  assert.equal(consumeMoveCode(code, 'another-browser-state'), null)
+  assert.equal(moveCodes.consume(code, 'another-browser-state'), null)
   // The failed attempt spent it.
-  assert.equal(consumeMoveCode(code, state), null)
+  assert.equal(moveCodes.consume(code, state), null)
 
-  const fresh = issueMoveCode('user-1', hashToken(state))
-  assert.equal(consumeMoveCode(fresh, state), 'user-1')
-  assert.equal(consumeMoveCode(fresh, state), null)
+  const fresh = moveCodes.issue('user-1', hashToken(state))
+  assert.equal(moveCodes.consume(fresh, state), 'user-1')
+  assert.equal(moveCodes.consume(fresh, state), null)
 })
 
 test('an expired code is refused', () => {
   const state = 'state'
   const now = Date.now()
-  const code = issueMoveCode('user-1', hashToken(state), now)
-  assert.equal(consumeMoveCode(code, state, now + MOVE_CODE_TTL_MS), null)
+  const code = moveCodes.issue('user-1', hashToken(state), now)
+  assert.equal(moveCodes.consume(code, state, now + MOVE_CODE_TTL_MS), null)
 })

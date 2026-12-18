@@ -48,6 +48,7 @@ export function createMacPlatform(root: string, log: HostLog): HostPlatform {
     // A click opens the window; right-click or Control-click opens the menu.
     trayMenuOnSecondaryClick: true,
     namesRingingInTray: true,
+    browserSignIn: false,
     watchTray: false,
     startup: new MacLoginItem(),
     notifications: new MacNotifications(

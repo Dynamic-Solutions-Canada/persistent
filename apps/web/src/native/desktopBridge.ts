@@ -5,6 +5,7 @@
  * Android keeps its separate Capacitor alarm bridge.
  */
 
+import { browserSignInCompleteSchema } from '@persistent/shared'
 import type {
   NativeLocale,
   DesktopWindowSize as FlyoutSizeOption,
@@ -53,6 +54,9 @@ declare global {
  * shows instead of the tray app keeping a second one (`DesktopSettings.tsx`). It
  * arrives in reply to `getHostSettings`, after every write, and whenever the host
  * changes one itself.
+ *
+ * `browserSignIn` carries what the host received from the system browser after
+ * `startBrowserSignIn`; the page redeems it, so the host never handles a session.
  */
 type HostMessage =
   | { type: 'back' }
@@ -61,6 +65,8 @@ type HostMessage =
   | { type: 'refreshWidgetSnapshot' }
   | { type: 'snoozeOccurrence'; occurrenceId: string }
   | { type: 'hostSettings'; settings: HostSettings }
+  | { type: 'browserSignIn'; code: string; verifier: string }
+  | { type: 'browserSignInFailed' }
 
 export interface WidgetReminderItem {
   type: string
@@ -141,6 +147,8 @@ export function parseHostSettings(value: unknown): HostSettings | null {
     (raw.snoozeInApp !== undefined && typeof raw.snoozeInApp !== 'boolean') ||
     (raw.exportInBrowser !== undefined &&
       typeof raw.exportInBrowser !== 'boolean') ||
+    (raw.browserSignIn !== undefined &&
+      typeof raw.browserSignIn !== 'boolean') ||
     typeof raw.notifications !== 'boolean' ||
     typeof raw.snoozeMinutes !== 'number' ||
     typeof raw.pinFlyout !== 'boolean' ||
@@ -171,6 +179,9 @@ export function parseHostSettings(value: unknown): HostSettings | null {
     ...(raw.exportInBrowser === undefined
       ? {}
       : { exportInBrowser: raw.exportInBrowser as boolean }),
+    ...(raw.browserSignIn === undefined
+      ? {}
+      : { browserSignIn: raw.browserSignIn as boolean }),
     notifications: raw.notifications,
     snoozeMinutes: nearest(snoozes, raw.snoozeMinutes),
     snoozeChoices: snoozes,
@@ -284,6 +295,11 @@ export function onHostMessage(
       )
       if (settings) handler({ type: 'hostSettings', settings })
     }
+    if (type === 'browserSignIn') {
+      const parsed = browserSignInCompleteSchema.safeParse(data)
+      if (parsed.success) handler({ type: 'browserSignIn', ...parsed.data })
+    }
+    if (type === 'browserSignInFailed') handler({ type: 'browserSignInFailed' })
   }
   bridge.addEventListener('message', listener)
   return () => bridge.removeEventListener('message', listener)
@@ -379,6 +395,15 @@ export function clearWidgetSnapshot(): void {
  */
 export function requestHostOriginMove(carry: string): void {
   postToHost({ type: 'moveOrigin', carry })
+}
+
+/**
+ * Ask the host to open the system browser for sign-in. It answers with `browserSignIn` once
+ * the user finishes there, or `browserSignInFailed` when the browser could not be opened.
+ * Asking again reopens the attempt in progress. Only for a host reporting `browserSignIn`.
+ */
+export function startBrowserSignIn(): void {
+  postToHost({ type: 'startBrowserSignIn' })
 }
 
 /** Clear native desktop notifications before the departing session is removed. */

@@ -1175,5 +1175,18 @@
   "time-zone.change": "Alterar fuso horário",
   "time-zone.device-differs": "Este dispositivo está em {{zone}} e mostra seus lembretes no próprio horário.",
   "time-zone.use-device": "Usar o fuso horário deste dispositivo",
-  "error.choose-a-valid-time-zone": "Escolha um fuso horário válido."
+  "error.choose-a-valid-time-zone": "Escolha um fuso horário válido.",
+  "sign-in.browser-button": "Entrar pelo navegador",
+  "sign-in.browser-again": "Abrir o navegador novamente",
+  "sign-in.browser-waiting": "Conclua a entrada no navegador e volte aqui.",
+  "sign-in.browser-failed": "Não foi possível entrar pelo navegador. Tente novamente.",
+  "desktop-sign-in.intro": "Entre para continuar no aplicativo Persistent.",
+  "desktop-sign-in.title": "Entrar no aplicativo Persistent?",
+  "desktop-sign-in.explanation": "Isso entra no aplicativo deste computador. Continue somente se você acabou de começar a entrar por ele.",
+  "desktop-sign-in.other-account": "Usar outra conta",
+  "desktop-sign-in.failed": "Não foi possível entrar no aplicativo. Tente novamente.",
+  "desktop-sign-in.done-title": "Você entrou",
+  "desktop-sign-in.done": "Você pode fechar esta página e voltar ao aplicativo.",
+  "desktop-sign-in.invalid-link": "Este link de entrada não é válido. Comece de novo pelo aplicativo Persistent.",
+  "error.this-signin-request-is-not-valid": "Esta solicitação de entrada não é válida."
 }

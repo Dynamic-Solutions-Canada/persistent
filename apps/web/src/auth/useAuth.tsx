@@ -31,7 +31,7 @@ import { reportClientUsage } from '../native/clientUsage.js'
 import { readOfflineUser, saveOfflineUser } from './offlineSession.js'
 import { loadSession, type LocalSession } from './loadSession.js'
 import { setSessionNetwork } from './sessionNetwork.js'
-import type { AppleLoginInput } from '@persistent/shared'
+import type { AppleLoginInput, BrowserSignInComplete } from '@persistent/shared'
 import {
   acceptSession,
   clearNativeAlerts,
@@ -50,6 +50,8 @@ interface AuthContextValue {
   loginWithPasskey: () => Promise<void>
   loginWithGoogle: (credential: string) => Promise<void>
   loginWithApple: (signIn: Omit<AppleLoginInput, 'timeZone'>) => Promise<void>
+  /** Redeem what the desktop host received from the system browser. */
+  completeBrowserSignIn: (handoff: BrowserSignInComplete) => Promise<void>
   logout: () => Promise<void>
   /** Drop all local session state after the account was deleted server-side. */
   refreshAfterDeletion: () => Promise<void>
@@ -184,6 +186,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await apiFetch<AuthState>('/api/auth/apple', {
         method: 'POST',
         body: JSON.stringify({ ...signIn, timeZone: guessTimeZone() }),
+      })
+      await establishSession(result)
+    },
+    completeBrowserSignIn: async (handoff) => {
+      const result = await apiFetch<AuthState>('/api/auth/desktop/complete', {
+        method: 'POST',
+        body: JSON.stringify(handoff),
       })
       await establishSession(result)
     },

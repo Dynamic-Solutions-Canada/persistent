@@ -248,6 +248,16 @@ test('device clock is optional and accepts only native 12h/24h values', () => {
   }
 })
 
+test('browser sign-in is optional and must be a real answer', () => {
+  for (const browserSignIn of [true, false])
+    assert.equal(
+      parseHostSettings({ ...complete, browserSignIn })?.browserSignIn,
+      browserSignIn,
+    )
+  assert.equal(parseHostSettings(complete)?.browserSignIn, undefined)
+  assert.equal(parseHostSettings({ ...complete, browserSignIn: 'yes' }), null)
+})
+
 // Every desktop host must receive session confirmation before entering flyout mode.
 test('online session confirmation reaches every desktop host', () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'window')

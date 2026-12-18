@@ -125,3 +125,7 @@ The counts below are blanks on the compositor's screen, with the debugging port 
 \* All in one run whose last move had already blanked the page: hiding and reopening does not cause the fault, and does not always clear it.
 
 The rebuilt AppImage then drew after 5 real email sign-ins, 5 sign-outs and 10 reopens on Wayland, and 2, 2 and 3 on X11, all with the GPU. A draft survived hiding, light dismiss and pin worked, the flyout opened in its corner, and Apple's popup opened. macOS keeps its previous order and was not tested.
+
+## Browser sign-in (2026-12-18)
+
+The unpackaged app ran on an Xvfb display (X11, no window manager) against a local server, launched by Playwright (which turns the Chromium sandbox off), with a stand-in `xdg-open` that recorded the address. The sign-in window opened at 800 by 760 and kept a changed size and position when reopened. A separate Chromium signed in by email code and approved; the app then held its own session and moved to the flyout at the work-area corner, and signing the app out left the browser signed in. Not exercised: a real desktop's default-browser launch and focus, KDE or GNOME on Wayland, Google or Apple sign-in, and the macOS app.

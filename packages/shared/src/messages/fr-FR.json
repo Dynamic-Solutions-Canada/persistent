@@ -1175,5 +1175,18 @@
   "time-zone.change": "Changer de fuseau horaire",
   "time-zone.device-differs": "Cet appareil utilise {{zone}} et affiche vos rappels à sa propre heure.",
   "time-zone.use-device": "Utiliser le fuseau horaire de cet appareil",
-  "error.choose-a-valid-time-zone": "Choisissez un fuseau horaire valide."
+  "error.choose-a-valid-time-zone": "Choisissez un fuseau horaire valide.",
+  "sign-in.browser-button": "Se connecter avec le navigateur",
+  "sign-in.browser-again": "Ouvrir de nouveau le navigateur",
+  "sign-in.browser-waiting": "Terminez la connexion dans votre navigateur, puis revenez ici.",
+  "sign-in.browser-failed": "Impossible de se connecter avec le navigateur. Réessayez.",
+  "desktop-sign-in.intro": "Connectez-vous pour continuer vers l’application Persistent.",
+  "desktop-sign-in.title": "Se connecter à l’application Persistent ?",
+  "desktop-sign-in.explanation": "Ceci connecte l’application sur cet ordinateur. Continuez seulement si vous venez d’y commencer la connexion.",
+  "desktop-sign-in.other-account": "Utiliser un autre compte",
+  "desktop-sign-in.failed": "Impossible de se connecter à l’application. Réessayez.",
+  "desktop-sign-in.done-title": "Vous êtes connecté",
+  "desktop-sign-in.done": "Vous pouvez fermer cette page et revenir à l’application.",
+  "desktop-sign-in.invalid-link": "Ce lien de connexion n’est pas valide. Recommencez depuis l’application Persistent.",
+  "error.this-signin-request-is-not-valid": "Cette demande de connexion n’est pas valide."
 }

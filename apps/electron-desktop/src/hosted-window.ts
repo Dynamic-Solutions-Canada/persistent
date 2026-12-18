@@ -59,7 +59,7 @@ export class HostedWindow {
     private settingsChanged: () => void,
     private hostAction: (action: 'pin' | 'connection') => void,
     /** Keep a host window off taskbars where the system needs to be asked. */
-    private hideFromTaskbar: (window: BrowserWindow) => void,
+    hideFromTaskbar: (window: BrowserWindow) => void,
     /** Ask the compositor to place the flyout, where the host cannot (KWin). */
     private placeCompositorFlyout?: (
       title: string,
@@ -96,7 +96,8 @@ export class HostedWindow {
     const area = screen.getPrimaryDisplay().workArea
     this.signInWindow = new BrowserWindow({
       title: 'Persistent',
-      width: Math.min(540, area.width - 24),
+      // An ordinary window, sharing nothing with the flyout's size or placement.
+      width: Math.min(800, area.width - 24),
       height: Math.min(760, area.height - 24),
       minWidth: 320,
       minHeight: 400,
@@ -226,7 +227,9 @@ export class HostedWindow {
             title: nativeText('Persistent sign-in'),
             width: 540,
             height: 740,
-            parent: this.window,
+            // Kept above the sign-in window, which has a taskbar entry to bring both back.
+            // The flyout has none, so there the popup stands on its own.
+            ...(this.signedIn ? {} : { parent: this.signInWindow }),
             webPreferences: {
               session: profile,
               contextIsolation: true,
@@ -246,7 +249,6 @@ export class HostedWindow {
     })
     this.webContents.on('did-create-window', (popup) => {
       this.popups.add(popup)
-      this.hideFromTaskbar(popup)
       popup.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
       popup.webContents.on('will-navigate', (details) =>
         this.guardNavigation(details, details.url),
@@ -496,6 +498,8 @@ export class HostedWindow {
     this.view.setVisible(this.status === 'ready')
     this.window.focus()
     this.webContents.focus()
+    // A provider's popup is where the user left off, so it must not end up behind.
+    for (const popup of this.popups) popup.show()
     this.send({ type: 'checkForUpdate' })
   }
 

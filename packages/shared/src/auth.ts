@@ -127,6 +127,36 @@ export const appleLoginSchema = z.object({
 })
 export type AppleLoginInput = z.infer<typeof appleLoginSchema>
 
+// --- Signing a desktop app in through the browser ---
+
+/** A random token or its SHA-256 hash, in unpadded base64url (32 bytes). */
+const handoffTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
+
+/**
+ * What a desktop app asks the browser for, carried in the `/desktop-sign-in` query string and
+ * posted back on approval. The browser returns the code only to this computer's loopback
+ * address at `port`; `challenge` is the hash of a secret the app keeps, and `state` lets the
+ * app recognise its own request.
+ */
+export const browserSignInRequestSchema = z.object({
+  port: z.coerce.number().int().min(1024).max(65535),
+  state: handoffTokenSchema,
+  challenge: handoffTokenSchema,
+})
+export type BrowserSignInRequest = z.infer<typeof browserSignInRequestSchema>
+
+/** Response for POST /api/auth/desktop/approve: the loopback URL to leave for. */
+export interface BrowserSignInApproval {
+  redirectTo: string
+}
+
+/** Body for POST /api/auth/desktop/complete, sent by the page inside the desktop app. */
+export const browserSignInCompleteSchema = z.object({
+  code: handoffTokenSchema,
+  verifier: handoffTokenSchema,
+})
+export type BrowserSignInComplete = z.infer<typeof browserSignInCompleteSchema>
+
 // --- Passkeys (WebAuthn) ---
 
 /** A registered passkey as surfaced to the client (no key material). */

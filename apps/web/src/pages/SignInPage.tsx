@@ -2,6 +2,9 @@
  * Passwordless sign-in: request a one-time code by email, then enter it. The
  * same flow signs up new users. In demo mode the server returns the code, which
  * we surface so local testing needs no mail infra.
+ *
+ * In a desktop app that can sign in through the system browser, the browser replaces the
+ * provider buttons and passkeys; the emailed code stays as the way in without it.
  */
 import { useTranslation, Trans } from 'react-i18next'
 import { tr } from '../localization/i18n.js'
@@ -17,6 +20,7 @@ import Alert from '@mui/joy/Alert'
 import Link from '@mui/joy/Link'
 import Divider from '@mui/joy/Divider'
 import KeyRoundedIcon from '@mui/icons-material/KeyRounded'
+import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
 import { useQuery } from '@tanstack/react-query'
 import { type AuthConfig } from '@persistent/shared'
 import { extractErrorMessage } from '../localization/errorMessage.js'
@@ -26,6 +30,10 @@ import {
 } from '../localization/inputValidation.js'
 import { LanguageSelect } from '../localization/LanguageSelect.js'
 import { useAuth } from '../auth/useAuth.js'
+import {
+  useBrowserSignIn,
+  type BrowserSignIn,
+} from '../auth/useBrowserSignIn.js'
 import { apiFetch } from '../lib/apiClient.js'
 import { BrandMark } from '../components/BrandMark.js'
 import { GoogleSignInButton } from '../components/GoogleSignInButton.js'
@@ -48,6 +56,7 @@ export function SignInPage({ intro }: { intro?: string } = {}) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [passkeyBusy, setPasskeyBusy] = useState(false)
+  const browser = useBrowserSignIn(setError)
   const { data: config } = useQuery({
     queryKey: ['auth-config'],
     enabled: !offline,
@@ -142,34 +151,43 @@ export function SignInPage({ intro }: { intro?: string } = {}) {
 
         {step === 'email' ? (
           <>
-            {config?.googleClientId && canUseGoogleSignIn() && (
-              <Box sx={{ mb: 1.5, display: 'flex', justifyContent: 'center' }}>
-                <GoogleSignInButton
-                  clientId={config.googleClientId}
-                  onError={setError}
-                />
-              </Box>
+            {browser.support === 'available' && (
+              <BrowserSignInButton browser={browser} />
             )}
-            {config?.apple && canOfferAppleSignIn() && (
-              <Box sx={{ mb: 1.5 }}>
-                <AppleSignInButton
-                  serviceId={config.apple.serviceId}
-                  redirectUri={config.apple.redirectUri}
-                  onError={setError}
-                />
-              </Box>
-            )}
-            {canUsePasskeys() && (
-              <Button
-                variant="soft"
-                color="primary"
-                fullWidth
-                loading={passkeyBusy}
-                startDecorator={<KeyRoundedIcon />}
-                onClick={onPasskey}
-              >
-                {tr('Sign in with a passkey')}
-              </Button>
+            {browser.support === 'unavailable' && (
+              <>
+                {config?.googleClientId && canUseGoogleSignIn() && (
+                  <Box
+                    sx={{ mb: 1.5, display: 'flex', justifyContent: 'center' }}
+                  >
+                    <GoogleSignInButton
+                      clientId={config.googleClientId}
+                      onError={setError}
+                    />
+                  </Box>
+                )}
+                {config?.apple && canOfferAppleSignIn() && (
+                  <Box sx={{ mb: 1.5 }}>
+                    <AppleSignInButton
+                      serviceId={config.apple.serviceId}
+                      redirectUri={config.apple.redirectUri}
+                      onError={setError}
+                    />
+                  </Box>
+                )}
+                {canUsePasskeys() && (
+                  <Button
+                    variant="soft"
+                    color="primary"
+                    fullWidth
+                    loading={passkeyBusy}
+                    startDecorator={<KeyRoundedIcon />}
+                    onClick={onPasskey}
+                  >
+                    {tr('Sign in with a passkey')}
+                  </Button>
+                )}
+              </>
             )}
 
             <Divider sx={{ my: 2 }}>
@@ -266,5 +284,28 @@ export function SignInPage({ intro }: { intro?: string } = {}) {
         )}
       </Sheet>
     </Box>
+  )
+}
+
+/** The desktop app's main way in, and what to do while the browser has the user. */
+function BrowserSignInButton({ browser }: { browser: BrowserSignIn }) {
+  const waiting = browser.status === 'waiting'
+  return (
+    <>
+      {waiting && (
+        <Typography level="body-sm" role="status" sx={{ mb: 1.5 }}>
+          {tr('sign-in.browser-waiting')}
+        </Typography>
+      )}
+      <Button
+        fullWidth
+        variant={waiting ? 'soft' : 'solid'}
+        loading={browser.status === 'completing'}
+        startDecorator={<OpenInNewRoundedIcon />}
+        onClick={browser.start}
+      >
+        {waiting ? tr('sign-in.browser-again') : tr('sign-in.browser-button')}
+      </Button>
+    </>
   )
 }

@@ -18,14 +18,12 @@ import {
 import {
   MOVE_STATE_COOKIE,
   MOVE_STATE_MAX_AGE_SECONDS,
-  consumeMoveCode,
-  hashToken,
   isRequestFor,
-  issueMoveCode,
-  newToken,
+  moveCodes,
   safeReturnPath,
   sessionMoveConfig,
 } from '../lib/session-move.js'
+import { hashToken, isTokenHash, newToken } from '../lib/handoff-codes.js'
 
 export const sessionMoveRouter = Router()
 
@@ -78,11 +76,9 @@ sessionMoveRouter.get('/issue', async (request, response) => {
   complete.searchParams.set('path', path)
 
   const stateHash = request.query.s
-  const validHash =
-    typeof stateHash === 'string' && /^[A-Za-z0-9_-]{43}$/.test(stateHash)
   if (
     !isRequestFor(request.get('host'), move.source) ||
-    !validHash ||
+    !isTokenHash(stateHash) ||
     !allowed(request, 'issue')
   ) {
     redirect(response, complete.toString())
@@ -91,7 +87,7 @@ sessionMoveRouter.get('/issue', async (request, response) => {
 
   const userId = await resolveUserId(request)
   if (userId) {
-    complete.searchParams.set('code', issueMoveCode(userId, stateHash))
+    complete.searchParams.set('code', moveCodes.issue(userId, stateHash))
   }
   redirect(response, complete.toString())
 })
@@ -109,7 +105,7 @@ sessionMoveRouter.get('/complete', async (request, response) => {
   const code = request.query.code
 
   if (state && typeof code === 'string' && code.length > 0) {
-    const userId = consumeMoveCode(code, state)
+    const userId = moveCodes.consume(code, state)
     if (userId) {
       const session = await createSession(userId, request)
       setSessionCookie(response, session.secret, session.expiresAt)

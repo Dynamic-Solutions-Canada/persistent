@@ -20,6 +20,7 @@ export class HostSettings {
     private hosted: HostedWindow,
     private enableNotifications: (enabled: boolean) => Promise<boolean>,
     private log: (message: string, error?: unknown) => void,
+    private browserSignIn = false,
   ) {}
 
   send(): void {
@@ -34,6 +35,7 @@ export class HostSettings {
       snoozeInApp: true,
       // security.ts lets a trusted click open /settings#export in the system browser.
       exportInBrowser: true,
+      browserSignIn: this.browserSignIn,
       notifications: current.notifications,
       pinFlyout: current.pinFlyout,
       startAtSignIn: this.startup.enabled(),

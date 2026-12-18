@@ -29,6 +29,11 @@ export interface DesktopHostSettings {
    * (Linux and macOS, A2). Absent on older hosts, which keep that link in the app.
    */
   exportInBrowser?: boolean
+  /**
+   * The host can sign in through the system browser (`startBrowserSignIn`). Absent on older
+   * hosts and on macOS, which keep every sign-in method in the app's own window.
+   */
+  browserSignIn?: boolean
   notifications: boolean
   snoozeMinutes: number
   snoozeChoices: DesktopSnoozeChoice[]
@@ -47,6 +52,7 @@ export type DesktopHostSettingsPatch = Partial<
     | 'deviceTimeFormat'
     | 'snoozeInApp'
     | 'exportInBrowser'
+    | 'browserSignIn'
     | 'flyoutSizes'
     | 'snoozeChoices'
   >

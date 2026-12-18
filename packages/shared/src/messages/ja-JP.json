@@ -1175,5 +1175,18 @@
   "time-zone.change": "タイムゾーンを変更",
   "time-zone.device-differs": "このデバイスは{{zone}}で、リマインダーをデバイスの時刻で表示します。",
   "time-zone.use-device": "このデバイスのタイムゾーンを使用",
-  "error.choose-a-valid-time-zone": "有効なタイムゾーンを選んでください。"
+  "error.choose-a-valid-time-zone": "有効なタイムゾーンを選んでください。",
+  "sign-in.browser-button": "ブラウザーでサインイン",
+  "sign-in.browser-again": "ブラウザーをもう一度開く",
+  "sign-in.browser-waiting": "ブラウザーでサインインを完了してから、ここに戻ってください。",
+  "sign-in.browser-failed": "ブラウザーでサインインできませんでした。もう一度お試しください。",
+  "desktop-sign-in.intro": "Persistent アプリに進むにはサインインしてください。",
+  "desktop-sign-in.title": "Persistent アプリにサインインしますか？",
+  "desktop-sign-in.explanation": "このコンピューターのアプリにサインインします。アプリでサインインを始めたばかりの場合にのみ続けてください。",
+  "desktop-sign-in.other-account": "別のアカウントを使用",
+  "desktop-sign-in.failed": "アプリにサインインできませんでした。もう一度お試しください。",
+  "desktop-sign-in.done-title": "サインインしました",
+  "desktop-sign-in.done": "このページを閉じてアプリに戻ってください。",
+  "desktop-sign-in.invalid-link": "このサインインリンクは無効です。Persistent アプリからもう一度始めてください。",
+  "error.this-signin-request-is-not-valid": "このサインイン要求は無効です。"
 }

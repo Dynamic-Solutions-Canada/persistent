@@ -5,7 +5,8 @@
  */
 import type { NextFunction, Request, Response } from 'express'
 import { resolveUserId } from './auth-session.js'
-import { unauthorized } from './http-error.js'
+import { clientOrigins } from './env.js'
+import { forbidden, unauthorized } from './http-error.js'
 
 export async function attachUser(
   request: Request,
@@ -38,4 +39,12 @@ export function requireUserId(request: Request): string {
     throw unauthorized('Sign in to continue.')
   }
   return request.userId
+}
+
+/** Refuse a call whose Origin is not one of the app's web origins. */
+export function assertSameOrigin(request: Request): void {
+  const origin = request.get('origin')
+  if (!origin || !clientOrigins.includes(origin)) {
+    throw forbidden('This request must come from the Persistent app.')
+  }
 }

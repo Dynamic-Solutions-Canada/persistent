@@ -23,6 +23,7 @@ import { looksLikeFilePath, sendMissingFile } from './lib/missing-file.js'
 import { relyingParty } from './lib/webauthn.js'
 import { authRouter } from './routes/auth.js'
 import { sessionMoveRouter } from './routes/session-move.js'
+import { browserSignInRouter } from './routes/browser-sign-in.js'
 import { remindersRouter } from './routes/reminders.js'
 import { sharesRouter } from './routes/shares.js'
 import { assignmentsRouter } from './routes/assignments.js'
@@ -105,6 +106,7 @@ export function createApp() {
   app.use(attachUser)
 
   app.use('/api/auth/move', sessionMoveRouter)
+  app.use('/api/auth/desktop', browserSignInRouter)
   app.use('/api/auth', authRouter)
   app.use('/api/reminders', remindersRouter)
   app.use('/api/shares', sharesRouter)

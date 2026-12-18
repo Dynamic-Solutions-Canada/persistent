@@ -56,6 +56,7 @@ import { registerNavHandler } from './native/navTo.js'
 import { useNativeBack } from './native/useNativeBack.js'
 import { useScrollReset } from './lib/useScrollReset.js'
 import { ConnectPage } from './pages/ConnectPage.js'
+import { DesktopSignInPage } from './pages/DesktopSignInPage.js'
 import { TermsPage } from './pages/TermsPage.js'
 import { OAuthRelayPage } from './pages/OAuthRelayPage.js'
 
@@ -129,6 +130,10 @@ export function App() {
               />
             }
           />
+          <Route
+            path="/desktop-sign-in"
+            element={<SignInPage intro={tr('desktop-sign-in.intro')} />}
+          />
           <Route path="*" element={<SignInPage />} />
         </Routes>
       </>
@@ -144,6 +149,9 @@ export function App() {
       </Routes>
     )
   }
+
+  // Likewise for a desktop app signing in through this browser.
+  if (location.pathname === '/desktop-sign-in') return <DesktopSignInPage />
 
   return (
     <StartupDataGate key={user.id}>

@@ -1175,5 +1175,18 @@
   "time-zone.change": "Zeitzone ändern",
   "time-zone.device-differs": "Dieses Gerät verwendet {{zone}} und zeigt deine Erinnerungen in seiner eigenen Uhrzeit an.",
   "time-zone.use-device": "Zeitzone dieses Geräts verwenden",
-  "error.choose-a-valid-time-zone": "Wähle eine gültige Zeitzone."
+  "error.choose-a-valid-time-zone": "Wähle eine gültige Zeitzone.",
+  "sign-in.browser-button": "Mit dem Browser anmelden",
+  "sign-in.browser-again": "Browser erneut öffnen",
+  "sign-in.browser-waiting": "Schließe die Anmeldung im Browser ab und kehre dann hierher zurück.",
+  "sign-in.browser-failed": "Die Anmeldung mit dem Browser ist fehlgeschlagen. Versuche es erneut.",
+  "desktop-sign-in.intro": "Melde dich an, um mit der Persistent-App fortzufahren.",
+  "desktop-sign-in.title": "Bei der Persistent-App anmelden?",
+  "desktop-sign-in.explanation": "Dadurch wird die App auf diesem Computer angemeldet. Fahre nur fort, wenn du die Anmeldung gerade dort gestartet hast.",
+  "desktop-sign-in.other-account": "Anderes Konto verwenden",
+  "desktop-sign-in.failed": "Die Anmeldung bei der App ist fehlgeschlagen. Versuche es erneut.",
+  "desktop-sign-in.done-title": "Du bist angemeldet",
+  "desktop-sign-in.done": "Du kannst diese Seite schließen und zur App zurückkehren.",
+  "desktop-sign-in.invalid-link": "Dieser Anmeldelink ist ungültig. Starte erneut in der Persistent-App.",
+  "error.this-signin-request-is-not-valid": "Diese Anmeldeanfrage ist ungültig."
 }

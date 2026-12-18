@@ -1175,5 +1175,18 @@
   "time-zone.change": "Change time zone",
   "time-zone.device-differs": "This device is on {{zone}} and shows your reminders on its own clock.",
   "time-zone.use-device": "Use this device's time zone",
-  "error.choose-a-valid-time-zone": "Choose a valid time zone."
+  "error.choose-a-valid-time-zone": "Choose a valid time zone.",
+  "sign-in.browser-button": "Sign in with your browser",
+  "sign-in.browser-again": "Open the browser again",
+  "sign-in.browser-waiting": "Finish signing in with your browser, then come back here.",
+  "sign-in.browser-failed": "Couldn't sign in with your browser. Try again.",
+  "desktop-sign-in.intro": "Sign in to continue to the Persistent app.",
+  "desktop-sign-in.title": "Sign in to the Persistent app?",
+  "desktop-sign-in.explanation": "This signs in the app on this computer. Continue only if you just started signing in there.",
+  "desktop-sign-in.other-account": "Use a different account",
+  "desktop-sign-in.failed": "Couldn't sign in to the app. Try again.",
+  "desktop-sign-in.done-title": "You're signed in",
+  "desktop-sign-in.done": "You can close this page and return to the app.",
+  "desktop-sign-in.invalid-link": "This sign-in link is not valid. Start again from the Persistent app.",
+  "error.this-signin-request-is-not-valid": "This sign-in request is not valid."
 }

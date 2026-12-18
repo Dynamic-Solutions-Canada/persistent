@@ -1175,5 +1175,18 @@
   "time-zone.change": "Cambiar zona horaria",
   "time-zone.device-differs": "Este dispositivo usa {{zone}} y muestra tus recordatorios en su propia hora.",
   "time-zone.use-device": "Usar la zona horaria de este dispositivo",
-  "error.choose-a-valid-time-zone": "Elige una zona horaria válida."
+  "error.choose-a-valid-time-zone": "Elige una zona horaria válida.",
+  "sign-in.browser-button": "Iniciar sesión con el navegador",
+  "sign-in.browser-again": "Abrir el navegador de nuevo",
+  "sign-in.browser-waiting": "Termina de iniciar sesión en el navegador y vuelve aquí.",
+  "sign-in.browser-failed": "No se pudo iniciar sesión con el navegador. Inténtalo de nuevo.",
+  "desktop-sign-in.intro": "Inicia sesión para continuar en la aplicación Persistent.",
+  "desktop-sign-in.title": "¿Iniciar sesión en la aplicación Persistent?",
+  "desktop-sign-in.explanation": "Esto inicia sesión en la aplicación de este equipo. Continúa solo si acabas de empezar a iniciar sesión en ella.",
+  "desktop-sign-in.other-account": "Usar otra cuenta",
+  "desktop-sign-in.failed": "No se pudo iniciar sesión en la aplicación. Inténtalo de nuevo.",
+  "desktop-sign-in.done-title": "Has iniciado sesión",
+  "desktop-sign-in.done": "Puedes cerrar esta página y volver a la aplicación.",
+  "desktop-sign-in.invalid-link": "Este enlace de inicio de sesión no es válido. Empieza de nuevo desde la aplicación Persistent.",
+  "error.this-signin-request-is-not-valid": "Esta solicitud de inicio de sesión no es válida."
 }

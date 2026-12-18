@@ -72,6 +72,7 @@ export function createLinuxPlatform(root: string, log: HostLog): HostPlatform {
     traySize: 32,
     trayMenuOnSecondaryClick: false,
     namesRingingInTray: false,
+    browserSignIn: true,
     watchTray: true,
     startup: new Autostart(
       xdgDirectory('XDG_CONFIG_HOME', '.config'),

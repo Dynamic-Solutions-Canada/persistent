@@ -22,7 +22,7 @@ namespace Persistent.Desktop;
 public sealed partial class SettingsWindow : Window
 {
     private static SettingsWindow? instance;
-    private IntPtr _hIconSmall, _hIconBig;
+    private readonly WindowIcon? _icon;
 
     public SettingsWindow()
     {
@@ -47,7 +47,8 @@ public sealed partial class SettingsWindow : Window
         string iconPath = App.IconPath;
         if (File.Exists(iconPath))
         {
-            ApplyWindowIcon(hwnd, iconPath);
+            _icon = new WindowIcon(hwnd);
+            _icon.Load(iconPath);
             SetAppWindowIcon(appWindow, iconPath);
             LoadTitleBarIcon();
         }
@@ -60,15 +61,7 @@ public sealed partial class SettingsWindow : Window
         ContentFrame.Navigate(typeof(ConnectionPage));
         Classes.ThemeManager.ApplySavedTheme(this);
 
-        Activated += (s, e) =>
-        {
-            if (_hIconBig != IntPtr.Zero)
-            {
-                var h = WindowNative.GetWindowHandle(this);
-                SendMessage(h, WM_SETICON, new IntPtr(ICON_SMALL), _hIconSmall);
-                SendMessage(h, WM_SETICON, new IntPtr(ICON_BIG), _hIconBig);
-            }
-        };
+        Activated += (s, e) => _icon?.Apply();
 
         Closed += SettingsWindow_Closed;
     }
@@ -142,18 +135,6 @@ public sealed partial class SettingsWindow : Window
         finally { DestroyIcon(hIcon); }
     }
 
-    private void ApplyWindowIcon(IntPtr hwnd, string icoPath)
-    {
-        if (_hIconSmall != IntPtr.Zero) { DestroyIcon(_hIconSmall); _hIconSmall = IntPtr.Zero; }
-        if (_hIconBig != IntPtr.Zero) { DestroyIcon(_hIconBig); _hIconBig = IntPtr.Zero; }
-        // Load generous sizes so the shell downscales (crisp) at any DPI rather than
-        // upscaling a 16/32 frame: small is drawn at 16*scale, big at 32*scale.
-        _hIconSmall = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 32, 32, LR_LOADFROMFILE);
-        _hIconBig = LoadImage(IntPtr.Zero, icoPath, IMAGE_ICON, 64, 64, LR_LOADFROMFILE);
-        if (_hIconSmall != IntPtr.Zero) SendMessage(hwnd, WM_SETICON, new IntPtr(ICON_SMALL), _hIconSmall);
-        if (_hIconBig != IntPtr.Zero) SendMessage(hwnd, WM_SETICON, new IntPtr(ICON_BIG), _hIconBig);
-    }
-
     private void LoadTitleBarIcon()
     {
         // Use the high-res PNG (not the .ico) so it scales down crisply to 16px.
@@ -179,8 +160,7 @@ public sealed partial class SettingsWindow : Window
         }
         SettingsManager.SaveSettings();
 
-        if (_hIconSmall != IntPtr.Zero) { DestroyIcon(_hIconSmall); _hIconSmall = IntPtr.Zero; }
-        if (_hIconBig != IntPtr.Zero) { DestroyIcon(_hIconBig); _hIconBig = IntPtr.Zero; }
+        _icon?.Dispose();
         instance = null;
     }
 }

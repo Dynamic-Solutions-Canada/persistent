@@ -7,11 +7,11 @@
  * host's session into a single-use code bound to the state's hash, and `complete` on the target
  * starts a session only when the code is fresh and bound to this browser's state.
  *
- * This module owns the policy and the code store; `routes/session-move.ts` owns the HTTP. Codes
- * are kept in memory, hashed, because the API runs as a single container: a restart between
- * `issue` and `complete` only costs that one move, which the page retries on its next load.
+ * This module owns the policy; `handoff-codes.ts` owns the codes and `routes/session-move.ts`
+ * the HTTP. A restart between `issue` and `complete` costs that one move, which the page
+ * retries on its next load.
  */
-import crypto from 'node:crypto'
+import { HandoffCodes } from './handoff-codes.js'
 
 /** The two hosts of a move, both fixed by configuration. */
 export interface SessionMoveConfig {
@@ -113,73 +113,5 @@ function hasUnsafeCharacter(value: string): boolean {
   return false
 }
 
-/** SHA-256 in base64url, for the state sent between hosts and the stored codes. */
-export function hashToken(value: string): string {
-  return crypto.createHash('sha256').update(value).digest('base64url')
-}
-
-/** A new random token for a state or a code. */
-export function newToken(): string {
-  return crypto.randomBytes(32).toString('base64url')
-}
-
-interface PendingCode {
-  userId: string
-  stateHash: string
-  expiresAt: number
-}
-
-/** Handoff codes by hash, single use. */
-const pendingCodes = new Map<string, PendingCode>()
-
-/**
- * Create a single-use code for a user, bound to the hash of the browser's state.
- *
- * @returns the code to send to `complete`; only its hash is kept.
- */
-export function issueMoveCode(
-  userId: string,
-  stateHash: string,
-  now = Date.now(),
-): string {
-  pruneExpired(now)
-  const code = newToken()
-  pendingCodes.set(hashToken(code), {
-    userId,
-    stateHash,
-    expiresAt: now + MOVE_CODE_TTL_MS,
-  })
-  return code
-}
-
-/**
- * Consume a code: the user it was issued for, or null.
- *
- * The code is removed whatever the outcome, so it never works twice. It succeeds only when it
- * is unexpired and was bound to the hash of `state`, the value from this browser's cookie.
- */
-export function consumeMoveCode(
-  code: string,
-  state: string,
-  now = Date.now(),
-): string | null {
-  const key = hashToken(code)
-  const pending = pendingCodes.get(key)
-  pendingCodes.delete(key)
-  if (!pending) return null
-  if (pending.expiresAt <= now) return null
-
-  const expected = Buffer.from(pending.stateHash)
-  const actual = Buffer.from(hashToken(state))
-  if (expected.length !== actual.length) return null
-  if (!crypto.timingSafeEqual(expected, actual)) return null
-
-  return pending.userId
-}
-
-/** Drop expired codes so the map cannot grow without bound. */
-function pruneExpired(now: number): void {
-  for (const [key, pending] of pendingCodes) {
-    if (pending.expiresAt <= now) pendingCodes.delete(key)
-  }
-}
+/** Handoff codes between `issue` and `complete`, bound to the browser's state. */
+export const moveCodes = new HandoffCodes(MOVE_CODE_TTL_MS)

@@ -1175,5 +1175,18 @@
   "time-zone.change": "更改时区",
   "time-zone.device-differs": "此设备使用{{zone}}，并按自己的时间显示你的提醒。",
   "time-zone.use-device": "使用此设备的时区",
-  "error.choose-a-valid-time-zone": "请选择有效的时区。"
+  "error.choose-a-valid-time-zone": "请选择有效的时区。",
+  "sign-in.browser-button": "使用浏览器登录",
+  "sign-in.browser-again": "重新打开浏览器",
+  "sign-in.browser-waiting": "请在浏览器中完成登录，然后返回此处。",
+  "sign-in.browser-failed": "无法使用浏览器登录。请重试。",
+  "desktop-sign-in.intro": "请登录以继续使用 Persistent 应用。",
+  "desktop-sign-in.title": "要登录 Persistent 应用吗？",
+  "desktop-sign-in.explanation": "这将登录此电脑上的应用。仅当你刚刚在该应用中开始登录时才继续。",
+  "desktop-sign-in.other-account": "使用其他账户",
+  "desktop-sign-in.failed": "无法登录应用。请重试。",
+  "desktop-sign-in.done-title": "你已登录",
+  "desktop-sign-in.done": "你可以关闭此页面并返回应用。",
+  "desktop-sign-in.invalid-link": "此登录链接无效。请从 Persistent 应用重新开始。",
+  "error.this-signin-request-is-not-valid": "此登录请求无效。"
 }

@@ -94,6 +94,8 @@ internal static class HostSettings
                 // Optional at the bridge; tells the page this is Windows rather than leaving it
                 // to infer that from the transport (host contract gap #7).
                 platform = "windows",
+                // Lets the page offer the system browser instead of in-app sign-in methods.
+                browserSignIn = true,
                 // Query the OS each time, including after flyout resume. Locale
                 // defaults cannot represent the user's Windows clock override.
                 deviceTimeFormat = ReadDeviceTimeFormat(),

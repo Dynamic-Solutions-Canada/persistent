@@ -37,6 +37,8 @@ export const applicationErrorCodes: Readonly<Record<string, string>> = {
     'error.too-many-attempts-try-again-later',
   'Enter the code from your email.': 'error.enter-the-code-from-your-email',
   'That code is invalid or expired.': 'error.that-code-is-invalid-or-expired',
+  'This sign-in request is not valid.':
+    'error.this-signin-request-is-not-valid',
   'Google sign-in is not configured.': 'error.google-signin-is-not-configured',
   'Invalid Google credential.': 'error.invalid-google-credential',
   'Could not verify the Google sign-in.':
