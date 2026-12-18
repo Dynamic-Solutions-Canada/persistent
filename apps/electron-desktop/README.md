@@ -27,7 +27,7 @@ npm run validate
 npm run build:linux
 npm run package:linux -- --x64
 npm run package:linux -- --arm64
-npm run install:linux -- apps/electron-desktop/artifacts/Persistent-Linux-0.4.0-x86_64.AppImage
+npm run install:linux -- apps/electron-desktop/artifacts/Persistent-Linux-0.5.0-x86_64.AppImage
 ```
 
 Packaging emits x64 and ARM64 AppImages into `apps/electron-desktop/artifacts`. Package on the matching Linux architecture. An isolated Node 24.22.3 Bookworm container can build Linux artifacts using existing checkout dependencies; the real graphical app needs its desktop's user session.
