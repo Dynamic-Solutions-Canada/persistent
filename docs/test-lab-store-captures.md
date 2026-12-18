@@ -42,7 +42,7 @@ External prerequisites are Google Cloud sign-in with Test Lab and billing-read p
 
 ## Temporary isolated HTTPS demo
 
-`scripts/dev/test-lab-demo.mjs` follows the repository's existing Docker runtime, PostgreSQL 16.13 and static-web API conventions. It copies an allowlist of tracked source files into ignored scratch space, creates a blank `.env` before startup, mounts installed dependencies read-only and creates a fresh private database volume. It does not invoke Devkit's inherited `.env` or baseline import paths. The original development database is never attached to its network.
+`scripts/dev/test-lab-demo.mjs` follows the repository's existing Docker runtime, PostgreSQL 16.16 and static-web API conventions. It copies an allowlist of tracked source files into ignored scratch space, creates a blank `.env` before startup, mounts installed dependencies read-only and creates a fresh private database volume. It does not invoke Devkit's inherited `.env` or baseline import paths. The original development database is never attached to its network.
 
 Choose a small unused private subnet after checking Docker, host and VPN routes. The helper verifies Docker and Linux IPv4 overlaps; on WSL, inspect Windows routes too. Do not prune other projects' networks to resolve exhausted default pools.
 

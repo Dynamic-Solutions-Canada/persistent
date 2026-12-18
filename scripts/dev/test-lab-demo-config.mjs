@@ -62,7 +62,7 @@ export function createDemoCompose(root, source, image, subnet, ttlSeconds) {
   return {
     services: {
       database: {
-        image: 'postgres:16.13-bookworm',
+        image: 'postgres:16.16-bookworm',
         environment: {
           POSTGRES_USER: 'capture',
           POSTGRES_PASSWORD: password,

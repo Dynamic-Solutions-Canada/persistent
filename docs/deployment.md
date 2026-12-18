@@ -6,6 +6,8 @@ How the production service at `persistent-reminders.app` is run, configured and 
 
 Production is one Docker image, built from `Dockerfile`, serving the API and the built web app on one origin, plus PostgreSQL; both are defined in `compose.server.yml`. The server holds a git checkout and a filled-in `.env` behind the shared nginx reverse proxy, whose site file for this product is the tracked `nginx.server.conf`. TLS is terminated upstream.
 
+PostgreSQL is pinned to an exact version (`postgres:16.16-bookworm`) in `compose.server.yml`, matching CI (`ci.yml`) and development (`devkit.config.mjs`). The other apps on the server use the same image tags, so a floating tag such as `16-bookworm` refreshed for one of them could restart this database on a new version at this app's next deploy. To upgrade, change the tag in all three places together; the deploy's `up` pulls the new tag because the server does not have it yet.
+
 Deploy from a clean, pushed tree with the `deploy` skill, or directly:
 
 ```bash
