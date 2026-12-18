@@ -1,23 +1,29 @@
 #!/bin/bash
 set -euo pipefail
 
-# Attaches the running development container to the shared android-vm emulator, on demand.
+# Attaches the running development container to the shared Android VM's emulator, on demand.
 #
-# Run from WSL, not inside the container. The emulator is a separate Compose stack, so nothing
-# in compose.dev.yml changes: the dev container joins the emulator's network at runtime, and the
-# emulator's adb key is streamed into the container for that adb server only. Nothing is written
-# to the android-home volume, so the phone's pairing key and saved endpoint are never touched.
+# Run from WSL, not inside the container. The emulator runs in the `android` VM on the Proxmox
+# server, and WSL reaches it through the SSH tunnel that windows-build-tools' vm/remote.sh opens.
+# That tunnel listens on WSL's loopback, which a container cannot reach, so this adds one more
+# forward to it on the gateway address of the dev container's own Docker network. Nothing in
+# compose.dev.yml changes. The emulator's adb key is streamed into the container for that adb server
+# only. Nothing is written to the android-home volume, so the phone's pairing key and saved endpoint
+# are never touched.
 #
-# Lifecycle: the network connection lasts until the dev container is recreated. The key copy lives
-# in the container's /tmp and is removed when the container is. Re-running is safe.
+# Lifecycle: the forward closes with the tunnel, when the VM stops. The key copy lives in the
+# container's /tmp and is removed when the container is. Re-running is safe.
 #
 # Caveat: adb reads ADB_VENDOR_KEYS when its server starts, so this restarts the in-container adb
 # server. A phone connected over wireless debugging drops and must be reconnected with
-# `npm run android:connect`. Never run this alongside the Windows build VM (WSL memory is shared).
+# `npm run android:connect`.
 
-emulator_container="android-vm"
-emulator_network="android-vm_default"
-emulator_endpoint="android-vm:5556"
+# The tunnel's control socket, and the emulator's address on the server's private network, as
+# vm/remote.sh in windows-build-tools defines them for the `android` VM.
+tunnel_socket="${XDG_CACHE_HOME:-$HOME/.cache}/windows-build-tools/tunnel-android.sock"
+tunnel_host="proxmox"
+emulator_address="10.77.0.112:5555"
+relay_port=5556
 emulator_key_host="${HOME}/.local/share/android-vm/adb/adbkey"
 key_in_container="/tmp/android-vm-adbkey"
 
@@ -27,10 +33,9 @@ fail() {
     exit 1
 }
 
-# Confirm the emulator is running before touching the dev container.
-emulator_state="$(docker inspect -f '{{.State.Running}}' "$emulator_container" 2>/dev/null || true)"
-if [ "$emulator_state" != "true" ]; then
-    fail "the $emulator_container container is not running. Start the android-vm stack first (see its README), then re-run."
+# An open tunnel means the VM is up; check it before touching the dev container.
+if ! ssh -S "$tunnel_socket" -O check "$tunnel_host" >/dev/null 2>&1; then
+    fail "the Android VM's tunnel is not open. Start the VM first (see the android-vm README), then re-run."
 fi
 
 [ -r "$emulator_key_host" ] || fail "the emulator adb key is missing or unreadable at $emulator_key_host."
@@ -42,14 +47,19 @@ node_container="$(docker ps -q \
     --filter "label=com.docker.compose.project.working_dir=${repo_root}" | head -n1)"
 [ -n "$node_container" ] || fail "no running development container for this checkout. Start it with npm run dev first."
 
-# Join the emulator's network. Docker keeps the connection until the container is recreated.
-attach_network() {
-    local networks
-    networks="$(docker inspect -f '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}' "$node_container")"
-    if [[ " $networks " == *" $emulator_network "* ]]; then
-        return 0
-    fi
-    docker network connect "$emulator_network" "$node_container"
+# The gateway of the dev container's first network is WSL's own address there: the container can
+# reach it, and the home network cannot.
+gateway="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{println .Gateway}}{{end}}' "$node_container" | grep -m1 .)"
+[ -n "$gateway" ] || fail "could not find the dev container's network gateway."
+emulator_endpoint="${gateway}:${relay_port}"
+
+# Add the forward to the open tunnel. One that already exists is cancelled first, so re-running never
+# stacks them.
+open_relay() {
+    local forward="${emulator_endpoint}:${emulator_address}"
+    ssh -S "$tunnel_socket" -O cancel -L "$forward" "$tunnel_host" >/dev/null 2>&1 || true
+    ssh -S "$tunnel_socket" -O forward -L "$forward" "$tunnel_host" \
+        || fail "could not listen on $emulator_endpoint for the dev container."
 }
 
 # Stream the key into the container's /tmp. Writing through `docker exec` keeps the file owned by
@@ -78,7 +88,7 @@ wait_for_device() {
     return 1
 }
 
-attach_network
+open_relay
 stage_key
 connect_emulator
 
