@@ -1,0 +1,2 @@
+- Melde dich mit deinem eigenen Webbrowser an, mit den Passwörtern, Passkeys und dem Google- oder Apple-Konto, die du dort bereits verwendest. Ein Code per E-Mail funktioniert in der App weiterhin.
+- Das Anmeldefenster ist jetzt ein gewöhnliches Fenster. Es öffnet sich in einer angenehmen Größe, bleibt dort, wo du es hinschiebst, und ist in der Taskleiste leicht wiederzufinden.

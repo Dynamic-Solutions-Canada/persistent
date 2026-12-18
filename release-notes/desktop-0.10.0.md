@@ -1,0 +1,2 @@
+- Sign in with your own web browser, using the passwords, passkeys and Google or Apple account you already have there. You can still use an email code in the app.
+- The sign-in window is now an ordinary window. It opens at a comfortable size, stays where you put it, and is easy to find again on the taskbar.

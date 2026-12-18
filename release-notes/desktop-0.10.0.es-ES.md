@@ -1,0 +1,2 @@
+- Inicia sesión con tu propio navegador web, con las contraseñas, las claves de acceso y la cuenta de Google o Apple que ya tienes en él. También puedes seguir usando un código por correo electrónico en la aplicación.
+- La ventana de inicio de sesión es ahora una ventana normal. Se abre con un tamaño cómodo, se queda donde la pongas y es fácil de encontrar en la barra de tareas.

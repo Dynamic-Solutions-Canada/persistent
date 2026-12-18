@@ -1,0 +1,2 @@
+- Entre pelo seu próprio navegador, com as senhas, as chaves de acesso e a conta do Google ou da Apple que você já usa nele. Você ainda pode usar um código por e-mail no aplicativo.
+- A janela de entrada agora é uma janela comum. Ela abre em um tamanho confortável, fica onde você a colocar e é fácil de encontrar na barra de tarefas.

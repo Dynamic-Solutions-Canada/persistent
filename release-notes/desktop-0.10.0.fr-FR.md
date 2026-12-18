@@ -1,0 +1,2 @@
+- Connectez-vous avec votre propre navigateur web, avec les mots de passe, les clés d’accès et le compte Google ou Apple que vous y utilisez déjà. Vous pouvez toujours utiliser un code reçu par courriel dans l’application.
+- La fenêtre de connexion est maintenant une fenêtre ordinaire. Elle s’ouvre à une taille confortable, reste où vous la placez et se retrouve facilement dans la barre des tâches.
