@@ -14,7 +14,7 @@ x-logging: &logging
 services:
   db:
     logging: *logging
-    image: postgres:16-bookworm
+    image: postgres:16.16-bookworm
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-persistent}
