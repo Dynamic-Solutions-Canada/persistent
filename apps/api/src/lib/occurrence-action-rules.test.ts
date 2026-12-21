@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ackDecision } from './occurrence-ack.js'
+import { ackDecision, nagActionDecision } from './occurrence-action-rules.js'
 
 const now = new Date('2026-06-24T03:45:30.000Z')
 const due = new Date('2026-06-24T03:45:00.000Z') // already past `now`
@@ -28,4 +28,22 @@ test('acking a not-yet-due PENDING occurrence is rejected (it would silently can
 test('acking a terminal occurrence (SUPERSEDED/MISSED) is rejected', () => {
   assert.equal(ackDecision('SUPERSEDED', due, now), 'reject')
   assert.equal(ackDecision('MISSED', due, now), 'reject')
+})
+
+test('snoozing a nagging occurrence applies', () => {
+  assert.equal(nagActionDecision('FIRED', due, now), 'apply')
+  assert.equal(nagActionDecision('SNOOZED', due, now), 'apply')
+  assert.equal(nagActionDecision('ESCALATED', due, now), 'apply')
+})
+
+test('snoozing a due PENDING occurrence fires it (native alarm rang before the server tick)', () => {
+  assert.equal(nagActionDecision('PENDING', due, now), 'fire')
+  assert.equal(nagActionDecision('PENDING', now, now), 'fire') // exactly due
+})
+
+test('snoozing a not-yet-due or finished occurrence changes nothing', () => {
+  assert.equal(nagActionDecision('PENDING', future, now), 'noop')
+  assert.equal(nagActionDecision('ACKNOWLEDGED', due, now), 'noop')
+  assert.equal(nagActionDecision('SUPERSEDED', due, now), 'noop')
+  assert.equal(nagActionDecision('MISSED', due, now), 'noop')
 })

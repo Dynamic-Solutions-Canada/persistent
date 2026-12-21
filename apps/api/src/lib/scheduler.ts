@@ -7,7 +7,9 @@ import { recipientEmailLocale } from './email-locale.js'
  *
  * Loops (all unref'd so they never hold the process open in tests):
  * - materialize every 5 min: expand active reminders into the next 48h.
- * - tick every 30 s: fire PENDING occurrences whose time has arrived.
+ * - tick every 30 s: fire PENDING occurrences whose time has arrived. A snooze or
+ *   checklist tick on a due firing can mark it first (the device rang it before
+ *   the tick); it then calls `announceFiring` so the fire still goes out.
  * - sweep every 60 s: revive elapsed snoozes; escalate ignored fires; miss stale ones.
  * - prune every hour: delete sign-in codes a day after they expire (email-code-retention.ts),
  *   and expired agent-access requests, codes, tokens and unused clients (oauth/retention.ts).
@@ -269,21 +271,46 @@ async function fireOccurrence(occurrenceId: string): Promise<void> {
     data: { status: 'FIRED', firedAt: now, lastNotifiedAt: now },
   })
   if (claimed.count === 0) return // already fired by a concurrent path
+  await announceFiring(occurrenceId)
+}
+
+/**
+ * Tell every participant that a firing has come due: a fire push to each one's
+ * devices, and the matching live events.
+ *
+ * The tick calls it after flipping PENDING to FIRED. A snooze also calls it when
+ * it took a due firing out of PENDING before the tick could, since the tick then
+ * skips that firing and would otherwise never tell anyone else.
+ *
+ * @param except a participant who must not be told: the person who just snoozed
+ *   it. Their device already rang it, and a fire push racing the snooze's dismiss
+ *   could ring it again.
+ */
+export async function announceFiring(
+  occurrenceId: string,
+  { except }: { except?: string } = {},
+): Promise<void> {
   const occurrence = await prisma.reminderOccurrence.findUnique({
     where: { id: occurrenceId },
     include: { reminder: true },
   })
   if (!occurrence) return
+
   // Each occurrence nags on its own; a fresh fire never supersedes an earlier
   // still-unconfirmed firing of the same reminder. A reminder with several times
   // of day shows one notification per fired occurrence, each confirmed separately.
   const members = await participantIds(occurrence.reminderId, occurrence.userId)
-  for (const memberId of members)
+  for (const memberId of members) {
+    if (memberId === except) continue
     fireNotificationFor(occurrence, memberId, false)
-  broadcast(occurrence.userId, {
-    type: 'occurrence.fired',
-    occurrence: toOccurrence(occurrence),
-  })
+  }
+
+  if (occurrence.userId !== except) {
+    broadcast(occurrence.userId, {
+      type: 'occurrence.fired',
+      occurrence: toOccurrence(occurrence),
+    })
+  }
   await broadcastSharedChange(occurrence.reminderId, occurrence.userId)
 }
 
