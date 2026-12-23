@@ -1,0 +1,2 @@
+- Erinnerungen richten sich jetzt nach den Vibrationseinstellungen von Android. Ist die Vibration für Benachrichtigungen aus oder dein Handy lautlos, vibrieren Erinnerungen nicht mehr.
+- Neuer Schalter: Schalte „Bei Erinnerungen vibrieren“ unter Einstellungen > Dieses Gerät aus, damit Erinnerungen nur auf diesem Handy nicht vibrieren. Alarme vibrieren weiterhin.

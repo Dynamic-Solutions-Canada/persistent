@@ -1,0 +1,2 @@
+- Los recordatorios ahora respetan los ajustes de vibración de Android. Si la vibración de las notificaciones está desactivada o el teléfono está en silencio, los recordatorios ya no vibran.
+- Nueva opción: desactiva «Vibrar con los recordatorios» en Configuración > Este dispositivo para que no vibren solo en este teléfono. Las alarmas siguen vibrando.

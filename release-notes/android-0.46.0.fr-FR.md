@@ -1,0 +1,2 @@
+- Les rappels suivent désormais les réglages de vibration d’Android. Si la vibration des notifications est désactivée ou si votre téléphone est en mode silencieux, les rappels ne vibrent plus.
+- Nouvelle option : désactivez « Vibrer pour les rappels » dans Paramètres > Cet appareil pour arrêter la vibration des rappels sur ce téléphone seulement. Les alarmes vibrent toujours.

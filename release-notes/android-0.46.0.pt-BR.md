@@ -1,0 +1,2 @@
+- Os lembretes agora seguem as configurações de vibração do Android. Se a vibração das notificações estiver desativada ou o celular estiver no silencioso, os lembretes não vibram mais.
+- Nova opção: desative “Vibrar nos lembretes” em Configurações > Este dispositivo para que os lembretes não vibrem só neste celular. Os alarmes continuam vibrando.

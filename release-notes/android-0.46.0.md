@@ -1,0 +1,2 @@
+- Reminders now follow Android's vibration settings. If vibration is off for notifications, or your phone is on silent, reminders no longer vibrate.
+- New switch: turn off "Vibrate for reminders" in Settings > This device to stop reminder vibration on this phone only. Alarms still vibrate.
