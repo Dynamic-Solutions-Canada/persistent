@@ -8,6 +8,7 @@ import type { Occurrence, Reminder } from '@persistent/shared'
 import { prisma } from '../prisma.js'
 import { toOccurrence, toReminder } from '../serializers.js'
 import { occurrenceForActor } from '../recipient-alert-state.js'
+import { toReminderForActor } from '../share-access.js'
 
 /** Where clause: reminders this user owns or has been granted. */
 function readableBy(userId: string) {
@@ -23,7 +24,10 @@ const latestDueFiring = () => ({
   take: 1,
 })
 
-/** One reminder the user owns or was granted, or null. */
+/**
+ * One reminder the user owns or was granted, or null. It carries this person's
+ * own personal settings, because an assistant's edit writes back what it read.
+ */
 export async function findReadableReminder(
   userId: string,
   id: string,
@@ -32,7 +36,9 @@ export async function findReadableReminder(
     where: { id, ...readableBy(userId) },
     include: { occurrences: latestDueFiring() },
   })
-  return row ? toReminder(row, row.occurrences[0] ?? null) : null
+  return row
+    ? toReminderForActor(row, userId, row.occurrences[0] ?? null)
+    : null
 }
 
 /** Reminders other people have shared with this user, newest share first. */

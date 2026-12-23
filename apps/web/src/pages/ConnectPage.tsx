@@ -167,7 +167,17 @@ export function ConnectPage() {
                         <CheckRoundedIcon color="success" />
                       </ListItemDecorator>
                       {tr(
-                        'Create, change, snooze, complete and delete reminders that only you use',
+                        'Create, change, snooze, complete and delete your reminders',
+                      )}
+                    </ListItem>
+                  )}
+                  {consent.scopes.includes('reminders:write') && (
+                    <ListItem>
+                      <ListItemDecorator>
+                        <CheckRoundedIcon color="success" />
+                      </ListItemDecorator>
+                      {tr(
+                        'Change, snooze and complete reminders you share with other people or that are assigned to you. Others see those changes, and deleting a reminder you own removes it for everyone.',
                       )}
                     </ListItem>
                   )}
@@ -181,7 +191,7 @@ export function ConnectPage() {
                       <BlockRoundedIcon />
                     </ListItemDecorator>
                     {tr(
-                      'Change reminders shared with other people, share anything, email anyone, or change your account',
+                      'Share reminders, invite or remove people, email anyone, or change your account',
                     )}
                   </ListItem>
                 </List>

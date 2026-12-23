@@ -49,7 +49,7 @@ export const agentScheduleSchema = z
       .array(z.string())
       .default([])
       .describe(
-        '24-hour "HH:mm" times in the user\'s time zone. Required for every kind except none and never, which must have none.',
+        '24-hour "HH:mm" times in the reminder\'s `scheduleTimeZone` (the user\'s own zone for a new reminder). Required for every kind except none and never, which must have none.',
       ),
     daysOfWeek: z
       .array(z.number().int().min(0).max(6))
@@ -112,7 +112,7 @@ export const agentReminderFields = {
   startDate: z
     .string()
     .describe(
-      "YYYY-MM-DD in the user's time zone; defaults to today on create.",
+      "YYYY-MM-DD in the reminder's `scheduleTimeZone` (the user's own zone for a new reminder); defaults to today on create.",
     ),
   endDate: z
     .string()

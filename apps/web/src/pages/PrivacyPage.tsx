@@ -13,7 +13,7 @@ import Link from '@mui/joy/Link'
 // Also the contact address on the Play listing: Google verifies it routes.
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
-const LAST_UPDATED = '14 December 2026'
+const LAST_UPDATED = '23 December 2026'
 
 function Section({
   title,
@@ -156,13 +156,16 @@ export function PrivacyPage() {
             <strong>AI assistants you connect.</strong> If you connect an
             assistant such as Claude, Gemini or ChatGPT, it can read your
             reminders, notes and history, including medication reminders and
-            reminders shared with you, and can change reminders that are yours
-            alone. What it reads is then held by that assistant&apos;s provider
-            under its own privacy policy. We store only the connection (the
-            assistant&apos;s name and when it was used), one-way hashes of its
-            access tokens, and which reminders it created or completed; never
-            your conversation with it. You can disconnect an assistant at any
-            time in Settings &gt; Account.
+            reminders shared with you, and can change them as you can. A change
+            to a shared reminder reaches everyone it is shared with, and
+            deleting one you own removes it for them too. An assistant connected
+            by someone you share a reminder with can likewise read and change
+            that reminder. What it reads is then held by that assistant&apos;s
+            provider under its own privacy policy. We store only the connection
+            (the assistant&apos;s name and when it was used), one-way hashes of
+            its access tokens, and which reminders it created or completed;
+            never your conversation with it. You can disconnect an assistant at
+            any time in Settings &gt; Account.
           </Typography>
           <Typography level="body-sm">
             <strong>Google Sign-In</strong> is used only if you choose it, and

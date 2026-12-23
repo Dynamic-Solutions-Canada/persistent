@@ -22,7 +22,7 @@ import {
   listOccurrences,
   searchHistory,
 } from '../reminder-operations/occurrence-feeds.js'
-import { agentAccessFor } from './access.js'
+import { agentAccessFor, requireReminderAccess } from './access.js'
 import {
   presentOccurrence,
   presentReminderDetail,
@@ -60,7 +60,7 @@ export function registerReadTools(
     {
       title: 'List reminders',
       description:
-        "List the user's reminders, newest first: their own and those shared with or assigned to them. Each says whether this assistant can change it. Optionally filter by search text or type. Use get_reminder for checklists, medications and upcoming times.",
+        "List the user's reminders, newest first: their own and those shared with or assigned to them. Each says who else it involves (`access`). Optionally filter by search text or type. Use get_reminder for checklists, medications and upcoming times.",
       inputSchema: {
         query: z
           .string()
@@ -111,13 +111,13 @@ export function registerReadTools(
             input.offset + page.length < matches.length
               ? input.offset + page.length
               : null,
-          reminders: page.map((reminder) =>
-            presentReminderSummary(
-              reminder,
-              access.get(reminder.id) ?? 'shared_with_you',
-              zone,
-            ),
-          ),
+          reminders: page.flatMap((reminder) => {
+            // Absent only when access was removed while this list was being read.
+            const reminderAccess = access.get(reminder.id)
+            return reminderAccess
+              ? [presentReminderSummary(reminder, reminderAccess, zone)]
+              : []
+          }),
         }
       }),
   )
@@ -136,18 +136,11 @@ export function registerReadTools(
         const reminder = await findReadableReminder(userId, reminderId)
         if (!reminder) throw notFound('Reminder not found.')
         const zone = await userTimeZone(userId)
-        const access = (await agentAccessFor(userId, [reminderId])).get(
-          reminderId,
-        )
+        const access = await requireReminderAccess(userId, reminderId)
         const firings = await reminderFirings(userId, reminderId)
         return {
           timeZone: zone,
-          reminder: presentReminderDetail(
-            reminder,
-            access ?? 'shared_with_you',
-            zone,
-            firings,
-          ),
+          reminder: presentReminderDetail(reminder, access, zone, firings),
         }
       }),
   )

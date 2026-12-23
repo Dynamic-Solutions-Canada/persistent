@@ -1,43 +1,47 @@
 /**
- * What a connected AI assistant may see and change (docs/agent-access-architecture.md).
+ * How each reminder relates to the user a connected AI assistant acts for
+ * (docs/agent-access-architecture.md).
  *
- * An assistant reads everything the user can read: their own reminders,
- * reminders shared with them, and reminders assigned to them. It may change only
- * reminders that involve nobody else: owned by the user, not shared, not offered
- * to anyone (pending invitations and share requests count), and not an
- * assignment. Every write tool calls `requireAgentWritable` first, because the
- * shared reminder operations deliberately admit share members.
+ * An assistant may do what the user may do in the app: change, tick, snooze and
+ * complete every reminder they own or were given access to, and delete the ones
+ * they own. The shared reminder operations enforce that. This module looks the
+ * relationship up so that results can say who else a change reaches and which
+ * time zone a schedule runs in, and so that refusals explain themselves.
  */
 import { prisma } from '../prisma.js'
 import { HttpError, notFound } from '../http-error.js'
+import { validTimeZone } from './time.js'
 
-/** How a reminder relates to the user, as the assistant sees it. */
-export type AgentAccess =
+/** How a reminder relates to the user. */
+export type AgentRelation =
   'owned' | 'shared_by_you' | 'shared_with_you' | 'assigned_to_you'
 
-/** Assignment states that still tie the reminder to its creator. */
-const LIVE_ASSIGNMENT_STATES = ['PENDING', 'ACTIVE', 'REQUESTED'] as const
-
-/** Thrown when the assistant may read a reminder but not change it. */
-export class AgentReadOnlyError extends HttpError {
-  constructor(access: AgentAccess) {
-    super(
-      403,
-      access === 'shared_with_you'
-        ? 'This reminder was shared with the user by someone else. Assistants cannot change shared reminders; ask the user to open Persistent to change it.'
-        : access === 'shared_by_you'
-          ? 'The user shares this reminder with other people (or has offered to). Assistants cannot change shared reminders; ask the user to open Persistent to change it.'
-          : 'This reminder was assigned to the user by someone who follows its progress. Assistants cannot change assigned reminders; ask the user to open Persistent to change it.',
-    )
-  }
+/** What an assistant needs to know about one reminder before acting on it. */
+export interface AgentAccess {
+  relation: AgentRelation
+  /** Only the owner may delete, as in the app. Everything else is allowed. */
+  canDelete: boolean
+  /**
+   * The zone the schedule's clock times and dates are in: the owner's, which for
+   * a reminder shared with the user may differ from the user's own.
+   */
+  scheduleTimeZone: string
 }
 
-/** The relationship of each of these reminders to the user (unreadable ones are absent). */
+/** Assignment states that still tie the reminder to its creator. */
+const LIVE_ASSIGNMENT_STATES: readonly string[] = [
+  'PENDING',
+  'ACTIVE',
+  'REQUESTED',
+]
+
+/** The user's access to each of these reminders (unreadable ones are absent). */
 export async function agentAccessFor(
   userId: string,
   reminderIds: readonly string[],
 ): Promise<Map<string, AgentAccess>> {
   if (reminderIds.length === 0) return new Map()
+
   const rows = await prisma.reminder.findMany({
     where: {
       id: { in: [...reminderIds] },
@@ -46,58 +50,71 @@ export async function agentAccessFor(
     select: {
       id: true,
       userId: true,
+      user: { select: { timeZone: true } },
       assignment: { select: { state: true } },
       _count: {
         select: { shares: true, invitations: true, shareRequests: true },
       },
     },
   })
-  const result = new Map<string, AgentAccess>()
-  for (const row of rows) {
-    if (row.userId !== userId) {
-      result.set(row.id, 'shared_with_you')
-    } else if (
-      row.assignment &&
-      (LIVE_ASSIGNMENT_STATES as readonly string[]).includes(
-        row.assignment.state,
-      )
-    ) {
-      result.set(row.id, 'assigned_to_you')
-    } else if (
-      row._count.shares + row._count.invitations + row._count.shareRequests >
-      0
-    ) {
-      result.set(row.id, 'shared_by_you')
-    } else {
-      result.set(row.id, 'owned')
-    }
-  }
-  return result
+
+  return new Map(
+    rows.map((row) => {
+      const access: AgentAccess = {
+        relation: relationTo(userId, row),
+        canDelete: row.userId === userId,
+        scheduleTimeZone: validTimeZone(row.user.timeZone),
+      }
+      return [row.id, access]
+    }),
+  )
 }
 
 /**
- * Refuse unless the assistant may change this reminder.
- *
- * @throws 404 when the user cannot see it, 403 when it involves someone else.
+ * Name the relationship. Someone only invited or asked so far counts as shared,
+ * because they will see the reminder as it is when they accept.
  */
-export async function requireAgentWritable(
+function relationTo(
+  userId: string,
+  row: {
+    userId: string
+    assignment: { state: string } | null
+    _count: { shares: number; invitations: number; shareRequests: number }
+  },
+): AgentRelation {
+  if (row.userId !== userId) return 'shared_with_you'
+  if (row.assignment && LIVE_ASSIGNMENT_STATES.includes(row.assignment.state)) {
+    return 'assigned_to_you'
+  }
+
+  const others =
+    row._count.shares + row._count.invitations + row._count.shareRequests
+  return others > 0 ? 'shared_by_you' : 'owned'
+}
+
+/**
+ * The user's access to one reminder.
+ *
+ * @throws 404 when the user can neither own nor see it.
+ */
+export async function requireReminderAccess(
   userId: string,
   reminderId: string,
-): Promise<void> {
+): Promise<AgentAccess> {
   const access = (await agentAccessFor(userId, [reminderId])).get(reminderId)
   if (!access) throw notFound('Reminder not found.')
-  if (access !== 'owned') throw new AgentReadOnlyError(access)
+  return access
 }
 
 /**
- * Refuse unless the assistant may act on this firing (its reminder is writable).
+ * The user's access to the reminder a firing belongs to.
  *
- * @returns The firing's reminder id.
+ * @throws 404 when the user cannot see the firing.
  */
-export async function requireAgentWritableOccurrence(
+export async function requireFiringAccess(
   userId: string,
   occurrenceId: string,
-): Promise<string> {
+): Promise<AgentAccess> {
   const occurrence = await prisma.reminderOccurrence.findFirst({
     where: {
       id: occurrenceId,
@@ -109,6 +126,24 @@ export async function requireAgentWritableOccurrence(
     select: { reminderId: true },
   })
   if (!occurrence) throw notFound('Firing not found.')
-  await requireAgentWritable(userId, occurrence.reminderId)
-  return occurrence.reminderId
+  return requireReminderAccess(userId, occurrence.reminderId)
+}
+
+/**
+ * Refuse a delete the shared operation would answer with a bare "not found",
+ * so the assistant can say what the user can do instead.
+ *
+ * @throws 404 when the user cannot see it, 403 when someone else owns it.
+ */
+export async function requireDeletable(
+  userId: string,
+  reminderId: string,
+): Promise<void> {
+  const access = await requireReminderAccess(userId, reminderId)
+  if (!access.canDelete) {
+    throw new HttpError(
+      403,
+      'This reminder was shared with the user by its owner, and only the owner can delete it. The user can open Persistent to leave it instead.',
+    )
+  }
 }

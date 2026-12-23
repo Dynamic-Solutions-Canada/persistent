@@ -1,8 +1,11 @@
 /**
  * The compact shapes tool results use. They are built from the app's own DTOs
  * (`Reminder`, `Occurrence`), keep only what an assistant needs to answer and
- * act, give every time in the user's zone, and say per reminder whether the
- * assistant may change it.
+ * act, give every instant in the user's zone, and say per reminder who else it
+ * involves and whether it may be deleted.
+ *
+ * `canChange` is always true for a reminder the user can see. It stays because
+ * already installed assistant plugins refuse to write without it.
  */
 import {
   medicationList,
@@ -26,8 +29,11 @@ export function presentReminderSummary(
     schedule: reminder.schedule,
     startDate: reminder.startDate,
     endDate: reminder.endDate,
-    access,
-    canChange: access === 'owned',
+    // The schedule's clock times and dates are in this zone, not always the user's.
+    scheduleTimeZone: access.scheduleTimeZone,
+    access: access.relation,
+    canChange: true,
+    canDelete: access.canDelete,
     lastFiring: reminder.lastOccurrence
       ? {
           status: reminder.lastOccurrence.status,
@@ -104,7 +110,7 @@ export function presentOccurrence(
       occurrence.reminder.type === 'MEDICATION'
         ? medicationList(occurrence.reminder.typeData)
         : undefined,
-    access: access ?? null,
-    canChange: access === 'owned',
+    access: access?.relation ?? null,
+    canChange: access !== undefined,
   }
 }

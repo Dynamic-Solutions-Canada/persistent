@@ -519,7 +519,9 @@ export async function checkOccurrenceItem(
     await announceFiring(updated.id)
   }
   if (!result.changed) {
-    return { occurrence: toOccurrence(updated) }
+    return {
+      occurrence: toOccurrence(await personalOccurrence(updated, userId)),
+    }
   }
 
   // A notification lists only the items still unticked, so this tick changed its
@@ -539,7 +541,9 @@ export async function checkOccurrenceItem(
       occurrenceId: updated.id,
     }),
   )
-  return { occurrence: toOccurrence(updated) }
+  // The person ticking gets their own snooze and escalation back, not the owner's.
+  // Looked up last, so a failure here cannot keep the saved tick from everyone.
+  return { occurrence: toOccurrence(await personalOccurrence(updated, userId)) }
 }
 
 /** Clear one firing's notification on every device of `userId`. */

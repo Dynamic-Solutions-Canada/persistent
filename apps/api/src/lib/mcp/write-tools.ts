@@ -1,9 +1,10 @@
 /**
- * MCP tools that change data. Each first checks that the reminder involves
- * nobody but the user (`requireAgentWritable`), then calls the same reminder
- * operation the app's own routes use, so persistence, live updates and device
- * sync behave exactly as when the user acts. Completions and new reminders are
- * attributed to the assistant by name.
+ * MCP tools that change data. Each calls the same reminder operation the app's
+ * own routes use, so access checks, persistence, live updates and device sync
+ * behave exactly as when the user acts, including on reminders shared with or by
+ * them. Each looks up the user's access first, so the result can say who else the
+ * reminder involves. Completions and new reminders are attributed to the
+ * assistant by name.
  */
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -26,8 +27,9 @@ import {
   findReadableReminder,
 } from '../reminder-operations/reminder-reads.js'
 import {
-  requireAgentWritable,
-  requireAgentWritableOccurrence,
+  requireDeletable,
+  requireFiringAccess,
+  requireReminderAccess,
 } from './access.js'
 import {
   agentReminderFields,
@@ -104,7 +106,12 @@ export function registerWriteTools(
           createdByAgent: clientName,
         })
         return {
-          created: presentReminderSummary(reminder, 'owned', zone),
+          created: presentReminderSummary(
+            reminder,
+            // Assistants cannot share on create, so it is the user's alone.
+            { relation: 'owned', canDelete: true, scheduleTimeZone: zone },
+            zone,
+          ),
           version: reminder.updatedAt,
         }
       }),
@@ -115,7 +122,7 @@ export function registerWriteTools(
     {
       title: 'Change a reminder',
       description:
-        'Change fields of a reminder the user owns and has not shared. Only the fields given change. Pass `version` from get_reminder; if the reminder changed since, the call is refused so you can re-read it. Changing the schedule replaces upcoming firings.',
+        "Change fields of a reminder. Only the fields given change. A change to a reminder shared with or by the user changes it for everyone on it. Dates and times are in the reminder's `scheduleTimeZone`. Pass `version` from get_reminder; if the reminder changed since, the call is refused so you can re-read it. Changing the schedule replaces upcoming firings.",
       inputSchema: {
         reminderId: z.string(),
         version: z
@@ -137,7 +144,7 @@ export function registerWriteTools(
     },
     async ({ reminderId, version, ...changes }) =>
       runTool(context, 'update_reminder', 'write', async () => {
-        await requireAgentWritable(userId, reminderId)
+        const access = await requireReminderAccess(userId, reminderId)
         const current = await findReadableReminder(userId, reminderId)
         if (!current) throw notFound('Reminder not found.')
         if (Number.isNaN(Date.parse(version))) {
@@ -163,7 +170,7 @@ export function registerWriteTools(
         )
         const zone = await userTimeZone(userId)
         return {
-          updated: presentReminderSummary(reminder, 'owned', zone),
+          updated: presentReminderSummary(reminder, access, zone),
           version: reminder.updatedAt,
         }
       }),
@@ -174,13 +181,13 @@ export function registerWriteTools(
     {
       title: 'Delete a reminder',
       description:
-        'Permanently delete a reminder the user owns and has not shared, with all its firings and history. Cannot be undone; confirm with the user first.',
+        'Permanently delete a reminder the user owns, with all its firings and history. If it is shared, everyone on it loses it; if it was assigned to the user, this declines the assignment. A reminder someone else shared with the user cannot be deleted. Cannot be undone; confirm with the user first.',
       inputSchema: { reminderId: z.string() },
       annotations: writeHints('Delete a reminder', true, true),
     },
     async ({ reminderId }) =>
       runTool(context, 'delete_reminder', 'write', async () => {
-        await requireAgentWritable(userId, reminderId)
+        await requireDeletable(userId, reminderId)
         await deleteReminder(userId, reminderId)
         return { deleted: reminderId }
       }),
@@ -191,19 +198,19 @@ export function registerWriteTools(
     {
       title: 'Mark a firing done',
       description:
-        'Mark one nagging firing done, which stops it nagging on every device. Only for firings that are already due (from list_needs_attention). The app shows it as completed by this assistant, and undo_complete reverses it.',
+        'Mark one nagging firing done, which stops it nagging on every device, for everyone the reminder is shared with. Only for firings that are already due (from list_needs_attention). The app shows it as completed by this assistant, and undo_complete reverses it.',
       inputSchema: { occurrenceId: z.string() },
       annotations: writeHints('Mark a firing done', true, true),
     },
     async ({ occurrenceId }) =>
       runTool(context, 'complete_occurrence', 'write', async () => {
-        await requireAgentWritableOccurrence(userId, occurrenceId)
+        const access = await requireFiringAccess(userId, occurrenceId)
         const { occurrence } = await acknowledgeOccurrence(
           { userId, userAgent: `mcp (${clientName})`, agentName: clientName },
           occurrenceId,
         )
         const zone = await userTimeZone(userId)
-        return { completed: presentOccurrence(occurrence, 'owned', zone) }
+        return { completed: presentOccurrence(occurrence, access, zone) }
       }),
   )
 
@@ -212,13 +219,13 @@ export function registerWriteTools(
     {
       title: 'Undo a completion',
       description:
-        'Reopen one completed firing so it nags again. Use when a firing was marked done by mistake.',
+        'Reopen one completed firing so it nags again, for everyone the reminder is shared with. Use when a firing was marked done by mistake.',
       inputSchema: { occurrenceId: z.string() },
       annotations: writeHints('Undo a completion', true, false),
     },
     async ({ occurrenceId }) =>
       runTool(context, 'undo_complete', 'write', async () => {
-        await requireAgentWritableOccurrence(userId, occurrenceId)
+        const access = await requireFiringAccess(userId, occurrenceId)
         const current = await findReadableOccurrence(userId, occurrenceId)
         if (!current) throw notFound('Firing not found.')
         if (current.status !== 'ACKNOWLEDGED' || !current.acknowledgedAt) {
@@ -230,7 +237,7 @@ export function registerWriteTools(
           acknowledgedAt: current.acknowledgedAt,
         })
         const zone = await userTimeZone(userId)
-        return { reopened: presentOccurrence(occurrence, 'owned', zone) }
+        return { reopened: presentOccurrence(occurrence, access, zone) }
       }),
   )
 
@@ -239,7 +246,7 @@ export function registerWriteTools(
     {
       title: 'Snooze a firing',
       description:
-        "Snooze one nagging firing for some minutes, or until a time (ISO instant, or local YYYY-MM-DDTHH:mm in the user's zone). It nags again afterwards. A firing that is not nagging is returned unchanged.",
+        "Snooze one nagging firing for some minutes, or until a time (ISO instant, or local YYYY-MM-DDTHH:mm in the user's zone). It nags again afterwards. On a shared reminder this quiets it for the user only. A firing that is not nagging is returned unchanged.",
       inputSchema: {
         occurrenceId: z.string(),
         minutes: z.number().int().min(1).max(MAX_SNOOZE_MINUTES).optional(),
@@ -252,7 +259,7 @@ export function registerWriteTools(
         if ((minutes === undefined) === (until === undefined)) {
           throw new ToolInputError('Give exactly one of `minutes` or `until`.')
         }
-        await requireAgentWritableOccurrence(userId, occurrenceId)
+        const access = await requireFiringAccess(userId, occurrenceId)
         const zone = await userTimeZone(userId)
         const input =
           minutes !== undefined
@@ -263,7 +270,7 @@ export function registerWriteTools(
           occurrenceId,
           input,
         )
-        return { snoozed: presentOccurrence(occurrence, 'owned', zone) }
+        return { snoozed: presentOccurrence(occurrence, access, zone) }
       }),
   )
 
@@ -272,7 +279,7 @@ export function registerWriteTools(
     {
       title: 'Tick a checklist item',
       description:
-        "Tick or untick one checklist item. For a scheduled checklist give the nagging firing's occurrenceId (ticks belong to that firing); for a note give its reminderId. Ticking every item does not mark the firing done; use complete_occurrence for that.",
+        "Tick or untick one checklist item. For a scheduled checklist give the nagging firing's occurrenceId (ticks belong to that firing); for a note give its reminderId. Everyone on a shared reminder sees the tick. Ticking every item does not mark the firing done; use complete_occurrence for that.",
       inputSchema: {
         occurrenceId: z.string().optional(),
         reminderId: z.string().optional(),
@@ -292,7 +299,7 @@ export function registerWriteTools(
         }
         const zone = await userTimeZone(userId)
         if (occurrenceId) {
-          await requireAgentWritableOccurrence(userId, occurrenceId)
+          const access = await requireFiringAccess(userId, occurrenceId)
           const { occurrence } = await checkOccurrenceItem(
             userId,
             occurrenceId,
@@ -301,15 +308,15 @@ export function registerWriteTools(
               checked,
             },
           )
-          return { firing: presentOccurrence(occurrence, 'owned', zone) }
+          return { firing: presentOccurrence(occurrence, access, zone) }
         }
-        await requireAgentWritable(userId, reminderId!)
+        const access = await requireReminderAccess(userId, reminderId!)
         const { reminder } = await checkNoteItem(userId, reminderId!, {
           itemId,
           checked,
         })
         return {
-          note: presentReminderSummary(reminder, 'owned', zone),
+          note: presentReminderSummary(reminder, access, zone),
           checkedItemIds: reminder.checkedItemIds,
         }
       }),

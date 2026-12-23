@@ -31,6 +31,8 @@ const database = {
     findFirst: async () => firing,
     findFirstOrThrow: async () => firing,
   },
+  // The member ticking has no snooze or escalation of their own.
+  recipientAlertState: { findUnique: async () => null },
 }
 const testGlobal = globalThis as unknown as { prisma: PrismaClient }
 testGlobal.prisma = {

@@ -15,8 +15,12 @@ export async function userTimeZone(userId: string): Promise<string> {
     where: { id: userId },
     select: { timeZone: true },
   })
-  const zone = user?.timeZone ?? 'UTC'
-  return DateTime.now().setZone(zone).isValid ? zone : 'UTC'
+  return validTimeZone(user?.timeZone)
+}
+
+/** `zone` itself, or UTC when it is missing or not a known IANA zone. */
+export function validTimeZone(zone: string | null | undefined): string {
+  return zone && DateTime.now().setZone(zone).isValid ? zone : 'UTC'
 }
 
 /** An instant for a tool result: UTC ISO plus local wall-clock time. */

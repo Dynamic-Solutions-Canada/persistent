@@ -52,12 +52,15 @@ export async function personalOccurrence<T extends ReminderOccurrence>(
  * on their grant) in place of the owner's, so no response hands one participant
  * another's choice. A member whose grant is gone by now gets the defaults a new
  * grant starts with, never the owner's values.
+ *
+ * @param lastOccurrence The latest due firing, when the response shows its state.
  */
 export async function toReminderForActor(
   reminder: ReminderRow,
   actorId: string,
+  lastOccurrence: ReminderOccurrence | null = null,
 ): Promise<Reminder> {
-  if (reminder.userId === actorId) return toReminder(reminder)
+  if (reminder.userId === actorId) return toReminder(reminder, lastOccurrence)
 
   const share = await prisma.reminderShare.findUnique({
     where: {
@@ -65,7 +68,7 @@ export async function toReminderForActor(
     },
     select: { shadeProminence: true, confirmDone: true },
   })
-  return toReminder(reminderForActor(reminder, actorId, share))
+  return toReminder(reminderForActor(reminder, actorId, share), lastOccurrence)
 }
 
 /** Owner and current recipients who must receive a shared Done or definition change. */

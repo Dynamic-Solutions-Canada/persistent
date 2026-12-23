@@ -95,7 +95,7 @@ Let Claude, Gemini, ChatGPT or another assistant that supports MCP read and mana
 /plugin install persistent --marketplace Dynamic-Solutions-Canada/persistent
 ```
 
-An assistant can change only reminders that are yours alone, and what it adds or completes is labelled with its name. Disconnect it any time in Settings > Account.
+An assistant can change every reminder you can, including shared ones, where everyone on the reminder sees the change. It can't share reminders or invite people, and what it adds or completes is labelled with its name. Disconnect it any time in Settings > Account.
 
 ## Developers
 

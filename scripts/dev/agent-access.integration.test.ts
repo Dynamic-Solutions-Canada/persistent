@@ -6,8 +6,8 @@
  * It drives the real app as an AI assistant would: register a client, have the
  * signed-in user approve it, exchange the code with PKCE, call MCP tools and
  * refresh. It also checks the boundaries: a bearer token never
- * authenticates an /api route, a reminder shared with the user is readable but not
- * writable, a replayed code revokes what it issued, a reused refresh token after
+ * authenticates an /api route, a reminder shared with the user can be changed but
+ * not deleted, a replayed code revokes what it issued, a reused refresh token after
  * the grace window revokes the whole connection, and a revoked connection is no
  * longer listed in Settings.
  */
@@ -25,7 +25,21 @@ interface ToolData {
   created?: { id: string; createdByAgent: string | null }
   completed?: { status: string; completedByAgent: string | null }
   firings?: Array<{ reminderId: string; occurrenceId: string }>
-  reminder?: { access: string }
+  updated?: { access: string }
+  deleted?: string
+  reopened?: { status: string }
+  firing?: {
+    status: string
+    checklist?: Array<{ id: string; checked: boolean }>
+  }
+  reminder?: {
+    access: string
+    canChange: boolean
+    canDelete: boolean
+    scheduleTimeZone: string
+    version: string
+    checklist?: Array<{ id: string; text: string }>
+  }
 }
 
 /** Refuse anything but a disposable `_test` database, with one connection. */
@@ -57,7 +71,9 @@ test('an assistant connects, acts within its limits, and loses access when its t
   const user = await prisma.user.create({
     data: { email: emails[0]!, timeZone: 'America/Toronto' },
   })
-  const sharer = await prisma.user.create({ data: { email: emails[1]! } })
+  const sharer = await prisma.user.create({
+    data: { email: emails[1]!, timeZone: 'America/Vancouver' },
+  })
   const session = await createSession(user.id)
   const server = createApp().listen(0)
   let clientId: string | undefined
@@ -210,28 +226,140 @@ test('an assistant connects, acts within its limits, and loses access when its t
     assert.equal(done.data?.completed?.status, 'ACKNOWLEDGED')
     assert.equal(done.data?.completed?.completedByAgent, 'Claude')
 
-    // 6. A reminder someone shared with the user is readable, not writable.
+    // 6. A checklist someone shared with the user can be changed, as in the app.
+    // Its firing is far enough ahead that the edit does not rebuild it as due.
     const shared = await prisma.reminder.create({
       data: {
         userId: sharer.id,
         title: 'Shared chores',
-        schedule: { kind: 'never', timesOfDay: [] },
-        startDate: '2026-12-09',
-        shares: { create: { recipientId: user.id, permission: 'EDIT' } },
+        type: 'TODO',
+        typeData: { items: [{ id: 'milk', text: 'Milk' }] },
+        schedule: { kind: 'once', timesOfDay: ['09:00'] },
+        startDate: '2099-01-05',
+        shadeProminence: 'NORMAL',
+        shares: {
+          create: {
+            recipientId: user.id,
+            permission: 'EDIT',
+            shadeProminence: 'MINIMIZED',
+            confirmDone: false,
+          },
+        },
+        occurrences: {
+          create: {
+            userId: sharer.id,
+            scheduledFor: new Date(Date.now() - 60_000),
+            firedAt: new Date(Date.now() - 60_000),
+            status: 'FIRED',
+          },
+        },
       },
+      include: { occurrences: true },
     })
+    const sharedFiring = shared.occurrences[0]!.id
     const read = await callTool(issued.access_token, 'get_reminder', {
       reminderId: shared.id,
     })
     assert.equal(read.data?.reminder?.access, 'shared_with_you')
+    assert.equal(read.data?.reminder?.canChange, true)
+    assert.equal(read.data?.reminder?.canDelete, false)
+    assert.equal(
+      read.data?.reminder?.scheduleTimeZone,
+      'America/Vancouver',
+      "a shared schedule runs in its owner's zone",
+    )
+
+    const added = await callTool(issued.access_token, 'update_reminder', {
+      reminderId: shared.id,
+      version: read.data?.reminder?.version,
+      checklist: [...(read.data?.reminder?.checklist ?? []), { text: 'Bread' }],
+    })
+    assert.equal(added.data?.updated?.access, 'shared_with_you', added.error)
+    const afterAdd = await prisma.reminder.findUniqueOrThrow({
+      where: { id: shared.id },
+      include: { shares: true },
+    })
+    const items = (
+      afterAdd.typeData as { items: Array<{ id: string; text: string }> }
+    ).items
+    assert.deepEqual(
+      items.map((item) => item.text),
+      ['Milk', 'Bread'],
+    )
+    assert.equal(items[0]!.id, 'milk', 'the existing item keeps its id')
+    // Each person's own settings survive the other's edit.
+    assert.equal(afterAdd.shadeProminence, 'NORMAL')
+    assert.equal(afterAdd.shares[0]!.shadeProminence, 'MINIMIZED')
+    assert.equal(afterAdd.shares[0]!.confirmDone, false)
+
+    // Its firing can be ticked, snoozed for this person only, and completed.
+    const ticked = await callTool(issued.access_token, 'check_item', {
+      occurrenceId: sharedFiring,
+      itemId: 'milk',
+    })
+    assert.equal(ticked.data?.firing?.checklist?.[0]?.checked, true)
+    const snoozed = await callTool(issued.access_token, 'snooze_occurrence', {
+      occurrenceId: sharedFiring,
+      minutes: 10,
+    })
+    assert.equal(snoozed.error, undefined)
+    const ownersFiring = await prisma.reminderOccurrence.findUniqueOrThrow({
+      where: { id: sharedFiring },
+    })
+    assert.equal(ownersFiring.status, 'FIRED', 'the owner is still nagged')
+    const unticked = await callTool(issued.access_token, 'check_item', {
+      occurrenceId: sharedFiring,
+      itemId: 'milk',
+      checked: false,
+    })
+    assert.equal(
+      unticked.data?.firing?.status,
+      'SNOOZED',
+      "a tick answers with this person's own snooze",
+    )
+    const finished = await callTool(
+      issued.access_token,
+      'complete_occurrence',
+      { occurrenceId: sharedFiring },
+    )
+    assert.equal(finished.data?.completed?.completedByAgent, 'Claude')
+    const reopened = await callTool(issued.access_token, 'undo_complete', {
+      occurrenceId: sharedFiring,
+    })
+    assert.equal(reopened.data?.reopened?.status, 'FIRED', reopened.error)
+
+    // Only the owner may delete it, and the refusal says so.
     const refused = await callTool(issued.access_token, 'delete_reminder', {
       reminderId: shared.id,
     })
-    assert.match(refused.error ?? '', /shared/)
+    assert.match(refused.error ?? '', /only the owner can delete/)
     assert.ok(await prisma.reminder.findUnique({ where: { id: shared.id } }))
 
-    // A reminder the user has offered to someone (a pending invitation) and one
-    // assigned to them are also not writable, though the user owns both.
+    // Without a grant the reminder does not exist for the assistant.
+    const unshared = await prisma.reminder.create({
+      data: {
+        userId: sharer.id,
+        title: 'Private',
+        schedule: { kind: 'never', timesOfDay: [] },
+        startDate: '2026-12-09',
+      },
+    })
+    for (const [tool, args] of [
+      [
+        'update_reminder',
+        { version: unshared.updatedAt.toISOString(), title: 'Taken over' },
+      ],
+      ['delete_reminder', {}],
+    ] as const) {
+      const attempt = await callTool(issued.access_token, tool, {
+        reminderId: unshared.id,
+        ...args,
+      })
+      assert.match(attempt.error ?? '', /not found/)
+    }
+
+    // Reminders the user owns but has offered to someone (a pending invitation),
+    // shared with a member, or was assigned, can be changed and deleted.
     const offered = await prisma.reminder.create({
       data: {
         userId: user.id,
@@ -264,21 +392,35 @@ test('an assistant connects, acts within its limits, and loses access when its t
         },
       },
     })
-    for (const [reminder, pattern] of [
-      [offered, /shares this reminder/],
-      [assigned, /assigned/],
+    const sharedByUser = await prisma.reminder.create({
+      data: {
+        userId: user.id,
+        title: 'Shared by the user',
+        schedule: { kind: 'never', timesOfDay: [] },
+        startDate: '2026-12-09',
+        shares: { create: { recipientId: sharer.id, permission: 'EDIT' } },
+      },
+    })
+    for (const [reminder, access] of [
+      [sharedByUser, 'shared_by_you'],
+      [offered, 'shared_by_you'],
+      [assigned, 'assigned_to_you'],
     ] as const) {
-      const attempt = await callTool(issued.access_token, 'update_reminder', {
+      const changed = await callTool(issued.access_token, 'update_reminder', {
         reminderId: reminder.id,
         version: reminder.updatedAt.toISOString(),
         title: 'Changed by an assistant',
       })
-      assert.match(attempt.error ?? '', pattern)
-      const after = await prisma.reminder.findUnique({
-        where: { id: reminder.id },
+      assert.equal(changed.data?.updated?.access, access, changed.error)
+      const removed = await callTool(issued.access_token, 'delete_reminder', {
+        reminderId: reminder.id,
       })
-      assert.equal(after?.title, reminder.title)
+      assert.equal(removed.data?.deleted, reminder.id, removed.error)
     }
+    const assignment = await prisma.reminderAssignment.findFirstOrThrow({
+      where: { creatorId: sharer.id },
+    })
+    assert.equal(assignment.state, 'DECLINED', 'its creator sees it declined')
 
     // 7. The bearer token never authenticates the app's own API.
     const api = await fetch(`${base}/api/reminders`, {

@@ -278,7 +278,7 @@ export function HelpPage() {
         </Typography>
         <Typography level="body-sm">
           {tr(
-            'An assistant sees everything you can, but changes only reminders that are yours alone, never ones shared with or assigned to you. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.',
+            "An assistant can see and change every reminder you can, including ones shared with or assigned to you. Changes to a shared reminder reach everyone on it, and only its owner can have it deleted. An assistant can't share reminders or invite people. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.",
           )}
         </Typography>
       </Section>

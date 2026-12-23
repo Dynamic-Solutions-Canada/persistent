@@ -63,7 +63,7 @@ Synced from the server; no action needed. All twelve have a title and the applic
   >
   > Ask Claude what is nagging you right now or what is coming up this week, and it reads your reminders, checklists, medication reminders, notes and history, including reminders other people have shared with you. Ask it to remind you about something, and it creates the reminder with the schedule you describe: once, daily, on certain weekdays, monthly, yearly, or right now. It can change a reminder's text, checklist or schedule, snooze a reminder, tick checklist items, mark a reminder done, undo a completion, and delete reminders.
   >
-  > You stay in control. Claude can change only reminders that are yours alone: anything shared with or assigned to other people stays read-only, and it cannot share reminders, email anyone or change your account. Everything it adds or completes is labelled with its name in the app, and a completion can be undone. Times follow your own time zone.
+  > You stay in control. Claude can change the reminders you can change in the app, including ones you share with other people, who see those changes. It cannot share reminders, invite people, email anyone or change your account. Everything it adds or completes is labelled with its name in the app, and a completion can be undone. Times follow your own time zone.
   >
   > You sign in with your Persistent account (email code, passkey or Google) and approve the connection, and you can disconnect it at any time in Persistent under Settings > Account. Persistent is free to use on the web, with apps for Android, Windows and Linux.
 

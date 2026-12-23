@@ -47,4 +47,4 @@ Edits between real schedules and edits that remain `none` never clear an unconfi
 
 ## AI assistant attribution
 
-An AI assistant acts through the same reminder operations as the app (`apps/api/src/lib/reminder-operations/`), so every invariant above holds for it. Two fields record what it did, by the assistant's name copied at the time: `Reminder.createdByAgent` ("Added by" in the reading view) and `ReminderOccurrence.acknowledgedByAgent` ("Completed by" in History), which Undo done clears. An assistant may change only reminders that involve nobody else; see `docs/agent-access-architecture.md`.
+An AI assistant acts through the same reminder operations as the app (`apps/api/src/lib/reminder-operations/`), so every invariant above holds for it. Two fields record what it did, by the assistant's name copied at the time: `Reminder.createdByAgent` ("Added by" in the reading view) and `ReminderOccurrence.acknowledgedByAgent` ("Completed by" in History), which Undo done clears. An assistant may change whatever the user may, including shared and assigned reminders; see `docs/agent-access-architecture.md`.
