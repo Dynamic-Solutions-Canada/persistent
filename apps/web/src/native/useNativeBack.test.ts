@@ -36,6 +36,7 @@ test('screens opened from Settings go back to Settings', () => {
     '/help',
     '/privacy',
     '/delete-account',
+    '/settings/reminders',
     '/settings/appearance',
     '/settings/device',
     '/settings/account',

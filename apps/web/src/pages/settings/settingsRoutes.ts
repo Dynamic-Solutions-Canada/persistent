@@ -11,6 +11,7 @@
 export const SETTINGS_PATH = '/settings'
 
 export const SETTINGS_PAGE = {
+  reminders: '/settings/reminders',
   appearance: '/settings/appearance',
   device: '/settings/device',
   account: '/settings/account',

@@ -15,6 +15,7 @@ import { useEffect } from 'react'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import Button from '@mui/joy/Button'
 import Stack from '@mui/joy/Stack'
+import NotificationsRoundedIcon from '@mui/icons-material/NotificationsRounded'
 import PaletteRoundedIcon from '@mui/icons-material/PaletteRounded'
 import DevicesRoundedIcon from '@mui/icons-material/DevicesRounded'
 import AccountCircleRoundedIcon from '@mui/icons-material/AccountCircleRounded'
@@ -63,10 +64,16 @@ export function SettingsPage() {
 
       <NavigationRowList>
         <NavigationRow
+          to={SETTINGS_PAGE.reminders}
+          icon={<NotificationsRoundedIcon />}
+          title={tr('Reminders')}
+          description={tr('settings.reminders-subtitle')}
+        />
+        <NavigationRow
           to={SETTINGS_PAGE.appearance}
           icon={<PaletteRoundedIcon />}
           title={tr('Language and appearance')}
-          description={tr('Language, formats, theme and lists')}
+          description={tr('Language, formats and theme')}
         />
         {deviceDescription && (
           <NavigationRow

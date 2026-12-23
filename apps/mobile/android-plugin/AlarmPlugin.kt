@@ -233,6 +233,23 @@ class AlarmPlugin : Plugin() {
         call.resolve()
     }
 
+    /** Whether reminder notifications and nags vibrate on this device. */
+    @PluginMethod
+    fun getReminderVibration(call: PluginCall) {
+        call.resolve(JSObject().put("enabled", AlarmStore.reminderVibration(context)))
+    }
+
+    /** Turn that vibration on or off, from the next notification or nag. */
+    @PluginMethod
+    fun setReminderVibration(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: run {
+            call.reject("enabled required")
+            return
+        }
+        AlarmStore.setReminderVibration(context, enabled)
+        call.resolve()
+    }
+
     /**
      * Whether a fired alarm can actually be presented to the user, one flag per
      * grant in [AlarmPermissions.Grant]. `notifications` false (POST_NOTIFICATIONS

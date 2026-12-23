@@ -119,7 +119,7 @@ export function defaultKindForType(type: ReminderType): ScheduleKind {
 /**
  * A blank form. `note` starts it as a note (When "never"), for the note editor;
  * everything else still defaults so the form stays one shape for both.
- * `confirmDone` is the account's default for new reminders (Settings > Account).
+ * `confirmDone` is the account's default for new reminders (Settings > Reminders).
  * `timeZone` is the account's: the default date and time are "now" on its clock,
  * which is the clock the schedule will be read on.
  */

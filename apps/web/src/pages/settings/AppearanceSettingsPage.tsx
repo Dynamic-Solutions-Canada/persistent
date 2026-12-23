@@ -1,7 +1,7 @@
 /**
  * Settings > Language and appearance (`/settings/appearance`): the interface
- * language and regional formats, then theme, doodle background and how much of a
- * reminder's details its card shows. All of these are device preferences
+ * language and regional formats, then theme and doodle background. All of these
+ * are device preferences
  * (`settings/useSettings.tsx`), not account settings.
  */
 import { useTranslation } from 'react-i18next'
@@ -14,7 +14,7 @@ import Select from '@mui/joy/Select'
 import Typography from '@mui/joy/Typography'
 import { tr } from '../../localization/i18n.js'
 import { LanguageSettingsCard } from '../../localization/LanguageSettingsCard.js'
-import { useSettings, type CardDetails } from '../../settings/useSettings.js'
+import { useSettings } from '../../settings/useSettings.js'
 import {
   doodleColorOptions,
   type DoodleColorId,
@@ -30,8 +30,6 @@ export function AppearanceSettingsPage() {
     setThemeId,
     doodles,
     setDoodles,
-    cardDetails,
-    setCardDetails,
     doodleColor,
     setDoodleColor,
   } = useSettings()
@@ -49,7 +47,7 @@ export function AppearanceSettingsPage() {
   return (
     <SettingsSubpage
       title={tr('Language and appearance')}
-      subtitle={tr('Language, formats, theme and lists')}
+      subtitle={tr('Language, formats and theme')}
     >
       <LanguageSettingsCard />
 
@@ -117,22 +115,6 @@ export function AppearanceSettingsPage() {
         <Typography level="body-xs">
           {tr(
             'Choose the doodle line color. Light themes use pale colors; darker themes use dark colors.',
-          )}
-        </Typography>
-        <FormControl>
-          <FormLabel>{tr('Details in lists')}</FormLabel>
-          <Select<CardDetails>
-            value={cardDetails}
-            onChange={(_event, value) => value && setCardDetails(value)}
-          >
-            <Option value="full">{tr('Show in full')}</Option>
-            <Option value="short">{tr('First 3 lines')}</Option>
-            <Option value="hidden">{tr('Hide')}</Option>
-          </Select>
-        </FormControl>
-        <Typography level="body-xs">
-          {tr(
-            "How much of each reminder's details its card shows. Opening a reminder always shows everything.",
           )}
         </Typography>
       </Card>

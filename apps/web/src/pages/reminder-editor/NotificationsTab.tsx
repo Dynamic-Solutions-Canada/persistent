@@ -155,6 +155,9 @@ export function NotificationsTab({
                   'One tap on Done completes this reminder. A checklist with items left still asks first.',
                 )}
           </Typography>
+          <Typography level="body-xs" sx={{ mt: 0.5 }}>
+            {tr('confirm-done.default-hint')}
+          </Typography>
         </FormControl>
       )}
     </Stack>

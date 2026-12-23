@@ -1,6 +1,6 @@
 /**
  * The account's default for a new reminder's "Confirm before marking done"
- * (`User.confirmDoneDefault`). Account-wide rather than a device setting, so a
+ * (`User.confirmDoneDefault`), on Settings > Reminders. Account-wide rather than a device setting, so a
  * reminder made on any device, or by a connected assistant, starts the same way.
  * It only seeds new reminders: each reminder keeps its own setting afterwards.
  */

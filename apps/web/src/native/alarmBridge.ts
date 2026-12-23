@@ -170,6 +170,13 @@ export interface AlarmPluginPlugin {
    * re-post any live notifications so the change applies immediately.
    */
   setDefaultShadeProminence(options: { minimized: boolean }): Promise<void>
+  /**
+   * Whether this device vibrates for reminder notifications and nags; alarms are
+   * not covered. The host owns the value, so the page keeps no copy. Missing from
+   * older hosts, which reject with `UNIMPLEMENTED` and always vibrate.
+   */
+  getReminderVibration(): Promise<{ enabled: boolean }>
+  setReminderVibration(options: { enabled: boolean }): Promise<void>
   /** Ensure the full-screen alarm may show over the lock screen (Android 14+ gate);
    * opens the per-app setting if not yet granted. */
   ensureFullScreenIntent(): Promise<{ allowed: boolean }>

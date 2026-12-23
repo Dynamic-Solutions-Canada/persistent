@@ -300,7 +300,7 @@ test('a count above the kind cap saves as the cap', () => {
 })
 
 test('the Done confirmation choice round-trips and starts from the account default', () => {
-  // A new reminder takes whatever Settings > Account says; unset means on.
+  // A new reminder takes whatever Settings > Reminders says; unset means on.
   assert.equal(emptyForm().confirmDone, true)
   assert.equal(emptyForm({ confirmDone: false }).confirmDone, false)
 

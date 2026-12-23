@@ -15,7 +15,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
@@ -2044,7 +2043,7 @@ class AlarmService : Service() {
         }
         val vib = object : Runnable {
             override fun run() {
-                vibrate()
+                vibrate(alarm = true)
                 handler.postDelayed(this, 3000L)
             }
         }
@@ -2086,7 +2085,7 @@ class AlarmService : Service() {
                 playOnce(fallback)
             }
         }
-        vibrate()
+        vibrate(alarm = false)
     }
 
     /** Play a tone once. Returns false if it would not play. */
@@ -2159,14 +2158,12 @@ class AlarmService : Service() {
         }
     }
 
-    private fun vibrate() {
+    /** Buzz once for an alarm, or for a notification or nag if this device wants that. */
+    private fun vibrate(alarm: Boolean) {
         if (CallAudioMonitor.isBusy(this)) return
+        if (!AlertVibration.wanted(alarm, AlarmStore.reminderVibration(this))) return
         val v = vibrator ?: (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator).also { vibrator = it }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400, 600), -1))
-        } else {
-            @Suppress("DEPRECATION") v.vibrate(longArrayOf(0, 600, 400, 600), -1)
-        }
+        AlertVibration.play(v, alarm)
     }
 
     /** Stop the shared player + the vibration loop (not the per-occurrence re-notify loops). */

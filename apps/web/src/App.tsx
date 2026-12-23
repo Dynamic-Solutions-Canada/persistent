@@ -31,6 +31,7 @@ import { AssignmentsPage } from './pages/AssignmentsPage.js'
 import { HistoryPage } from './pages/HistoryPage.js'
 import { SettingsPage } from './pages/SettingsPage.js'
 import { PromotedAppsPage } from './pages/PromotedAppsPage.js'
+import { ReminderSettingsPage } from './pages/settings/ReminderSettingsPage.js'
 import { AppearanceSettingsPage } from './pages/settings/AppearanceSettingsPage.js'
 import { DeviceSettingsPage } from './pages/settings/DeviceSettingsPage.js'
 import { AccountPage } from './pages/settings/AccountPage.js'
@@ -190,6 +191,10 @@ export function App() {
             />
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route
+              path={SETTINGS_PAGE.reminders}
+              element={<ReminderSettingsPage />}
+            />
             <Route
               path={SETTINGS_PAGE.appearance}
               element={<AppearanceSettingsPage />}

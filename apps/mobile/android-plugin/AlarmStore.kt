@@ -13,6 +13,8 @@ object AlarmStore {
     private const val KEY = "alarms"
     // Device-default shade prominence for reminders set to INHERIT (visual only).
     private const val KEY_DEFAULT_MINIMIZED = "default_minimized"
+    // Whether reminder notifications and nags vibrate on this device (alarms always ask to).
+    private const val KEY_REMINDER_VIBRATION = "reminder_vibration"
     // Config the background SyncWorker needs but can't read from the WebView.
     private const val KEY_API_BASE_URL = "api_base_url"
     private const val KEY_ALARM_SOUND = "alarm_sound_uri"
@@ -40,6 +42,13 @@ object AlarmStore {
 
     fun setDefaultMinimized(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_DEFAULT_MINIMIZED, value).apply()
+    }
+
+    /** The device's "Vibrate for reminders" switch; on until someone turns it off. */
+    fun reminderVibration(context: Context): Boolean = prefs(context).getBoolean(KEY_REMINDER_VIBRATION, true)
+
+    fun setReminderVibration(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_REMINDER_VIBRATION, enabled).apply()
     }
 
     /**
