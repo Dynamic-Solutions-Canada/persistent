@@ -395,11 +395,8 @@ public static class UpdateService
 
             progress?.Report(1.0);
 
-            // The install cannot finish while we are running, so ask Windows to bring
-            // us back afterwards and then get out of the way. RegisterApplicationRestart
-            // has to be in place before shutdown begins.
-            RegisterApplicationRestart(null, 0);
-
+            // The install cannot finish while we are running, so it closes the app. Windows
+            // brings it back afterwards: MainWindow registered for that at startup.
             var operation = context.RequestDownloadAndInstallStorePackageUpdatesAsync(updates);
             operation.Progress = (_, status) =>
             {
@@ -493,7 +490,6 @@ public static class UpdateService
     /// </remarks>
     public static void RestartToApplyPackagedUpdate()
     {
-        RegisterApplicationRestart(null, 0);
         SchedulePackagedRelaunchAfterExit();
     }
 

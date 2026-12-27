@@ -31,6 +31,12 @@ public partial class App : Application
     // Single resident instance: a second launch just opens the flyout on the first.
     private static readonly Mutex Singleton = new(true, "Persistent.Desktop.Instance");
 
+    /// <summary>
+    /// The argument Windows passes when it reopens the app after an update (see <see cref="MainWindow"/>).
+    /// Startup already shows no window; this only keeps such a launch quiet when a copy is running.
+    /// </summary>
+    internal const string SilentArgument = "--silent";
+
     public App() => InitializeComponent();
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -40,6 +46,15 @@ public partial class App : Application
 
         if (!Singleton.WaitOne(TimeSpan.Zero, true))
         {
+            // Windows reopened the app after an update and a copy is already running: nobody asked to
+            // see anything, so leave without opening the flyout.
+            if (Environment.GetCommandLineArgs().Contains(SilentArgument, StringComparer.OrdinalIgnoreCase))
+            {
+                StartupDiagnostics.Mark("Silent second instance - exiting");
+                Environment.Exit(0);
+                return;
+            }
+
             // Already running: hand the request to that instance and step aside.
             IntPtr existing = FindWindow(null, MainWindow.HostWindowTitle);
             if (existing != IntPtr.Zero)

@@ -39,7 +39,7 @@ The hosted bridge sends session confirmation to Windows as well as Linux after o
 
 ## Process model
 
-One resident process. `App.OnLaunched` takes a named-mutex single-instance lock (a second launch posts a "show the flyout" message to the first and exits), then creates an **invisible tool window** (`MainWindow`) that owns the tray icon via `Shell_NotifyIcon` and lives for the session.
+One resident process. `App.OnLaunched` takes a named-mutex single-instance lock (a second launch posts a "show the flyout" message to the first and exits; with `--silent`, which Windows passes when it reopens the app after an update, it only exits), then creates an **invisible tool window** (`MainWindow`) that owns the tray icon via `Shell_NotifyIcon` and lives for the session.
 
 `MainWindow` also builds `AppFlyout` **at startup**, hidden. That is deliberate and load-bearing:
 
@@ -326,6 +326,8 @@ The names match Little Launcher's rather than describing this workflow, because 
 The Entra app registration behind them must be added under Partner Center → Account settings → User management → Microsoft Entra applications with the **Manager** role. Without that role authentication succeeds and submission is refused, which is the single most missed step.
 
 **Updating splits by install type** (`Services/UpdateService.cs`). Unpackaged copies check GitHub Releases and get a link; packaged copies go through `StoreContext`, which installs in place. Offering a GitHub download beside a Store install is the alternative update mechanism Store policy exists to stop. Two traps in that code are load-bearing and documented at the call site: a listed `StorePackageUpdate` reports the version _already installed_, so requiring it to be newer means never offering an update at all; and download and install must be two separate calls, or a tray app that never exits hides the download behind a wait that cannot resolve.
+
+**The app comes back after a background Store update.** The Store can close the running app to update it, and Windows reopens only apps that asked for it, so `MainWindow` calls `RegisterApplicationRestart("--silent")` at every start (app standards TRAY-10). It returns to the tray with no window. Windows skips the restart when the app ran for less than 60 seconds, and may also use it after a crash.
 
 ### Approved Store screenshot refreshes
 

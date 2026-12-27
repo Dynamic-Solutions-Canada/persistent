@@ -66,6 +66,10 @@ public sealed partial class MainWindow : Window
         SetWindowSubclass(_hwnd, _subclass, IntPtr.Zero, IntPtr.Zero);
         Classes.StartupDiagnostics.Mark("Host window ready");
 
+        // A background Store update closes the running app, and Windows reopens only apps that asked for
+        // it. Without this, reminders stop showing until the next sign-in.
+        RegisterApplicationRestart(App.SilentArgument, 0);
+
         AddTrayIcon();
 
         // Build the flyout (and start loading the PWA) now, not on first click, so
