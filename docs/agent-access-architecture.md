@@ -16,7 +16,7 @@ Decisions:
 | Completion        | Agents may mark firings done, like any other edit, and may undo it                                                                                                                                                                                            |
 | Distribution      | A Claude Code plugin from this public repo first, then a submission to Claude's Connectors directory                                                                                                                                                          |
 | Others' reminders | Agents can do what the user can do in the app: read and change reminders shared with the user, shared by the user and assigned to the user, and delete the ones the user owns. Until December 2026 they could change only reminders that involved nobody else |
-| Medication        | Included like any other type, and disclosed as health data in the directory listing and privacy policy                                                                                                                                                        |
+| Medication        | Included like any other type, and disclosed as health data in the directory listing and privacy policy. Hidden from ChatGPT, whose directory refuses it                                                                                                       |
 | Consent           | One combined consent in v1; the scopes are already split so a read-only option can be added later                                                                                                                                                             |
 
 ## Overview
@@ -137,9 +137,19 @@ Rules every tool follows (from the Connectors directory review criteria):
 | `snooze_occurrence`    | destructive     | Snooze one nagging firing for some minutes or until a time (the app's own limits); a firing that is not nagging is unchanged           |
 | `delete_reminder`      | destructive     | Delete a reminder the user owns with all its firings and history, clearing any live alarm everywhere, as the app's Delete does         |
 
+### Medication reminders and ChatGPT
+
+OpenAI rejected the ChatGPT plugin on 2026-12-30 for collecting medicine names and quantities, so a ChatGPT connection has no access to medication reminders. `lib/mcp/medication-policy.ts` owns the rule, and every other assistant keeps full access.
+
+- **Who:** a client whose id or any redirect address is on `chatgpt.com` or `openai.com`. Its name is not used. The verified token carries the answer as `medicationReminders`, so existing connections follow it without reconnecting.
+- **Tools:** the `MEDICATION` type and the `medications` field are absent from the schemas, and the descriptions and server instructions do not mention medications.
+- **Reads:** medication reminders and their firings are left out of every list. When that happens the result has a `notice` saying the list is incomplete and to open Persistent, without naming the kind. For `list_reminders` and `search_history` the notice ignores the search, so a search cannot probe for a hidden name.
+- **By id:** reading, changing, snoozing, completing or deleting one is refused with the same advice.
+- **Not covered:** a plain reminder whose title or details mention a medicine is ordinary text and is not filtered.
+
 Fields an assistant can set: title, details, type, checklist, medications, schedule (`none`, `never`, `once`, `daily`, `weekly`, `monthly`, `yearly`), start and end dates, persistence and alarm escalation after N minutes. Sounds, Android shade prominence and email escalation are never set by an assistant and are carried through unchanged on update (`lib/mcp/reminder-input.ts`); the shared `reminderInputSchema` is always the final check. A reminder with no due date (`none`) can be neither an alarm nor escalate: when an assistant removes a schedule, the alarm and escalation it carried are dropped; asking for either on an undated reminder is refused.
 
-Write access is the app's own: the shared reminder operations admit the owner and every share member, and only the owner may delete. `lib/mcp/access.ts` adds no restriction. It looks up how the reminder relates to the user, so each result carries:
+Write access is the app's own: the shared reminder operations admit the owner and every share member, and only the owner may delete. `lib/mcp/access.ts` adds no restriction except hiding medication reminders from ChatGPT (below). It looks up how the reminder relates to the user, so each result carries:
 
 - `access`: `owned`, `shared_by_you` (a pending invitation or share request counts), `shared_with_you` or `assigned_to_you`, so the assistant can say who else a change reaches.
 - `canDelete`: whether the user owns it. Deleting a reminder someone else owns is refused with an explanation. Deleting a shared one removes it for everyone, and deleting an assigned one declines the assignment, as in the app.
@@ -216,11 +226,12 @@ Help has an "AI assistants" section (`/help#ai-assistants`), which the discovery
 
 ## Privacy policy
 
-`PrivacyPage` has a paragraph saying that a connected assistant can read and change the user's reminders, including medication reminders and shared ones, under the user's authorization; that another member's assistant can do the same to a reminder they share; that the assistant's provider then holds whatever it reads under its own policy; and that Persistent stores only the grant, hashed tokens and attribution, never conversation content.
+`PrivacyPage` has a paragraph saying that a connected assistant can read and change the user's reminders, including medication reminders (except for ChatGPT, which never sees them) and shared ones, under the user's authorization; that another member's assistant can do the same to a reminder they share; that the assistant's provider then holds whatever it reads under its own policy; and that Persistent stores only the grant, hashed tokens and attribution, never conversation content.
 
 ## Testing
 
 - Unit tests: metadata-document URL shape, public-address and redirect-URI checks, cache lifetime, scope parsing, the production-only host gate, and agent reminder input (`lib/oauth/*.test.ts`, `lib/mcp/*.test.ts`).
 - Integration test (`scripts/dev/agent-access.integration.test.ts`): register, approve (and refusal without Origin), PKCE, tools with attribution, adding a checklist item to a reminder shared with the user (keeping both people's personal settings), acting on its firing, delete refused for a member and allowed for the owner, changing reminders offered by and assigned to the user, a bearer token refused on `/api`, refresh rotation and reuse revoking the grant, code replay.
+- Integration test (`scripts/dev/agent-medication.integration.test.ts`): a ChatGPT connection is offered no medication field, never receives a medication reminder from any read tool, is refused every action on one, and gets the notice only when something was left out; Claude's connection still sees everything.
 - Checked by hand in development: the MCP SDK's own client (`auth()` and `StreamableHTTPClientTransport`) discovers the server from a 401, completes sign-in and consent, validates `iss` and calls tools, both through DCR and through Claude Code's published metadata document (`https://claude.ai/oauth/claude-code-client-metadata`), fetched live.
 - Before submission: the server added as a custom connector in Claude and in Gemini CLI against production, calling every tool.

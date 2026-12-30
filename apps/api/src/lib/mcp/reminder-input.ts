@@ -24,6 +24,7 @@ import {
   type TypeData,
 } from '@persistent/shared'
 import { badRequest } from '../http-error.js'
+import type { MedicationAccess } from './medication-policy.js'
 import type { ParsedReminderInput } from '../reminder-operations/reminder-writes.js'
 
 /** Schedule kinds offered to assistants (the legacy kinds are read, never written). */
@@ -130,6 +131,35 @@ export const agentReminderFields = {
       'PERSISTENT with a schedule other than none only: turn an ignored notification into an alarm after this many minutes; null for never.',
     ),
 } as const
+
+/** The reminder types offered where medication reminders are not. */
+const typesWithoutMedication = reminderTypeSchema.exclude(['MEDICATION'])
+
+/** The reminder types this assistant may use, for a filter or a field. */
+export function agentTypeSchema({ medicationReminders }: MedicationAccess) {
+  return medicationReminders ? reminderTypeSchema : typesWithoutMedication
+}
+
+/** The reminder type as a create or update field for this assistant. */
+export function agentTypeField(access: MedicationAccess) {
+  return access.medicationReminders
+    ? agentReminderFields.type
+    : agentTypeSchema(access).describe(
+        'NONE: plain reminder. TODO: a checklist (give `checklist`).',
+      )
+}
+
+/**
+ * The optional `medications` input, to spread into a tool's schema. Where
+ * medication reminders are not allowed the field does not exist at all, so the
+ * assistant is never asked for a medicine.
+ */
+export function agentMedicationsInput(access: MedicationAccess) {
+  const input = { medications: agentReminderFields.medications.optional() }
+  // The field is optional, so handlers already cope without it: leaving it out
+  // keeps this type true of what they receive.
+  return access.medicationReminders ? input : ({} as typeof input)
+}
 
 /** A new item id, unique within one checklist. */
 function newItemId(): string {

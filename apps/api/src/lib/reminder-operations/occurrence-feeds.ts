@@ -9,6 +9,7 @@ import {
   searchTerms,
   type Occurrence,
   type OccurrenceStatus,
+  type ReminderType,
   type TypeData,
 } from '@persistent/shared'
 import { prisma } from '../prisma.js'
@@ -36,6 +37,13 @@ const HISTORY_PAGE_SIZE = 50
 /** Which feed: nagging now, not yet due, or past. */
 export type OccurrenceFeedScope = 'active' | 'upcoming' | 'history'
 
+/** The statuses each feed holds. */
+const FEED_STATUSES: Record<OccurrenceFeedScope, OccurrenceStatus[]> = {
+  active: ACTIVE_STATUSES,
+  upcoming: ['PENDING'],
+  history: HISTORY_STATUSES,
+}
+
 /** A page of firings; `nextCursor` continues History, and is null otherwise. */
 export interface OccurrencePage {
   occurrences: Occurrence[]
@@ -45,21 +53,23 @@ export interface OccurrencePage {
 /**
  * Active firings (newest first, up to 200) or upcoming ones (soonest first, up to
  * 100), or one History page from `cursor`.
+ *
+ * @param excludedTypes Reminder types to leave out, before any cap applies.
  */
 export async function listOccurrences(
   userId: string,
   scope: OccurrenceFeedScope,
   cursor?: string,
+  excludedTypes: readonly ReminderType[] = [],
 ): Promise<OccurrencePage> {
-  if (scope === 'history') return historyPage(userId, cursor, null)
+  if (scope === 'history') {
+    return historyPage(userId, cursor, null, excludedTypes)
+  }
 
-  const statusWhere =
-    scope === 'upcoming'
-      ? { status: 'PENDING' as OccurrenceStatus }
-      : { status: { in: ACTIVE_STATUSES } }
   const occurrences = await prisma.reminderOccurrence.findMany({
     where: {
-      ...statusWhere,
+      status: { in: FEED_STATUSES[scope] },
+      ...withoutTypes(excludedTypes),
       OR: [
         { userId },
         { reminder: { shares: { some: { recipientId: userId } } } },
@@ -84,27 +94,63 @@ export async function listOccurrences(
  * History filtered by a free-text search, paged like History. An empty search
  * matches nothing. The term is never logged: it can be as personal as a
  * medication name.
+ *
+ * @param excludedTypes Reminder types to leave out.
  */
 export async function searchHistory(
   userId: string,
   q: string,
   cursor?: string,
+  excludedTypes: readonly ReminderType[] = [],
 ): Promise<OccurrencePage> {
   const terms = searchTerms(q)
   if (terms.length === 0) return { occurrences: [], nextCursor: null }
   const matchingIds = await matchingReminderIds(userId, terms)
-  return historyPage(userId, cursor, matchingIds)
+  return historyPage(userId, cursor, matchingIds, excludedTypes)
+}
+
+/**
+ * Whether a feed holds any firing of a reminder of these types.
+ *
+ * @param until Only firings scheduled up to this instant; omit for all.
+ */
+export async function hasFiringsOfTypes(
+  userId: string,
+  scope: OccurrenceFeedScope,
+  types: readonly ReminderType[],
+  until?: Date,
+): Promise<boolean> {
+  if (types.length === 0) return false
+  const firing = await prisma.reminderOccurrence.findFirst({
+    where: {
+      OR: [
+        { userId },
+        { reminder: { shares: { some: { recipientId: userId } } } },
+      ],
+      status: { in: FEED_STATUSES[scope] },
+      reminder: { type: { in: [...types] } },
+      ...(until ? { scheduledFor: { lte: until } } : {}),
+    },
+    select: { id: true },
+  })
+  return firing !== null
+}
+
+/** The filter that leaves reminder types out of a feed; none when empty. */
+function withoutTypes(types: readonly ReminderType[]) {
+  return types.length > 0 ? { reminder: { type: { notIn: [...types] } } } : {}
 }
 
 /**
  * One page of History for this person, newest first, optionally limited to the
- * given reminders (a search). Owned firings and firings of reminders shared with
+ * given reminders (a search) or without some reminder types. Owned firings and firings of reminders shared with
  * them, each with their own alert state.
  */
 async function historyPage(
   userId: string,
   cursor: string | undefined,
   reminderIds: string[] | null,
+  excludedTypes: readonly ReminderType[],
 ): Promise<{ occurrences: Occurrence[]; nextCursor: string | null }> {
   const rows = await prisma.reminderOccurrence.findMany({
     where: {
@@ -114,6 +160,7 @@ async function historyPage(
       ],
       status: { in: HISTORY_STATUSES },
       ...(reminderIds ? { reminderId: { in: reminderIds } } : {}),
+      ...withoutTypes(excludedTypes),
     },
     include: {
       reminder: true,

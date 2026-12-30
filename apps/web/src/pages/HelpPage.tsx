@@ -281,6 +281,11 @@ export function HelpPage() {
             "An assistant can see and change every reminder you can, including ones shared with or assigned to you. Changes to a shared reminder reach everyone on it, and only its owner can have it deleted. An assistant can't share reminders or invite people. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.",
           )}
         </Typography>
+        <Typography level="body-sm">
+          {tr(
+            "The exception is ChatGPT: it can't see, add or change medication reminders, because OpenAI doesn't allow them. When it leaves something out of a list, it is told to send you to Persistent.",
+          )}
+        </Typography>
       </Section>
 
       <NotificationsOnThisDevice />

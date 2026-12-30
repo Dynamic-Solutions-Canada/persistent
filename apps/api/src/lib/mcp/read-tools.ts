@@ -1,13 +1,13 @@
 /**
  * Read-only MCP tools: list, inspect and search the user's reminders and
  * firings. They see everything the user sees, including reminders shared with
- * or assigned to them, and say per item whether the assistant may change it.
+ * or assigned to them, and say per item whether the assistant may change it. The
+ * exception is what medication-policy.ts hides from some assistants.
  */
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import {
   reminderMatchesSearch,
-  reminderTypeSchema,
   searchTerms,
   type Reminder,
 } from '@persistent/shared'
@@ -19,15 +19,23 @@ import {
   reminderFirings,
 } from '../reminder-operations/reminder-reads.js'
 import {
+  hasFiringsOfTypes,
   listOccurrences,
   searchHistory,
 } from '../reminder-operations/occurrence-feeds.js'
 import { agentAccessFor, requireReminderAccess } from './access.js'
 import {
+  assertVisibleTo,
+  hiddenNotice,
+  hiddenTypesFor,
+  isHiddenFrom,
+} from './medication-policy.js'
+import {
   presentOccurrence,
   presentReminderDetail,
   presentReminderSummary,
 } from './present.js'
+import { agentTypeSchema } from './reminder-input.js'
 import { presentTime, userTimeZone } from './time.js'
 import { runTool, type ToolContext } from './tool-kit.js'
 
@@ -53,22 +61,27 @@ export function registerReadTools(
   server: McpServer,
   context: ToolContext,
 ): void {
-  const { userId } = context.principal
+  const { principal } = context
+  const { userId } = principal
+  // Left out by the feed queries, not afterwards, so hidden firings never use up
+  // a feed's cap or a page.
+  const hiddenTypes = hiddenTypesFor(principal)
+  // Descriptions name medications only to an assistant that can see them.
+  const andMedications = principal.medicationReminders ? ', medications' : ''
 
   server.registerTool(
     'list_reminders',
     {
       title: 'List reminders',
-      description:
-        "List the user's reminders, newest first: their own and those shared with or assigned to them. Each says who else it involves (`access`). Optionally filter by search text or type. Use get_reminder for checklists, medications and upcoming times.",
+      description: `List the user's reminders, newest first: their own and those shared with or assigned to them. Each says who else it involves (\`access\`). Optionally filter by search text or type. Use get_reminder for details, checklists${andMedications} and upcoming times.`,
       inputSchema: {
         query: z
           .string()
           .optional()
           .describe(
-            'Words that must all appear in the title, details, checklist or medications.',
+            `Words that must all appear in the reminder's text (title, details, checklist${andMedications}).`,
           ),
-        type: reminderTypeSchema
+        type: agentTypeSchema(principal)
           .optional()
           .describe('Only reminders of this type.'),
         include: z
@@ -94,7 +107,11 @@ export function registerReadTools(
             ? []
             : await listRemindersSharedWithUser(userId)
         const terms = input.query ? searchTerms(input.query) : []
-        const matches = [...own, ...shared].filter(
+        const all = [...own, ...shared]
+        const visible = all.filter(
+          (reminder) => !isHiddenFrom(principal, reminder.type),
+        )
+        const matches = visible.filter(
           (reminder: Reminder) =>
             (!input.type || reminder.type === input.type) &&
             (terms.length === 0 || reminderMatchesSearch(reminder, terms)),
@@ -106,6 +123,8 @@ export function registerReadTools(
         )
         return {
           timeZone: zone,
+          // Judged before the filters, so a search cannot probe hidden text.
+          ...hiddenNotice(visible.length < all.length),
           total: matches.length,
           nextOffset:
             input.offset + page.length < matches.length
@@ -126,17 +145,18 @@ export function registerReadTools(
     'get_reminder',
     {
       title: 'Get a reminder',
-      description:
-        'One reminder in full: schedule, details, checklist items with ids, medications, its next few firings and any nagging now, and `version`, which update_reminder needs.',
+      description: `One reminder in full: schedule, details, checklist items with ids${andMedications}, its next few firings and any nagging now, and \`version\`, which update_reminder needs.`,
       inputSchema: { reminderId: z.string().describe('The reminder id.') },
       annotations: { title: 'Get a reminder', ...readOnly },
     },
     async ({ reminderId }) =>
       runTool(context, 'get_reminder', 'read', async () => {
+        const access = await requireReminderAccess(principal, reminderId)
         const reminder = await findReadableReminder(userId, reminderId)
         if (!reminder) throw notFound('Reminder not found.')
+        // Again on the row being returned: its type may have just changed.
+        assertVisibleTo(principal, reminder.type)
         const zone = await userTimeZone(userId)
-        const access = await requireReminderAccess(userId, reminderId)
         const firings = await reminderFirings(userId, reminderId)
         return {
           timeZone: zone,
@@ -161,14 +181,26 @@ export function registerReadTools(
       runTool(context, 'list_upcoming', 'read', async () => {
         const zone = await userTimeZone(userId)
         const until = Date.now() + days * 24 * 60 * 60 * 1000
-        const { occurrences } = await listOccurrences(userId, 'upcoming')
+        const { occurrences } = await listOccurrences(
+          userId,
+          'upcoming',
+          undefined,
+          hiddenTypes,
+        )
         const within = occurrences
           .filter((occurrence) => Date.parse(occurrence.scheduledFor) <= until)
           .slice(0, limit)
+        const anyHidden = await hasFiringsOfTypes(
+          userId,
+          'upcoming',
+          hiddenTypes,
+          new Date(until),
+        )
         const access = await accessForOccurrences(userId, within)
         return {
           timeZone: zone,
           now: presentTime(new Date(), zone),
+          ...hiddenNotice(anyHidden),
           firings: within.map((occurrence) =>
             presentOccurrence(
               occurrence,
@@ -192,11 +224,18 @@ export function registerReadTools(
     async () =>
       runTool(context, 'list_needs_attention', 'read', async () => {
         const zone = await userTimeZone(userId)
-        const { occurrences } = await listOccurrences(userId, 'active')
+        const { occurrences } = await listOccurrences(
+          userId,
+          'active',
+          undefined,
+          hiddenTypes,
+        )
         const access = await accessForOccurrences(userId, occurrences)
+        const anyHidden = await hasFiringsOfTypes(userId, 'active', hiddenTypes)
         return {
           timeZone: zone,
           now: presentTime(new Date(), zone),
+          ...hiddenNotice(anyHidden),
           firings: occurrences.map((occurrence) =>
             presentOccurrence(
               occurrence,
@@ -224,11 +263,18 @@ export function registerReadTools(
       runTool(context, 'search_history', 'read', async () => {
         const zone = await userTimeZone(userId)
         const page = query
-          ? await searchHistory(userId, query, cursor)
-          : await listOccurrences(userId, 'history', cursor)
+          ? await searchHistory(userId, query, cursor, hiddenTypes)
+          : await listOccurrences(userId, 'history', cursor, hiddenTypes)
         const access = await accessForOccurrences(userId, page.occurrences)
+        // Does not depend on the search, which could otherwise probe for a hidden name.
+        const anyHidden = await hasFiringsOfTypes(
+          userId,
+          'history',
+          hiddenTypes,
+        )
         return {
           timeZone: zone,
+          ...hiddenNotice(anyHidden),
           nextCursor: page.nextCursor,
           firings: page.occurrences.map((occurrence) =>
             presentOccurrence(

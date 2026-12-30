@@ -1156,6 +1156,7 @@
   "settings.account-subtitle": "サインイン、タイムゾーン、パスキー、AI アシスタント、データ",
   "You can let an AI assistant such as Claude, Gemini or ChatGPT read and manage your reminders. Add Persistent in the assistant with the address shown in Settings > Account (in Claude Code, install the Persistent plugin), then sign in and choose Allow.": "Claude、Gemini、ChatGPT などの AI アシスタントにリマインダーの閲覧と管理を許可できます。［設定］>［アカウント］に表示されるアドレスでアシスタントに Persistent を追加し（Claude Code では Persistent プラグインをインストール）、サインインして［許可］を選んでください。",
   "An assistant can see and change every reminder you can, including ones shared with or assigned to you. Changes to a shared reminder reach everyone on it, and only its owner can have it deleted. An assistant can't share reminders or invite people. What it adds or completes is labelled with its name, and Undo done reverses a completion. Disconnect it any time in Settings > Account.": "アシスタントは、共有されたものや割り当てられたものを含め、あなたが見たり変更したりできるリマインダーをすべて見て変更できます。共有リマインダーの変更は参加者全員に反映され、削除できるのは所有者のアシスタントだけです。アシスタントがリマインダーを共有したり、人を招待したりすることはできません。追加や完了にはアシスタント名が表示され、［完了を取り消す］で完了を元に戻せます。［設定］>［アカウント］からいつでも接続を解除できます。",
+  "The exception is ChatGPT: it can't see, add or change medication reminders, because OpenAI doesn't allow them. When it leaves something out of a list, it is told to send you to Persistent.": "ただし ChatGPT は例外です。OpenAI が許可していないため、薬のリマインダーを表示、追加、変更することはできません。一覧から省いたものがある場合は、Persistent を確認するよう案内する指示を受けています。",
   "Terms of service": "利用規約",
   "Connecting your assistant…": "アシスタントに接続しています…",
   "Reminders will not appear on this device.": "このデバイスにリマインダーが表示されません。",

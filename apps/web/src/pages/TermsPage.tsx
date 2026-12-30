@@ -14,7 +14,7 @@ import Link from '@mui/joy/Link'
 
 const CONTACT_EMAIL = 'contact@dynamic-solutions.ca'
 
-const LAST_UPDATED = '23 December 2026'
+const LAST_UPDATED = '30 December 2026'
 
 function Section({
   title,
@@ -90,10 +90,11 @@ export function TermsPage() {
             If you connect an AI assistant such as Claude, Gemini or ChatGPT, it
             acts on your behalf within the permissions you approved: it can read
             and change every reminder you can, including ones shared with other
-            people, who will see those changes. You are responsible for what you
-            ask it to do. The assistant is provided by another company under its
-            own terms, and it can make mistakes, so check important changes. You
-            can disconnect it at any time in Settings &gt; Account.
+            people, who will see those changes. ChatGPT has no access to
+            medication reminders. You are responsible for what you ask it to do.
+            The assistant is provided by another company under its own terms,
+            and it can make mistakes, so check important changes. You can
+            disconnect it at any time in Settings &gt; Account.
           </Typography>
         </Section>
 

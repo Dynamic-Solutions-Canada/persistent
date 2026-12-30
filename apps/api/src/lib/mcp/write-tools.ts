@@ -31,8 +31,11 @@ import {
   requireFiringAccess,
   requireReminderAccess,
 } from './access.js'
+import { assertVisibleTo } from './medication-policy.js'
 import {
+  agentMedicationsInput,
   agentReminderFields,
+  agentTypeField,
   newReminderBase,
   toReminderInput,
 } from './reminder-input.js'
@@ -66,7 +69,8 @@ export function registerWriteTools(
   server: McpServer,
   context: ToolContext,
 ): void {
-  const { userId, clientName } = context.principal
+  const { principal } = context
+  const { userId, clientName } = principal
 
   server.registerTool(
     'create_reminder',
@@ -78,9 +82,9 @@ export function registerWriteTools(
         title: agentReminderFields.title,
         schedule: agentReminderFields.schedule,
         details: agentReminderFields.details.optional(),
-        type: agentReminderFields.type.optional(),
+        type: agentTypeField(principal).optional(),
         checklist: agentReminderFields.checklist.optional(),
-        medications: agentReminderFields.medications.optional(),
+        ...agentMedicationsInput(principal),
         startDate: agentReminderFields.startDate.optional(),
         endDate: agentReminderFields.endDate.optional(),
         persistence: agentReminderFields.persistence.optional(),
@@ -109,7 +113,12 @@ export function registerWriteTools(
           created: presentReminderSummary(
             reminder,
             // Assistants cannot share on create, so it is the user's alone.
-            { relation: 'owned', canDelete: true, scheduleTimeZone: zone },
+            {
+              relation: 'owned',
+              type: reminder.type,
+              canDelete: true,
+              scheduleTimeZone: zone,
+            },
             zone,
           ),
           version: reminder.updatedAt,
@@ -130,9 +139,9 @@ export function registerWriteTools(
           .describe('The `version` get_reminder returned for this reminder.'),
         title: agentReminderFields.title.optional(),
         details: agentReminderFields.details.optional(),
-        type: agentReminderFields.type.optional(),
+        type: agentTypeField(principal).optional(),
         checklist: agentReminderFields.checklist.optional(),
-        medications: agentReminderFields.medications.optional(),
+        ...agentMedicationsInput(principal),
         schedule: agentReminderFields.schedule.optional(),
         startDate: agentReminderFields.startDate.optional(),
         endDate: agentReminderFields.endDate.optional(),
@@ -144,9 +153,11 @@ export function registerWriteTools(
     },
     async ({ reminderId, version, ...changes }) =>
       runTool(context, 'update_reminder', 'write', async () => {
-        const access = await requireReminderAccess(userId, reminderId)
+        const access = await requireReminderAccess(principal, reminderId)
         const current = await findReadableReminder(userId, reminderId)
         if (!current) throw notFound('Reminder not found.')
+        // Again on the row being changed: its type may have just changed.
+        assertVisibleTo(principal, current.type)
         if (Number.isNaN(Date.parse(version))) {
           throw new ToolInputError(
             '`version` must be the value get_reminder returned for this reminder.',
@@ -187,7 +198,7 @@ export function registerWriteTools(
     },
     async ({ reminderId }) =>
       runTool(context, 'delete_reminder', 'write', async () => {
-        await requireDeletable(userId, reminderId)
+        await requireDeletable(principal, reminderId)
         await deleteReminder(userId, reminderId)
         return { deleted: reminderId }
       }),
@@ -204,7 +215,7 @@ export function registerWriteTools(
     },
     async ({ occurrenceId }) =>
       runTool(context, 'complete_occurrence', 'write', async () => {
-        const access = await requireFiringAccess(userId, occurrenceId)
+        const access = await requireFiringAccess(principal, occurrenceId)
         const { occurrence } = await acknowledgeOccurrence(
           { userId, userAgent: `mcp (${clientName})`, agentName: clientName },
           occurrenceId,
@@ -225,7 +236,7 @@ export function registerWriteTools(
     },
     async ({ occurrenceId }) =>
       runTool(context, 'undo_complete', 'write', async () => {
-        const access = await requireFiringAccess(userId, occurrenceId)
+        const access = await requireFiringAccess(principal, occurrenceId)
         const current = await findReadableOccurrence(userId, occurrenceId)
         if (!current) throw notFound('Firing not found.')
         if (current.status !== 'ACKNOWLEDGED' || !current.acknowledgedAt) {
@@ -259,7 +270,7 @@ export function registerWriteTools(
         if ((minutes === undefined) === (until === undefined)) {
           throw new ToolInputError('Give exactly one of `minutes` or `until`.')
         }
-        const access = await requireFiringAccess(userId, occurrenceId)
+        const access = await requireFiringAccess(principal, occurrenceId)
         const zone = await userTimeZone(userId)
         const input =
           minutes !== undefined
@@ -299,7 +310,7 @@ export function registerWriteTools(
         }
         const zone = await userTimeZone(userId)
         if (occurrenceId) {
-          const access = await requireFiringAccess(userId, occurrenceId)
+          const access = await requireFiringAccess(principal, occurrenceId)
           const { occurrence } = await checkOccurrenceItem(
             userId,
             occurrenceId,
@@ -310,7 +321,7 @@ export function registerWriteTools(
           )
           return { firing: presentOccurrence(occurrence, access, zone) }
         }
-        const access = await requireReminderAccess(userId, reminderId!)
+        const access = await requireReminderAccess(principal, reminderId!)
         const { reminder } = await checkNoteItem(userId, reminderId!, {
           itemId,
           checked,

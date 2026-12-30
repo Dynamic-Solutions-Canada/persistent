@@ -35,6 +35,7 @@ import type { AgentScope } from '@persistent/shared'
 import { prisma } from '../prisma.js'
 import { hashSecret } from '../auth-session.js'
 import { logger } from '../logger.js'
+import { allowsMedicationReminders } from '../mcp/medication-policy.js'
 import { clientsStore } from './clients.js'
 import {
   ACCESS_TOKEN_TTL_MS,
@@ -58,6 +59,8 @@ export interface AgentPrincipal {
   userId: string
   grantId: string
   clientName: string
+  /** Whether this assistant may see and set medication reminders. */
+  medicationReminders: boolean
 }
 
 /** Read the principal the bearer middleware attached, or null. */
@@ -70,6 +73,8 @@ export function agentPrincipal(
     userId: extra.userId,
     grantId: extra.grantId,
     clientName: extra.clientName,
+    // Anything but an explicit yes hides them.
+    medicationReminders: extra.medicationReminders === true,
   }
 }
 
@@ -262,7 +267,7 @@ async function handleRotatedRefreshReuse(
 async function verifyAccessToken(token: string): Promise<AuthInfo> {
   const row = await prisma.oAuthToken.findUnique({
     where: { tokenHash: hashSecret(token) },
-    include: { grant: true },
+    include: { grant: { include: { client: true } } },
   })
   const now = Date.now()
   if (
@@ -289,6 +294,7 @@ async function verifyAccessToken(token: string): Promise<AuthInfo> {
     userId: row.grant.userId,
     grantId: row.grantId,
     clientName: row.grant.clientName,
+    medicationReminders: allowsMedicationReminders(row.grant.client),
   }
   return {
     token,
